@@ -63,9 +63,8 @@ if(!requireNamespace("ggplot2",quietly=TRUE)) stop("Install ggplot2 for the figu
 
 ## Explicit parameters of the full run
 
-The defaults below match the archived numerical run. They are not silently
-replaced with the current mean-zero study's defaults. `workers` affects
-execution only. All outputs have a distinct `nonzero_mean_` prefix.
+The discretization parameters below match the positive-shift temporal study.
+`workers` affects execution only. All outputs have a distinct `nonzero_mean_` prefix.
 
 ```{r nonzero-mean-conv-in-tau-mat-parameters}
 T_final <- 1
@@ -77,7 +76,7 @@ h_fixed <- 1e-3
 tau_vector <- T_final/c(200L,63L,20L,6L,2L)
 m_fixed <- 12L
 overkill_h <- 1e-5
-overkill_time_step <- 1e-5
+overkill_time_step <- 1e-6
 workers <- 3L
 K <- 16L
 initial_modes <- c(5L,6L,8:21)
@@ -140,21 +139,14 @@ replace its quadrature by the continuous T*tau^2 expression. All solver
 steps are advanced; the reference eigenfunctions evaluate the exact
 solution rather than forming a truncated numerical evolution scheme.
 
-The restored time study used **m=12**. The current mean-zero time study
-uses m=8, so their saved errors cannot be compared using the added-mean
-identity alone without matching that rational order. The settings here
-preserve the archived run exactly. The expected temporal slope is 1;
-both centered BE error and uniform mean reconstruction error contribute.
+The expected temporal slope is 1. Both the centered backward Euler error
+and the uniform mean reconstruction error contribute.
 
 ## Choice of settings for reporting
 
-The time grids, fine spatial mesh, reference, and m=12 are retained.
-Independent matching-parameter reruns reproduced the archived finest-step
-results for all nine alphas; an m=14 comparison changed their errors by
-less than 0.00032%. The finest local time slopes are approximately 1.0002.
-The reported norm includes the constant time-reconstruction error, which
-also has first-order convergence. The current mean-zero time notebook's
-m=8 setting is not silently substituted for this experiment's m=12.
+The smooth spatial and temporal studies at both shifts use a reference
+spatial resolution of `1e-5` and a reference time step of `1e-6`. The two
+temporal studies use the same solver time grids and BRASIL order `m=12`.
 
 ## Computation
 

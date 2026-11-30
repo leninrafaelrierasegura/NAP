@@ -256,9 +256,9 @@ proof of the complete evolution error estimate.
 ### Step 9: Isolate the spatial trend over the tested mesh range
 
 The experiment varies $h$ while fixing $\tau$ and $m$. For the displayed
-settings, $\tau=2\cdot10^{-5}$, $m=8$, and $\nu=10^{-3}$, while
-$h\in\{1/512,1/256,1/128,1/64,1/32\}$. The reference mesh and time step
-are both $10^{-5}$. The parameter chunk specifies these values for a
+settings, $\tau=2\cdot10^{-6}$, $m=14$, and $\nu=10^{-3}$, while
+$h\in\{1/512,1/256,1/128,1/64,1/32\}$. The reference spatial resolution is $10^{-5}$, and the reference
+time step is $10^{-6}$, half the solver time step. The parameter chunk specifies these values for a
 new run; saved results should be interpreted with their saved settings.
 
 The theoretical decomposition follows the triangle inequality
@@ -307,11 +307,11 @@ T_final <- 1
 kappa <- 4
 diffusion <- 1e-3
 alpha_vector <- seq(0.9,1.7,0.1)
-m_fixed <- 8L
+m_fixed <- 14L
 h_vector <- 2^seq(-9,-5)
-time_step <- 2e-5
+time_step <- 2e-6
 overkill_h <- 1e-5
-overkill_time_step <- 1e-5
+overkill_time_step <- 1e-6
 N_finite <- 14L
 K <- 16L
 initial_modes <- c(5L, 6L, 8:21)

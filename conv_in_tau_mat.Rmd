@@ -272,9 +272,9 @@ rational approximations present in the computed solution.
 
 ### Step 9: Vary the time step while controlling the other errors
 
-The displayed study fixes $h=10^{-3}$, $m=8$, and $\nu=10^{-3}$ and
+The displayed study fixes $h=10^{-3}$, $m=12$, and $\nu=10^{-3}$ and
 varies $\tau=T/N$ for $N\in\{200,63,20,6,2\}$, with $T=1$.
-The reference mesh and reference time step are both $10^{-5}$.
+The reference spatial resolution is $10^{-5}$, and the reference time step is $10^{-6}$.
 `make_time_grid()` uses an integer number of steps and returns the
 actual step size, which is used in the solver and regression. The
 parameter chunk specifies a new run; saved errors should be read with
@@ -324,11 +324,11 @@ T_final <- 1
 kappa <- 4
 diffusion <- 1e-3
 alpha_vector <- seq(0.9,1.7,0.1)
-m_fixed <- 8L
+m_fixed <- 12L
 tau_vector <- T_final/c(200L,63L,20L,6L,2L)
 h_fixed <- 1e-3
 overkill_h <- 1e-5
-overkill_time_step <- 1e-5
+overkill_time_step <- 1e-6
 N_finite <- 14L
 K <- 16L
 initial_modes <- c(5L, 6L, 8:21)

@@ -455,7 +455,7 @@ time_step <- 8e-7
 m_fixed <- 14L
 reference_cutoff <- 16L
 reference_J <- 18L
-reference_time_step <- 1e-5
+reference_time_step <- 4e-7
 fit_J <- 5:9
 workers <- 9L
 max_tail_squared_fraction <- 0.002
@@ -463,7 +463,9 @@ max_tail_squared_fraction <- 0.002
 
 The solver time step is fixed across all alphas and spatial meshes. It is the
 smallest step from the previous alpha-dependent schedule. At $T=1$, each
-solution takes 1,250,000 backward Euler steps. Time-refinement checks across
+solution takes 1,250,000 backward Euler steps. The reference time step is
+half the solver step, giving two right-endpoint quadrature samples per
+solver interval. Solver-time refinement checks across
 the complete nine-alpha grid remain to be done.
 After changing the time step, run the recompute chunk before loading results.
 
@@ -499,7 +501,8 @@ run_case <- function(i) {
     a <- cases$alpha_index[i]
     value <- rough_sampled_error(meshes[[h_index]],reference,
        projections[[h_index]],alpha_vector[a],time_step,
-       reference_time_step,m_fixed,diffusion,T_final)
+       reference_time_step,m_fixed,diffusion,T_final,
+       max_reference_samples=2500000L)
     value$final_state <- NULL
     value$J <- J_vector[h_index]
     value$alpha <- alpha_vector[a]

@@ -13,7 +13,7 @@
 
 <title>Convergence in h with rough forcing: sampled reference mesh</title>
 
-<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -828,16 +828,18 @@ time_step &lt;- 8e-7
 m_fixed &lt;- 14L
 reference_cutoff &lt;- 16L
 reference_J &lt;- 18L
-reference_time_step &lt;- 1e-5
+reference_time_step &lt;- 4e-7
 fit_J &lt;- 5:9
 workers &lt;- 9L
 max_tail_squared_fraction &lt;- 0.002</code></pre>
 <p>The solver time step is fixed across all alphas and spatial meshes.
 It is the smallest step from the previous alpha-dependent schedule. At
 <span class="math inline">\(T=1\)</span>, each solution takes 1,250,000
-backward Euler steps. Time-refinement checks across the complete
-nine-alpha grid remain to be done. After changing the time step, run the
-recompute chunk before loading results.</p>
+backward Euler steps. The reference time step is half the solver step,
+giving two right-endpoint quadrature samples per solver interval.
+Solver-time refinement checks across the complete nine-alpha grid remain
+to be done. After changing the time step, run the recompute chunk before
+loading results.</p>
 </div>
 <div id="computation" class="section level2">
 <h2>Computation</h2>
@@ -870,7 +872,8 @@ run_case &lt;- function(i) {
     a &lt;- cases$alpha_index[i]
     value &lt;- rough_sampled_error(meshes[[h_index]],reference,
        projections[[h_index]],alpha_vector[a],time_step,
-       reference_time_step,m_fixed,diffusion,T_final)
+       reference_time_step,m_fixed,diffusion,T_final,
+       max_reference_samples=2500000L)
     value$final_state &lt;- NULL
     value$J &lt;- J_vector[h_index]
     value$alpha &lt;- alpha_vector[a]
@@ -976,7 +979,7 @@ figure_dir &lt;- &quot;data_files/rough_h_as_in_mat&quot;</code></pre>
 <td align="right">16</td>
 <td align="right">18</td>
 <td align="right">3.8e-06</td>
-<td align="right">1e-05</td>
+<td align="right">4e-07</td>
 </tr>
 </tbody>
 </table>
@@ -995,12 +998,12 @@ figure_dir &lt;- &quot;data_files/rough_h_as_in_mat&quot;</code></pre>
 <tr class="odd">
 <td align="right">0.9</td>
 <td align="left">3.799543e-13</td>
-<td align="left">1.272851e-05</td>
+<td align="left">1.272856e-05</td>
 </tr>
 <tr class="even">
 <td align="right">1.0</td>
 <td align="left">2.720955e-14</td>
-<td align="left">4.014862e-06</td>
+<td align="left">4.014872e-06</td>
 </tr>
 <tr class="odd">
 <td align="right">1.1</td>
@@ -1010,32 +1013,32 @@ figure_dir &lt;- &quot;data_files/rough_h_as_in_mat&quot;</code></pre>
 <tr class="even">
 <td align="right">1.2</td>
 <td align="left">1.429376e-16</td>
-<td align="left">3.856636e-07</td>
+<td align="left">3.856612e-07</td>
 </tr>
 <tr class="odd">
 <td align="right">1.3</td>
 <td align="left">1.045366e-17</td>
-<td align="left">1.154157e-07</td>
+<td align="left">1.154139e-07</td>
 </tr>
 <tr class="even">
 <td align="right">1.4</td>
 <td align="left">7.680184e-19</td>
-<td align="left">3.304582e-08</td>
+<td align="left">3.304517e-08</td>
 </tr>
 <tr class="odd">
 <td align="right">1.5</td>
 <td align="left">5.663889e-20</td>
-<td align="left">8.799881e-09</td>
+<td align="left">8.800151e-09</td>
 </tr>
 <tr class="even">
 <td align="right">1.6</td>
 <td align="left">4.190104e-21</td>
-<td align="left">2.092261e-09</td>
+<td align="left">2.092861e-09</td>
 </tr>
 <tr class="odd">
 <td align="right">1.7</td>
 <td align="left">3.108006e-22</td>
-<td align="left">4.256527e-10</td>
+<td align="left">4.260950e-10</td>
 </tr>
 </tbody>
 </table>
@@ -1080,7 +1083,7 @@ for (use_correction in c(FALSE,TRUE)) {
             width=7,height=5,dpi=180,bg=&quot;white&quot;)
 }</code></pre>
 <pre class="r"><code>knitr::include_graphics(file.path(figure_dir, &quot;raw.png&quot;))</code></pre>
-<p><img src="data_files/rough_h_as_in_mat/raw.png" alt="" width="800px" /></p>
+<p><img src="data_files/rough_h_as_in_mat/raw.png" width="800px" /></p>
 <p>Both axes use base-10 logarithmic scales, with ticks labelled by h
 and the error itself. Solid lines and markers show the sampled errors.
 Dashed curves are <span class="math inline">\(C_\alpha
@@ -1092,7 +1095,7 @@ class="math inline">\(C_\alpha\)</span> is the arithmetic mean of <span
 class="math inline">\(E_h/(h^\alpha/J)\)</span> over all plotted meshes.
 The rate model is prescribed.</p>
 <pre class="r"><code>knitr::include_graphics(file.path(figure_dir, &quot;corrected.png&quot;))</code></pre>
-<p><img src="data_files/rough_h_as_in_mat/corrected.png" alt="" width="800px" /></p>
+<p><img src="data_files/rough_h_as_in_mat/corrected.png" width="800px" /></p>
 <p>The second plot has the same h axis and uses <span
 class="math inline">\(J E_h\)</span> on the logarithmic vertical axis.
 Its dashed lines are <span class="math inline">\(C_\alpha
@@ -1132,44 +1135,44 @@ errors with the isolated rational-order study.</p>
 <tr class="odd">
 <td align="right">1.1</td>
 <td align="right">1.1</td>
-<td align="right">1.315118</td>
+<td align="right">1.315117</td>
 <td align="right">1.104014</td>
 </tr>
 <tr class="even">
 <td align="right">1.2</td>
 <td align="right">1.2</td>
-<td align="right">1.420420</td>
-<td align="right">1.209316</td>
+<td align="right">1.420418</td>
+<td align="right">1.209315</td>
 </tr>
 <tr class="odd">
 <td align="right">1.3</td>
 <td align="right">1.3</td>
-<td align="right">1.525869</td>
-<td align="right">1.314766</td>
+<td align="right">1.525865</td>
+<td align="right">1.314762</td>
 </tr>
 <tr class="even">
 <td align="right">1.4</td>
 <td align="right">1.4</td>
-<td align="right">1.630022</td>
-<td align="right">1.418919</td>
+<td align="right">1.630015</td>
+<td align="right">1.418912</td>
 </tr>
 <tr class="odd">
 <td align="right">1.5</td>
 <td align="right">1.5</td>
-<td align="right">1.729287</td>
-<td align="right">1.518184</td>
+<td align="right">1.729283</td>
+<td align="right">1.518180</td>
 </tr>
 <tr class="even">
 <td align="right">1.6</td>
 <td align="right">1.6</td>
-<td align="right">1.817354</td>
-<td align="right">1.606251</td>
+<td align="right">1.817380</td>
+<td align="right">1.606277</td>
 </tr>
 <tr class="odd">
 <td align="right">1.7</td>
 <td align="right">1.7</td>
-<td align="right">1.886963</td>
-<td align="right">1.675860</td>
+<td align="right">1.887088</td>
+<td align="right">1.675985</td>
 </tr>
 </tbody>
 </table>
