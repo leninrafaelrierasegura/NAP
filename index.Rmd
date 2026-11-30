@@ -1,5 +1,8 @@
 ---
 title: "BRASIL matrix experiments"
+output:
+  html_document:
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
 ---
 
 The notebooks reproduce the paper's convergence and mass-balance experiments.

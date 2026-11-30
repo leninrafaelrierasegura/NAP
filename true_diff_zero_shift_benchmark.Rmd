@@ -3,7 +3,7 @@ title: "Behavior as the shift vanishes"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
     highlight: pygments
     theme: flatly
     code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
@@ -71,7 +71,9 @@ output_file <- "data_files/true_diff_zero_shift_benchmark.rds"
 For these three shifts, \(\gamma_\kappa=\max(\kappa^2,\gamma_*)=1/3\).
 The centered component uses the BRASIL shifted sparse solves. The
 constant mode follows scalar backward Euler, and the full solution
-is reconstructed at \(T\). The error in \(L_2(\Gamma)\) is evaluated
+is reconstructed at \(T\) as
+\(\mathbf{U}_{h,m}^N=\mathbf{V}_{h,m}^N+\bar U_{h,m}^N\mathbf{1}\).
+The error in \(L_2(\Gamma)\) is evaluated
 against \(u_\kappa(\cdot,T)\) by ten-point Gauss–Legendre quadrature
 on every element.
 

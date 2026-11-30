@@ -3,7 +3,7 @@ title: "Contents"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
     highlight: pygments
     theme: flatly
     code_folding: hide # class.source = "fold-hide" to hide code and add a button to show it

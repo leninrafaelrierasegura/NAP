@@ -3,7 +3,7 @@ title: "Convergence in h with rough forcing: sampled reference mesh"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
     highlight: pygments
     theme: flatly
     code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
@@ -81,28 +81,30 @@ the logarithmic correction used to compare convergence rates.
 
 The sampled reference is explicitly truncated:
 $$
-u_K(t)=\sum_{j=1}^{K}\frac{1-e^{-a_jt}}{j a_j}\phi_j.
+u_{n_{\mathrm{ref}}}(t)=\sum_{j=1}^{n_{\mathrm{ref}}}\frac{1-e^{-a_jt}}{j a_j}\phi_j.
 $$
-K stays fixed as the solver mesh is refined. It is a reference cutoff,
+$n_{\mathrm{ref}}$ stays fixed as the solver mesh is refined. It is a reference cutoff,
 distinct from the rational order m and from the mesh index J.
 The solver still assembles the original infinite forcing: on the aligned
 mesh $h=2^{-J}$, modes $j\ge J$ have exactly zero sine--hat load integrals.
-Therefore the load uses $j=1,\ldots,J-1$ and $U_0=0$. Requiring
-$K\ge\max J-1$ also ensures that the truncated and infinite forcing have
-the same FEM load on every solver mesh.
+Therefore the load uses $j=1,\ldots,J-1$ and $\mathbf{U}_{h,m}^0=\mathbf{0}$. Requiring
+$n_{\mathrm{ref}}\ge\max J-1$ also ensures that the truncated and infinite forcing have
+the same FEM load on every solver mesh. The paper uses
+$n_{\mathrm{ref}}\ge J_{\max}$ to also retain the first unresolved mode
+$j=J$ in the reference for every tested mesh.
 
-The measured error is against $u_K$, not literally against the entire
+The measured error is against $u_{n_{\mathrm{ref}}}$, not literally against the entire
 infinite series. An upper bound for the omitted squared continuum
 space-time norm is
 $$
-B_K=\frac{T}{\nu^2\pi^{2\alpha}}\,
-\frac{2^{-2\alpha(K+1)}}{(K+1)^2(1-2^{-2\alpha})}.
+B_{n_{\mathrm{ref}}}=\frac{T}{\nu^2\pi^{2\alpha}}\,
+\frac{2^{-2\alpha(n_{\mathrm{ref}}+1)}}{(n_{\mathrm{ref}}+1)^2(1-2^{-2\alpha})}.
 $$
 In the exact continuum norm, the omitted modes are orthogonal to both the
 solver space and the retained reference modes, so
 $$
-\|u-U_h^\tau\|^2=\|u_K-U_h^\tau\|^2+\|u-u_K\|^2,
-\qquad \|u-u_K\|^2\le B_K.
+\|u-U_h^\tau\|^2=\|u_{n_{\mathrm{ref}}}-U_h^\tau\|^2+\|u-u_{n_{\mathrm{ref}}}\|^2,
+\qquad \|u-u_{n_{\mathrm{ref}}}\|^2\le B_{n_{\mathrm{ref}}}.
 $$
 The bound is recorded as a diagnostic and **is not added to the plotted
 error**. Reference-mesh and reference-time quadrature errors must be checked
@@ -110,20 +112,20 @@ separately. The original eight-alpha run passed those checks in DOCS/NAP.
 
 ### The same sampled norm as the smooth notebook
 
-Let E contain the values of the retained analytic eigenfunctions at
-reference nodes, $C_{\rm ref}$ be the reference P1 mass matrix, and $\Psi$
-evaluate solver hat functions at those nodes. At reference time $s_q$,
-use the new solver state $U^{k(q)}$ on $(t_{k(q)-1},t_{k(q)}]$. The error is
-$$
+Let $s_i^\star$ be the reference-mesh nodes and $\mathbf{C}^\star$ the
+consistent mass matrix of that mesh. The reference values are
+$\mathbf{u}^\star(t)=[u_{n_{\mathrm{ref}}}(s_i^\star,t)]_i$, and the
+interpolation matrix has entries $\boldsymbol{\Psi}_{ij}=\psi_h^j(s_i^\star)$.
+At reference time $t_\ell^\star=\ell\tau_\star$, select the solver step
+$k(\ell)$ for which $t_\ell^\star\in(t_{k(\ell)-1},t_{k(\ell)}]$. Then
+$
+\mathbf d_\ell=\mathbf u^\star(t_\ell^\star)
+-\boldsymbol{\Psi}\mathbf U_{h,m}^{k(\ell)},\qquad
 E_{\mathrm{sampled}}^2=
-\sum_q(s_q-s_{q-1})
-\big(Ec(s_q)-\Psi U^{k(q)}\big)^\top C_{\rm ref}
-\big(Ec(s_q)-\Psi U^{k(q)}\big).
-$$
-This is a right-endpoint reference-time sum and a consistent reference-mass
-norm, just as in `cov_in_h_mat.Rmd`. The analytic time coefficients are
-evaluated at reference times; there is no numerical PDE solve on the
-reference mesh.
+\tau_\star\sum_{\ell=1}^{N_\star}\mathbf d_\ell^\top\mathbf C^\star\mathbf d_\ell.
+$
+As in the smooth study, the sum uses right-endpoint quadrature. The analytic
+reference is evaluated at the reference times and nodes.
 
 `kappa0_prepare_reference_error()` compresses this quadratic norm into a coarse
 metric, a projected reference basis, and a residual Gram matrix. The
@@ -150,7 +152,7 @@ vanishing or aliasing on an inadequately resolved dyadic reference mesh.
 This section derives the logarithmic correction from the rough forcing
 and the modes unresolved by each solver mesh. The continuum tail is used
 in the rate analysis. The reported errors are evaluated by the sampled
-reference calculation described above, with a fixed cutoff $K$.
+reference calculation described above, with a fixed cutoff $n_{\mathrm{ref}}$.
 
 Write
 $$
@@ -191,7 +193,7 @@ of the continuum solution, even though it is an infinite series.
 Fix the uniform mesh $h_J=2^{-J}$ and let $\psi_i$ be its P1 hat functions.
 The load entry is
 $$
-F_i=(g,\psi_i)
+(\mathbf{F}^{k+1})_i=(g,\psi_i)
 =\sum_{j=1}^{\infty}\frac1j(\phi_j,\psi_i).
 $$
 For these frequencies and this aligned uniform mesh,
@@ -202,7 +204,7 @@ The integrals vanish by cancellation of the sine against the hats;
 at the loop junction the two incident loop pieces are combined.
 Therefore
 $$
-\boxed{F_i=\sum_{j=1}^{J-1}\frac1j(\phi_j,\psi_i).}
+\boxed{(\mathbf{F}^{k+1})_i=\sum_{j=1}^{J-1}\frac1j(\phi_j,\psi_i).}
 $$
 Every remaining sine--hat integral has an analytic formula. A finite
 calculation therefore gives the load for the original infinite forcing,
@@ -254,7 +256,7 @@ U_{h,m}^{\tau}(t)=U_{h,m}^{n},\qquad t\in(t_{n-1},t_n],
 $$
 It is an error over the whole graph and time interval, not only an error
 at mesh nodes or at the final time. The reported sampled error approximates
-this target using the finite reference $u_K$, the reference mass matrix,
+this target using the finite reference $u_{n_{\mathrm{ref}}}$, the reference mass matrix,
 and the reference-time sum. For brevity write $U_h(t)$ for the
 right-constant reconstruction in the following spatial decompositions.
 When emphasizing the dyadic mesh, write $E_{h_J}=E$.
@@ -301,35 +303,35 @@ routine does not evaluate or add this infinite series.
 
 ### Step 6: Control the fixed reference cutoff
 
-The sampled reference retains the modes through $K$. Its omitted part is
+The sampled reference retains the modes through $n_{\mathrm{ref}}$. Its omitted part is
 $$
-u-u_K=\sum_{j=K+1}^{\infty}b_j\phi_j.
+u-u_{n_{\mathrm{ref}}}=\sum_{j=n_{\mathrm{ref}}+1}^{\infty}b_j\phi_j.
 $$
 Since $(1-e^{-a_jt})^2\le1$ and
 $a_j\ge\nu\pi^\alpha 2^{\alpha j}$,
 $$
-\|u-u_K\|_{L_2(0,T;L_2(\Gamma))}^2
+\|u-u_{n_{\mathrm{ref}}}\|_{L_2(0,T;L_2(\Gamma))}^2
 \le\frac{T}{\nu^2\pi^{2\alpha}}
-\sum_{j=K+1}^{\infty}\frac{2^{-2\alpha j}}{j^2}.
+\sum_{j=n_{\mathrm{ref}}+1}^{\infty}\frac{2^{-2\alpha j}}{j^2}.
 $$
-Using $j^{-2}\le(K+1)^{-2}$ and summing the geometric series gives
+Using $j^{-2}\le(n_{\mathrm{ref}}+1)^{-2}$ and summing the geometric series gives
 $$
-\|u-u_K\|_{L_2(0,T;L_2(\Gamma))}^2
-\le B_K:=\frac{T}{\nu^2\pi^{2\alpha}(K+1)^2}
-\frac{2^{-2\alpha(K+1)}}{1-2^{-2\alpha}}.
+\|u-u_{n_{\mathrm{ref}}}\|_{L_2(0,T;L_2(\Gamma))}^2
+\le B_{n_{\mathrm{ref}}}:=\frac{T}{\nu^2\pi^{2\alpha}(n_{\mathrm{ref}}+1)^2}
+\frac{2^{-2\alpha(n_{\mathrm{ref}}+1)}}{1-2^{-2\alpha}}.
 $$
-Because $K\ge\max J-1$, every omitted mode is orthogonal to the solver
+Because $n_{\mathrm{ref}}\ge\max J-1$, every omitted mode is orthogonal to the solver
 space on every tested mesh and to the retained reference modes. Thus,
 in the continuum norm,
 $$
-E_{h_J}^2=\|u_K-U_h\|_{L_2(0,T;L_2(\Gamma))}^2
-+\|u-u_K\|_{L_2(0,T;L_2(\Gamma))}^2.
+E_{h_J}^2=\|u_{n_{\mathrm{ref}}}-U_h\|_{L_2(0,T;L_2(\Gamma))}^2
++\|u-u_{n_{\mathrm{ref}}}\|_{L_2(0,T;L_2(\Gamma))}^2.
 $$
-The code computes $B_K$ and checks $B_K/E_{\mathrm{sampled}}^2$ against
-`max_tail_squared_fraction`. It does not add $B_K$ or an infinite-tail
+The code computes $B_{n_{\mathrm{ref}}}$ and checks $B_{n_{\mathrm{ref}}}/E_{\mathrm{sampled}}^2$ against
+`max_tail_squared_fraction`. It does not add $B_{n_{\mathrm{ref}}}$ or an infinite-tail
 sum to the measured error. The bound controls reference truncation;
 reference-mesh and reference-time refinement separately check the
-quadrature used to approximate $\|u_K-U_h\|$.
+quadrature used to approximate $\|u_{n_{\mathrm{ref}}}-U_h\|$.
 
 ### Step 7: How the continuum norm relates to the error estimate
 
@@ -434,7 +436,7 @@ $$
 \log_{10}(J E_h)=s_{\rm corrected}\log_{10}h+b_{\rm corrected}.
 $$
 The corrected slope is compared with $\alpha$. Here $E_h$ in the
-regressions is the measured sampled error against $u_K$. Multiplication
+regressions is the measured sampled error against $u_{n_{\mathrm{ref}}}$. Multiplication
 by $J=\log_2(1/h)$ is applied after computing that error; it is a
 correction of the rate comparison, not a change to the error norm or
 an addition of the tail bound.

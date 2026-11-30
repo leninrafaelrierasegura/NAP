@@ -3,7 +3,7 @@ title: "Nonzero-mean zero-shift convergence in m"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
     highlight: pygments
     theme: flatly
     code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
@@ -33,9 +33,9 @@ The full sparse run has its own dataset. Knitting loads the saved result.
 Let $u_{\rm zero}$ denote the solution with the original smooth mean-zero data.
 Here the initial condition and forcing are
 $$
- u_0^{\rm added}=1+\frac{10}{\sqrt{16}}\sum_{j\in\mathcal J}e_j,
+ u_0^{\rm added}=1+\frac{10}{\sqrt{16}}\sum_{j\in\mathcal I}e_j,
  \qquad f^{\rm added}(s,t)=1+10\sin(\pi t)e_7(s),
- \qquad \mathcal J=\{5,6,8,\ldots,21\}.
+ \qquad \mathcal I=\{5,6,8,\ldots,21\}.
 $$
 At $\kappa=0$, the Kirchhoff fractional Laplacian annihilates constants, so
 $$
@@ -50,7 +50,7 @@ the forcing has mean 1.
 
 At matching FEM and BE parameters, the numerical solutions satisfy
 $$
- U_{\rm added}^k=U_{\rm zero}^k+(1+t_k)\mathbf1
+ \mathbf{U}_{\rm added}^k=\mathbf{U}_{\rm zero}^k+(1+t_k)\mathbf{1}
 $$
 in exact arithmetic. The solver handles this constant component exactly
 through the separate mean recurrence; it does not approximate it using BRASIL.
@@ -96,18 +96,25 @@ output_file <- "data_files/nonzero_mean_conv_in_m_isolated_publication.rds"
 
 ## Reference solution, mean splitting, and error interpretation
 
-The smooth continuum solution contains the original 17 active positive eigenmodes and an
-additional basis function one with coefficient 1+t. Analytical sine/cosine
-hat integrals assemble the initial projection and spatial loads. The
-sine forcing is averaged exactly over every BE interval, and the constant
-forcing contributes the load C*one. The fixed gap scale is gamma*=1/3.
+The smooth continuum solution uses the positive modes in
+$\mathcal I=\{5,\ldots,21\}\setminus\{7\}$ for the initial data and $e_7$
+for the sine forcing. The constant mode has coefficient $1+t$.
+The initial projection satisfies
+$\mathbf{C}\mathbf{U}_{h,m}^0=\mathbf{b}_0+\mathbf{C}\mathbf{1}$, with
+$(\mathbf{b}_0)_i=\frac{10}{4}\sum_{j\in\mathcal I}(e_j,\psi_h^i)$.
+The time-averaged forcing vector is
+$\mathbf{F}^{k+1}=10\overline g_{k+1}\mathbf{b}_7+\mathbf{C}\mathbf{1}$, with
+$(\mathbf{b}_7)_i=(e_7,\psi_h^i)$.
+The fixed gap scale is $\gamma_*=1/3$.
 At each step the complete load is split as
 $$
- v=CU^k+\tau(F_{\rm sine}\overline g_{k+1}+C\mathbf1),
- \quad q=\frac{\mathbf1^Tv}{3},\quad b=v-qC\mathbf1.
+ \mathbf{v}=\mathbf{C}\mathbf{U}_{h,m}^k+\tau\mathbf{F}^{k+1},
+ \quad \bar U_{h,m}^{k+1}=\frac{\mathbf{1}^\top\mathbf{v}}{|\Gamma|},
+ \quad \mathbf{b}^{k+1}=\mathbf{v}-\bar U_{h,m}^{k+1}\mathbf{C}\mathbf{1}.
 $$
-The shifted sparse solves act on b; the returned vector is the centered
-result plus $q\mathbf1$. Here $q=1+t_{k+1}$, up to roundoff. The algorithm and its
+The shifted sparse solves act on $\mathbf{b}^{k+1}$, and the full coefficient vector is
+$\mathbf{U}_{h,m}^{k+1}=\mathbf{V}_{h,m}^{k+1}+\bar U_{h,m}^{k+1}\mathbf{1}$.
+Here $|\Gamma|=3$ and $\bar U_{h,m}^{k+1}=1+t_{k+1}$ up to roundoff. The algorithm and its
 code mapping are documented in `kappa0func.Rmd`, Section 4.1.
 
 This study compares sparse rational BE with exact-discrete BE on the
@@ -115,7 +122,7 @@ same FEM mesh, projection, load, and time grid. Both have the identical
 constant component 1+t_k. Consequently the added component cancels from
 $$
  E_m^2=\tau\sum_{k=1}^N
- (U_h^k-U_{h,m}^k)^TC(U_h^k-U_{h,m}^k).
+ (\mathbf{U}_h^k-\mathbf{U}_{h,m}^k)^\top\mathbf{C}(\mathbf{U}_h^k-\mathbf{U}_{h,m}^k).
 $$
 The isolated rational errors are therefore the same as in a mean-zero run
 with matching parameters, in exact arithmetic. Small differences between
@@ -208,7 +215,7 @@ cat("Computation generated:",
 The benchmark slopes describe the theoretical rate scale. The observed
 fits use the computed data below; they are not replaced by the benchmark.
 For these data, the direct mass-balance diagnostic is
-$\max_{0\leq k\leq N}|\mathbf1^T C U^k-3(1+t_k)|$.
+$\max_{0\leq k\leq N}|\mathbf{1}^\top \mathbf{C} \mathbf{U}^k-3(1+t_k)|$.
 The column `max_exact_mass_error` records this maximum over every solver
 node, including the initial projection. It compares with the analytic
 mass law evaluated directly, without an accumulated reference recurrence.

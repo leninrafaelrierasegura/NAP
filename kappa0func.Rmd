@@ -3,7 +3,7 @@ title: "Zero-shift fractional diffusion: theory and matrix-solver functions"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
     highlight: pygments
     theme: flatly
     code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
@@ -82,107 +82,109 @@ Euler with the exact rate \(\nu\kappa^\alpha\).
 
 Let \(\{\psi_i\}_{i=1}^{N_h}\) be the continuous, piecewise affine nodal
 basis with the endpoint degrees of freedom identified at each vertex.
-For \(U\in\mathbb R^{N_h}\), the associated finite element function is
+For \(\mathbf{U}\in\mathbb R^{N_h}\), the associated finite element function is
 \(u_h=\sum_j U_j\psi_j\). Define
 \[
- C_{ij}=(\psi_j,\psi_i)_H,\qquad
- G_{ij}=\sum_{e}\int_e\psi_j'(s)\psi_i'(s)\,ds,\qquad
- L=G+\kappa^2 C .
+ \mathbf{C}_{ij}=(\psi_j,\psi_i)_H,\qquad
+ \mathbf{G}_{ij}=\sum_{e}\int_e\psi_j'(s)\psi_i'(s)\,ds,\qquad
+ \mathbf{L}=\mathbf{G}+\kappa^2 \mathbf{C} .
 \]
-Here \(C\) is the consistent mass matrix and is symmetric positive
-definite. The stiffness matrix \(G\) is symmetric positive semidefinite:
+Here \(\mathbf{C}\) is the consistent mass matrix and is symmetric positive
+definite. The stiffness matrix \(\mathbf{G}\) is symmetric positive semidefinite:
 \[
- U^TCU=\|u_h\|_H^2,\qquad
- U^TGU=\sum_e\|u_h'\|_{L_2(e)}^2.
+ \mathbf{U}^\top\mathbf{C}\mathbf{U}=\|u_h\|_H^2,\qquad
+ \mathbf{U}^\top\mathbf{G}\mathbf{U}=\sum_e\|u_h'\|_{L_2(e)}^2.
 \]
-With \(\mathbf e=(1,\ldots,1)^T\), partition of unity gives
-\(\sum_i\psi_i=1\), \(G\mathbf e=0\), and \(\ker G=\operatorname{span}\{\mathbf e\}\)
+With \(\mathbf{1}=(1,\ldots,1)^\top\), partition of unity gives
+\(\sum_i\psi_i=1\), \(\mathbf{G}\mathbf{1}=0\), and \(\ker \mathbf{G}=\operatorname{span}\{\mathbf{1}\}\)
 on the connected graph. The vector
 \[
- c=C\mathbf e,\qquad c_i=(1,\psi_i)_H,\qquad
- \mathbf e^Tc=M_\Gamma
+ \mathbf{c}=\mathbf{C}\mathbf{1},\qquad c_i=(1,\psi_i)_H,\qquad
+ \mathbf{1}^\top\mathbf{c}=M_\Gamma
 \]
 is the load for the constant function one.
 
 The forcing enters as an integrated load. With \(t_k=k\tau\) and
 \(f^{k+1}=\tau^{-1}\int_{t_k}^{t_{k+1}} f(t)\,dt\), define
 \[
- F_i^{k+1}=(f^{k+1},\psi_i)_H,\qquad (b_0)_i=(u_0,\psi_i)_H .
+ \mathbf{F}_i^{k+1}=(f^{k+1},\psi_i)_H,\qquad (\mathbf{b}_0)_i=(u_0,\psi_i)_H .
 \]
-The initial vector solves \(CU^0=b_0\). Since \(\mathbf e^Tb_0=(u_0,1)_H\),
+In the matrix derivation, write \(\mathbf{U}^k=\mathbf{U}_{h,m}^k\) and
+\(\mathbf{V}^k=\mathbf{V}_{h,m}^k\) for the full and centered coefficients.
+The initial vector solves \(\mathbf{C}\mathbf{U}^0=\mathbf{b}_0\). Since \(\mathbf{1}^\top\mathbf{b}_0=(u_0,1)_H\),
 the initialization preserves the initial mass.
 
 ### Step 4. Derive the coefficient matrix of the discrete operator
 
-Let \(B\) represent \(L_h\) in the nodal basis. If \(BU\) are the coefficients
+Let \(\mathbf{B}\) represent \(L_h\) in the nodal basis. If \(\mathbf{B}\mathbf{U}\) are the coefficients
 of \(L_h u_h\), testing against an arbitrary finite element function with
-coefficient vector \(W\) gives
+coefficient vector \(\mathbf{W}\) gives
 \[
- W^TCBU=W^TLU.
+ \mathbf{W}^\top\mathbf{C}\mathbf{B}\mathbf{U}=\mathbf{W}^\top\mathbf{L}\mathbf{U}.
 \]
-Consequently \(CB=L\) and \(B=C^{-1}L\). Although \(B\) need not be
-Euclidean-symmetric, \(B^TC=CB\). Indeed,
+Consequently \(\mathbf{C}\mathbf{B}=\mathbf{L}\) and \(\mathbf{B}=\mathbf{C}^{-1}\mathbf{L}\). Although \(\mathbf{B}\) need not be
+Euclidean-symmetric, \(\mathbf{B}^\top\mathbf{C}=\mathbf{C}\mathbf{B}\). Indeed,
 \[
- C^{1/2}BC^{-1/2}=C^{-1/2}LC^{-1/2}
+ \mathbf{C}^{1/2}\mathbf{B}\mathbf{C}^{-1/2}=\mathbf{C}^{-1/2}\mathbf{L}\mathbf{C}^{-1/2}
 \]
-is symmetric positive semidefinite. A \(C\)-orthonormal generalized
-eigenbasis \(Z\) can therefore be chosen with
-\(LZ=CZ\Lambda\) and \(Z^TCZ=I\). The matrix of the fractional bilinear form
-is \(CB^\beta\), because
+is symmetric positive semidefinite. A \(\mathbf{C}\)-orthonormal generalized
+eigenbasis \(\mathbf{Z}\) can therefore be chosen with
+\(\mathbf{L}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda}\) and \(\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I}\). The matrix of the fractional bilinear form
+is \(\mathbf{C}\mathbf{B}^\beta\), because
 \[
- (L_h^\beta u_h,w_h)_H=W^TCB^\beta U.
+ (L_h^\beta u_h,w_h)_H=\mathbf{W}^\top\mathbf{C}\mathbf{B}^\beta \mathbf{U}.
 \]
-In particular, \(L\mathbf e=\kappa^2C\mathbf e\), so \(B\mathbf e=\kappa^2\mathbf e\).
-The normalized constant eigenvector is \(\mathbf e/\sqrt{M_\Gamma}\).
+In particular, \(\mathbf{L}\mathbf{1}=\kappa^2\mathbf{C}\mathbf{1}\), so \(\mathbf{B}\mathbf{1}=\kappa^2\mathbf{1}\).
+The normalized constant eigenvector is \(\mathbf{1}/\sqrt{M_\Gamma}\).
 
 ### Step 5. Distinguish coefficient projection from load projection
 
 For the solution, the FEM mean and centered vector are
 \[
- \bar U=\frac{c^TU}{M_\Gamma},\qquad
- P_0U=\mathbf e\bar U,\qquad Q_hU=U-\mathbf e\bar U .
+ \bar U=\frac{\mathbf{c}^\top\mathbf{U}}{M_\Gamma},\qquad
+ \mathbf{P}_0\mathbf{U}=\mathbf{1}\bar U,\qquad \mathbf{Q}_h\mathbf{U}=\mathbf{U}-\mathbf{1}\bar U .
 \]
-The mean-zero coefficient subspace is \(W_0=\{V:c^TV=0\}\).
-The matrix \(Q_h=I-\mathbf e c^T/M_\Gamma\) satisfies
+The mean-zero coefficient subspace is \(W_0=\{\mathbf{V}:\mathbf{c}^\top\mathbf{V}=0\}\).
+The matrix \(\mathbf{Q}_h=\mathbf{I}-\mathbf{1} \mathbf{c}^\top/M_\Gamma\) satisfies
 \[
- Q_h^2=Q_h,\qquad Q_h^TC=CQ_h .
+ \mathbf{Q}_h^2=\mathbf{Q}_h,\qquad \mathbf{Q}_h^T\mathbf{C}=\mathbf{C}\mathbf{Q}_h .
 \]
-For an integrated load \(F\), its spatial mean and centered load are
+For an integrated load \(\mathbf{F}\), its spatial mean and centered load are
 \[
- \bar f=\frac{\mathbf e^TF}{M_\Gamma},\qquad
- F_Q=Q_h^TF=F-\bar f c,\qquad \mathbf e^TF_Q=0.
+ \bar f=\frac{\mathbf{1}^\top\mathbf{F}}{M_\Gamma},\qquad
+ \mathbf{F}_Q=\mathbf{Q}_h^T\mathbf{F}=\mathbf{F}-\bar f \mathbf{c},\qquad \mathbf{1}^\top\mathbf{F}_Q=0.
 \]
-Indeed, \(\mathbf e^TF=\int_\Gamma f\) by partition of unity. Applying
-\(C^{-1}\) converts the centered load back to coefficients:
+Indeed, \(\mathbf{1}^\top\mathbf{F}=\int_\Gamma f\) by partition of unity. Applying
+\(\mathbf{C}^{-1}\) converts the centered load back to coefficients:
 \[
- C^{-1}F_Q=Q_hC^{-1}F\in W_0.
+ \mathbf{C}^{-1}\mathbf{F}_Q=\mathbf{Q}_h\mathbf{C}^{-1}\mathbf{F}\in W_0.
 \]
-This identity also gives \(Q_hU^0=C^{-1}(b_0-\bar u_0c)\), the finite element
+This identity also gives \(\mathbf{Q}_h\mathbf{U}^0=\mathbf{C}^{-1}(\mathbf{b}_0-\bar u_0\mathbf{c})\), the finite element
 projection of the centered initial condition. The arithmetic average of
-nodal coefficients cannot in general replace \(c^TU/M_\Gamma\).
+nodal coefficients cannot in general replace \(\mathbf{c}^\top\mathbf{U}/M_\Gamma\).
 
 ### Step 6. Assemble the exact fractional backward Euler step
 
 Testing the discrete time equation against every basis function yields
 \[
- C\frac{U^{k+1}-U^k}{\tau}+\nu CB^\beta U^{k+1}=F^{k+1}.
+ \mathbf{C}\frac{\mathbf{U}^{k+1}-\mathbf{U}^k}{\tau}+\nu \mathbf{C}\mathbf{B}^\beta \mathbf{U}^{k+1}=\mathbf{F}^{k+1}.
 \]
 Thus if
 \[
- v^{k+1}=CU^k+\tau F^{k+1},
+ \mathbf{v}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1},
 \]
-the exact step is \((C+\tau\nu CB^\beta)U^{k+1}=v^{k+1}\).
+the exact step is \((\mathbf{C}+\tau\nu \mathbf{C}\mathbf{B}^\beta)\mathbf{U}^{k+1}=\mathbf{v}^{k+1}\).
 Here \(\nu\) multiplies the diffusion only. The time-averaged forcing enters
 with the factor \(\tau\).
 
 ### Step 7. Derive the scalar mean update and the centered equation
 
-Since \(B^\beta\mathbf e=\kappa^\alpha\mathbf e\) and \(B^\beta\) is
-\(C\)-self-adjoint, \(\mathbf e^TCB^\beta=\kappa^\alpha c^T\). Multiplying
-the equation by \(\mathbf e^T\) gives
+Since \(\mathbf{B}^\beta\mathbf{1}=\kappa^\alpha\mathbf{1}\) and \(\mathbf{B}^\beta\) is
+\(\mathbf{C}\)-self-adjoint, \(\mathbf{1}^\top\mathbf{C}\mathbf{B}^\beta=\kappa^\alpha \mathbf{c}^\top\). Multiplying
+the equation by \(\mathbf{1}^\top\) gives
 \[
- (1+\tau\nu\kappa^\alpha)c^TU^{k+1}
- =c^TU^k+\tau\mathbf e^TF^{k+1}.
+ (1+\tau\nu\kappa^\alpha)\mathbf{c}^\top\mathbf{U}^{k+1}
+ =\mathbf{c}^\top\mathbf{U}^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
 \]
 Dividing by \(M_\Gamma\) yields the scalar recurrence from
 `eq:matrix-mean-update` with the diffusion coefficient as in `eq:nu-mean`:
@@ -190,28 +192,28 @@ Dividing by \(M_\Gamma\) yields the scalar recurrence from
  \boxed{\displaystyle
  \bar U^{k+1}=\frac{\bar U^k+\tau\bar f^{k+1}}{1+\tau\nu\kappa^\alpha}.}
 \]
-Let \(B_0\) be the restriction of \(B\) to \(W_0\), and write
-\(V^k=Q_hU^k\). Applying \(Q_h\) in coefficient coordinates gives
+Let \(\mathbf{B}_0\) be the restriction of \(\mathbf{B}\) to \(W_0\), and write
+\(\mathbf{V}^k=\mathbf{Q}_h\mathbf{U}^k\). Applying \(\mathbf{Q}_h\) in coefficient coordinates gives
 \[
- (I+\tau\nu B_0^\beta)V^{k+1}
-   =V^k+\tau C^{-1}F_Q^{k+1}=C^{-1}b^{k+1},\qquad
- b^{k+1}=CV^k+\tau F_Q^{k+1}.
+ (\mathbf{I}+\tau\nu \mathbf{B}_0^\beta)\mathbf{V}^{k+1}
+   =\mathbf{V}^k+\tau \mathbf{C}^{-1}\mathbf{F}_Q^{k+1}=\mathbf{C}^{-1}\mathbf{b}^{k+1},\qquad
+ \mathbf{b}^{k+1}=\mathbf{C}\mathbf{V}^k+\tau \mathbf{F}_Q^{k+1}.
 \]
 
 ### Step 8. Center the combined load before damping its mean
 
-Let \(q^{k+1}=\mathbf e^Tv^{k+1}/M_\Gamma=\bar U^k+\tau\bar f^{k+1}\).
+Let \(q^{k+1}=\mathbf{1}^\top\mathbf{v}^{k+1}/M_\Gamma=\bar U^k+\tau\bar f^{k+1}\).
 The two quantities needed by the step can be computed from the full load:
 \[
  \begin{aligned}
- b^{k+1}
-    &=v^{k+1}-q^{k+1}c\\
-    &=C(U^k-\bar U^k\mathbf e)+\tau(F^{k+1}-\bar f^{k+1}c),\\
+ \mathbf{b}^{k+1}
+    &=\mathbf{v}^{k+1}-q^{k+1}\mathbf{c}\\
+    &=\mathbf{C}(\mathbf{U}^k-\bar U^k\mathbf{1})+\tau(\mathbf{F}^{k+1}-\bar f^{k+1}\mathbf{c}),\\
  \bar U^{k+1}&=q^{k+1}/(1+\tau\nu\kappa^\alpha).
  \end{aligned}
 \]
 The load subtraction uses \(q^{k+1}\), **the undamped mean**. Subtracting
-\(\bar U^{k+1}c\) when \(\kappa>0\) would leave a load sum
+\(\bar U^{k+1}\mathbf{c}\) when \(\kappa>0\) would leave a load sum
 \(M_\Gamma(q^{k+1}-\bar U^{k+1})\) and feed a constant into the centered
 solve. At zero shift the two scalars coincide. This accounts for the
 `next_mean` name used by the zero-shift code.
@@ -236,7 +238,7 @@ On the tadpole considered here, \(M_\Gamma=3\) and \(D=2\), so one may
 take \(\gamma_*=1/3\). More generally choose a fixed
 \(0<\gamma_*\leq\mu_2\). The conforming finite element Rayleigh quotient
 on \(W_0\) is at least \(\mu_2\); adding the shift raises it by \(\kappa^2\).
-Thus every eigenvalue of \(B_0\) is at least \(\mu_2+\kappa^2\).
+Thus every eigenvalue of \(\mathbf{B}_0\) is at least \(\mu_2+\kappa^2\).
 The continuous bound is what makes the same \(\gamma_*\) admissible on
 every mesh.
 
@@ -246,16 +248,16 @@ Use `eq:gamma-scale` of the paper:
 \[
  \gamma_\kappa=\max\{\kappa^2,\gamma_*\},\qquad
  c_\kappa=\gamma_\kappa^\beta,\qquad
- Y_0=B_0/\gamma_\kappa .
+ \mathbf{Y}_0=\mathbf{B}_0/\gamma_\kappa .
 \]
-Since \(\gamma_\kappa\leq \mu_2+\kappa^2\), the spectrum of \(Y_0^{-1}\)
+Since \(\gamma_\kappa\leq \mu_2+\kappa^2\), the spectrum of \(\mathbf{Y}_0^{-1}\)
 lies in \((0,1]\). With this normalization the scaled inverse fractional
 power is
 \[
- Y_0^{-\beta}=c_\kappa B_0^{-\beta}.
+ \mathbf{Y}_0^{-\beta}=c_\kappa \mathbf{B}_0^{-\beta}.
 \]
-The inverse here is only on \(W_0\). At \(\kappa=0\), \(B\) still has its
-zero eigenvalue on the full space, while \(Y_0\) is invertible and uses
+The inverse here is only on \(W_0\). At \(\kappa=0\), \(\mathbf{B}\) still has its
+zero eigenvalue on the full space, while \(\mathbf{Y}_0\) is invertible and uses
 \(\gamma_\kappa=\gamma_*\). The scale becomes \(\kappa^2\) for
 \(\kappa^2\geq\gamma_*\).
 
@@ -265,16 +267,16 @@ For \(0<\beta<1\), let \(r_m(x)=q_1(x)/q_2(x)\) be the type-\((m,m)\)
 BRASIL approximation to \(x^\beta\) on \([0,1]\). On the centered coefficient
 space define
 \[
- R_{h,m}=r_m(Y_0^{-1})\approx Y_0^{-\beta}.
+ R_{h,m}=r_m(\mathbf{Y}_0^{-1})\approx \mathbf{Y}_0^{-\beta}.
 \]
 The paper uses the exponentiation and inverse in this order: approximate
 the **scaled inverse** and use \(c_\kappa R_{h,m}^{-1}\) to approximate
-\(B_0^\beta\). In full coefficient coordinates the resulting discrete
+\(\mathbf{B}_0^\beta\). In full coefficient coordinates the resulting discrete
 operator acts as
 \[
- \kappa^\alpha P_0 + c_\kappa R_{h,m}^{-1} Q_h .
+ \kappa^\alpha \mathbf{P}_0 + c_\kappa R_{h,m}^{-1} \mathbf{Q}_h .
 \]
-The second term means apply \(Q_h\) first, then apply the inverse on
+The second term means apply \(\mathbf{Q}_h\) first, then apply the inverse on
 \(W_0\). The constant mode retains the exact scalar eigenvalue.
 
 ### Step 12. Change variables and form the reciprocal polynomials
@@ -292,7 +294,7 @@ If \(r_{1i}\), \(r_{2j}\) are the roots of \(q_1\), \(q_2\), then
  p_\ell(y)=b_m\prod_{j=1}^m(1-r_{2j}y).
 \]
 It follows that \(S_m(y)=p_r(y)/p_\ell(y)\) and
-\(R_{h,m}=S_m(Y_0)\). The source poles are reciprocals of the roots of
+\(R_{h,m}=S_m(\mathbf{Y}_0)\). The source poles are reciprocals of the roots of
 \(q_2\). The constant term at infinity is \(d_m=c_0/b_0=r_m(0)\).
 The implementation reads the source partial fractions directly.
 
@@ -300,20 +302,20 @@ The implementation reads the source partial fractions directly.
 
 Set \(a=\tau\nu c_\kappa\). The centered equation becomes
 \[
- (I+aR_{h,m}^{-1})V^{k+1}=C^{-1}b^{k+1}.
+ (\mathbf{I}+aR_{h,m}^{-1})\mathbf{V}^{k+1}=\mathbf{C}^{-1}\mathbf{b}^{k+1}.
 \]
 Multiplying by \(R_{h,m}\) gives
 \[
- (R_{h,m}+aI)V^{k+1}=R_{h,m}C^{-1}b^{k+1}.
+ (R_{h,m}+a\mathbf{I})\mathbf{V}^{k+1}=R_{h,m}\mathbf{C}^{-1}\mathbf{b}^{k+1}.
 \]
-Substituting the quotient and clearing its denominator with \(p_\ell(Y_0)\)
+Substituting the quotient and clearing its denominator with \(p_\ell(\mathbf{Y}_0)\)
 gives the product form
 \[
- \bigl(p_r(Y_0)+a p_\ell(Y_0)\bigr)V^{k+1}
-     =p_r(Y_0)C^{-1}b^{k+1}.
+ \bigl(p_r(\mathbf{Y}_0)+a p_\ell(\mathbf{Y}_0)\bigr)\mathbf{V}^{k+1}
+     =p_r(\mathbf{Y}_0)\mathbf{C}^{-1}\mathbf{b}^{k+1}.
 \]
 All these matrices are functions of the same restricted operator and
-commute with one another. The right-hand load conversion \(C^{-1}b^{k+1}\)
+commute with one another. The right-hand load conversion \(\mathbf{C}^{-1}\mathbf{b}^{k+1}\)
 is performed before those functions act in coefficient coordinates.
 
 ### Step 14. Identify the time-step transfer
@@ -325,7 +327,7 @@ The product form defines the scalar rational function in `eq:quotient_form`:
 \]
 Therefore
 \[
- V^{k+1}=H_m(Y_0)C^{-1}b^{k+1}.
+ \mathbf{V}^{k+1}=H_m(\mathbf{Y}_0)\mathbf{C}^{-1}\mathbf{b}^{k+1}.
 \]
 The source approximation \(S_m\) depends on \(m,\beta\). The update
 \(H_m\) also depends on \(a=\tau\nu\gamma_\kappa^\beta\).
@@ -393,16 +395,16 @@ so `eq:brasil_residues` gives
 
 The full nodal coefficient matrix is
 \[
- Y_h=\frac{1}{\gamma_\kappa}C^{-1}L,\qquad
- D_h=Y_h^T=\frac{1}{\gamma_\kappa}LC^{-1}.
+ \mathbf{Y}_h=\frac{1}{\gamma_\kappa}\mathbf{C}^{-1}\mathbf{L},\qquad
+ \mathbf{D}_h=\mathbf{Y}_h^T=\frac{1}{\gamma_\kappa}\mathbf{L}\mathbf{C}^{-1}.
 \]
-They satisfy \(D_h=C Y_h C^{-1}\), hence
-\(H_m(D_h)=C H_m(Y_h)C^{-1}\) by similarity. The right-hand coefficient
-vector lies in \(W_0\), where \(Y_h\) restricts to \(Y_0\), so
+They satisfy \(\mathbf{D}_h=\mathbf{C} \mathbf{Y}_h \mathbf{C}^{-1}\), hence
+\(H_m(\mathbf{D}_h)=\mathbf{C} H_m(\mathbf{Y}_h)\mathbf{C}^{-1}\) by similarity. The right-hand coefficient
+vector lies in \(W_0\), where \(\mathbf{Y}_h\) restricts to \(\mathbf{Y}_0\), so
 \[
- H_m(Y_0)C^{-1}b^{k+1}
-   =H_m(Y_h)C^{-1}b^{k+1}
-   =C^{-1}H_m(D_h)b^{k+1}.
+ H_m(\mathbf{Y}_0)\mathbf{C}^{-1}\mathbf{b}^{k+1}
+   =H_m(\mathbf{Y}_h)\mathbf{C}^{-1}\mathbf{b}^{k+1}
+   =\mathbf{C}^{-1}H_m(\mathbf{D}_h)\mathbf{b}^{k+1}.
 \]
 This explains the transpose in the load-coordinate representation. Both
 uses of \(H_m\) are well defined by the partial fractions on the full
@@ -413,63 +415,63 @@ inverse on \(W_0\).
 
 For each pole \(z_n\) factor
 \[
- D_h-z_n I=\bigl(L/\gamma_\kappa-z_n C\bigr)C^{-1}.
+ \mathbf{D}_h-z_n \mathbf{I}=\bigl(\mathbf{L}/\gamma_\kappa-z_n \mathbf{C}\bigr)\mathbf{C}^{-1}.
 \]
-Thus \((D_h-z_n I)^{-1}=C(L/\gamma_\kappa-z_n C)^{-1}\).
-Substituting this identity into \(C^{-1}H_m(D_h)b^{k+1}\) gives the
+Thus \((\mathbf{D}_h-z_n \mathbf{I})^{-1}=\mathbf{C}(\mathbf{L}/\gamma_\kappa-z_n \mathbf{C})^{-1}\).
+Substituting this identity into \(\mathbf{C}^{-1}H_m(\mathbf{D}_h)\mathbf{b}^{k+1}\) gives the
 paper's update `thenumericalscheme`:
 \[
  \boxed{\displaystyle
- V^{k+1}=r_\tau C^{-1}b^{k+1}
-     +\sum_{n=1}^m a_n\bigl(L/\gamma_\kappa-z_nC\bigr)^{-1}b^{k+1}.}
+ \mathbf{V}^{k+1}=r_\tau \mathbf{C}^{-1}\mathbf{b}^{k+1}
+     +\sum_{n=1}^m a_n\bigl(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\bigr)^{-1}\mathbf{b}^{k+1}.}
 \]
-In an implementation, solve \(Cw_0=b^{k+1}\) and
-\((L/\gamma_\kappa-z_nC)w_n=b^{k+1}\), then form
-\(r_\tau w_0+\sum_n a_nw_n\). Computing these vectors requires
-only the sparse mass and stiffness matrices. No dense \(B^\beta\),
-\(C^{-1}\), or eigensystem is needed for the time step.
+In an implementation, solve \(\mathbf{C}\mathbf{w}_0=\mathbf{b}^{k+1}\) and
+\((\mathbf{L}/\gamma_\kappa-z_n\mathbf{C})\mathbf{w}_n=\mathbf{b}^{k+1}\), then form
+\(r_\tau \mathbf{w}_0+\sum_n a_n\mathbf{w}_n\). Computing these vectors requires
+only the sparse mass and stiffness matrices. No dense \(\mathbf{B}^\beta\),
+\(\mathbf{C}^{-1}\), or eigensystem is needed for the time step.
 
 ### Step 20. Prove that the factorizations exist at zero shift
 
-Let \(A_n=L/\gamma_\kappa-z_nC\). It is symmetric, and for any
-nonzero \(w\),
+Let \(\mathbf{A}_n=\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\). It is symmetric, and for any
+nonzero \(\mathbf{w}\),
 \[
- w^T A_n w=
-  \frac{w^TGw+\kappa^2w^TCw}{\gamma_\kappa}
-  +(-z_n)w^TCw>0.
+ \mathbf{w}^\top \mathbf{A}_n \mathbf{w}=
+  \frac{\mathbf{w}^\top\mathbf{G}\mathbf{w}+\kappa^2\mathbf{w}^\top\mathbf{C}\mathbf{w}}{\gamma_\kappa}
+  +(-z_n)\mathbf{w}^\top\mathbf{C}\mathbf{w}>0.
 \]
-The second term is strictly positive since \(C\succ0\) and \(z_n<0\).
+The second term is strictly positive since \(\mathbf{C}\succ0\) and \(z_n<0\).
 In particular all shifted matrices remain positive definite at
-\(\kappa=0\), even though \(G\) alone is singular. The mass and shifted
+\(\kappa=0\), even though \(\mathbf{G}\) alone is singular. The mass and shifted
 factorizations can be reused for all steps at fixed discretization,
 shift, and rational parameters.
 
 ### Step 21. Prove that every shifted solve preserves the centered space
 
-The centered load satisfies \(\mathbf e^Tb^{k+1}=0\). For the mass solve
-this immediately gives \(c^Tw_0=0\). For a shifted solve, use
-\(L\mathbf e=\kappa^2 c\) and symmetry:
+The centered load satisfies \(\mathbf{1}^\top\mathbf{b}^{k+1}=0\). For the mass solve
+this immediately gives \(\mathbf{c}^\top\mathbf{w}_0=0\). For a shifted solve, use
+\(\mathbf{L}\mathbf{1}=\kappa^2 \mathbf{c}\) and symmetry:
 \[
- \mathbf e^TA_n w_n=
- \left(\frac{\kappa^2}{\gamma_\kappa}-z_n\right)c^Tw_n
- =\mathbf e^Tb^{k+1}=0 .
+ \mathbf{1}^\top\mathbf{A}_n \mathbf{w}_n=
+ \left(\frac{\kappa^2}{\gamma_\kappa}-z_n\right)\mathbf{c}^\top\mathbf{w}_n
+ =\mathbf{1}^\top\mathbf{b}^{k+1}=0 .
 \]
-Since the parenthesis is positive, \(c^Tw_n=0\). Thus the weighted sum
+Since the parenthesis is positive, \(\mathbf{c}^\top\mathbf{w}_n=0\). Thus the weighted sum
 lies in \(W_0\) in exact arithmetic. In a full-space split update,
-subtracting the residual \(c^TV^{k+1}/M_\Gamma\) from every component can
+subtracting the residual \(\mathbf{c}^\top\mathbf{V}^{k+1}/M_\Gamma\) from every component can
 remove the constant introduced by floating-point roundoff.
 
 ### Step 22. Restore the constant mode and recover the mass identity
 
 Reconstruct the coefficient vector using `eq:full-coefficient-reconstruction`:
 \[
- U^{k+1}=V^{k+1}+\bar U^{k+1}\mathbf e .
+ \mathbf{U}^{k+1}=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1} .
 \]
-Its total mass \(M_h^{k+1}=c^TU^{k+1}=M_\Gamma\bar U^{k+1}\) therefore
+Its total mass \(M_h^{k+1}=\mathbf{c}^\top\mathbf{U}^{k+1}=M_\Gamma\bar U^{k+1}\) therefore
 satisfies
 \[
  (1+\tau\nu\kappa^\alpha)M_h^{k+1}
-   =M_h^k+\tau\mathbf e^TF^{k+1}.
+   =M_h^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
 \]
 For \(\kappa=0\), the mass changes by exactly the integrated forcing over
 the step. For zero-mean forcing it is conserved at zero shift and decays
@@ -479,7 +481,7 @@ discrete mass at time \(t_k\) is \(3(1+t_k)\).
 
 ### Step 23. Check the decay factors mode by mode
 
-For a centered eigenpair \(B_0z=\lambda z\), the homogeneous update has
+For a centered eigenpair \(\mathbf{B}_0\mathbf{z}=\lambda \mathbf{z}\), the homogeneous update has
 amplification \(H_m(\lambda/\gamma_\kappa)\). Since
 \(S_m(y)>0\) for \(y\geq1\) and \(a>0\), it obeys
 \[
@@ -496,22 +498,22 @@ The constant coefficient has the separate amplification
 ### Step 24. Recover ordinary backward Euler for \(\alpha=2\)
 
 For \(\beta=1\), the paper takes \(r_m(x)=x\), so the exact centered
-operator is \(B_0\). Equivalently, solve the full system
+operator is \(\mathbf{B}_0\). Equivalently, solve the full system
 \[
- (C+\tau\nu L)U^{k+1}=CU^k+\tau F^{k+1}.
+ (\mathbf{C}+\tau\nu \mathbf{L})\mathbf{U}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1}.
 \]
 If the implementation uses the split, it solves
-\((C+\tau\nu L)V^{k+1}=b^{k+1}\) and adds the scalar mean.
+\((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{V}^{k+1}=\mathbf{b}^{k+1}\) and adds the scalar mean.
 This is equivalent because
-\((C+\tau\nu L)\mathbf e=(1+\tau\nu\kappa^2)c\).
-At zero shift the matrix reduces to \(C+\tau\nu G\). The integer branch
+\((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{1}=(1+\tau\nu\kappa^2)\mathbf{c}\).
+At zero shift the matrix reduces to \(\mathbf{C}+\tau\nu \mathbf{G}\). The integer branch
 of the code bypasses the BRASIL tables.
 
 ### Step 25. Relate the new and old positive-shift updates
 
 The derivation in `old/main.tex` used \(\kappa^2\) as the scale and
 applied the rational update to the full right-hand side at positive
-shift. For mean-zero initial data and forcing, \(v^{k+1}=b^{k+1}\) and
+shift. For mean-zero initial data and forcing, \(\mathbf{v}^{k+1}=\mathbf{b}^{k+1}\) and
 \(\bar U^{k+1}=0\). When \(\kappa^2\geq\gamma_*\), the new scale is
 also \(\kappa^2\), so the two matrix updates coincide on those data in
 exact arithmetic. This is the regime of the four \(\kappa=4\) notebooks.
@@ -597,7 +599,7 @@ below. The calculations use the full stored precision.
 | 3 | \(-0.468128\) | \(0.9982498\) | \(-2.839374\) | \(0.0550749\) |
 
 Here \(d_m\approx0.00838608\) and \(r_\tau\approx0.42071169\).
-The normalized matrices for this example use \(L/\gamma_\kappa=3G\).
+The normalized matrices for this example use \(\mathbf{L}/\gamma_\kappa=3\mathbf{G}\).
 The example has nonzero step strength even at \(\kappa=0\) because the
 positive gap supplies the scale for the centered solve.
 
@@ -691,7 +693,7 @@ split the mean, so they share identical mass handling. Matrix inputs
 must be a conforming consistent P1 pair on a connected Kirchhoff graph;
 Dirichlet conditions, disconnected graphs, and mass-lumped inputs are
 outside this notebook's assumptions. The constructor checks symmetry,
-dimensions, positive mass, $G\mathbf1\simeq0$, and a successful mass
+dimensions, positive mass, $\mathbf{G}\mathbf{1}\simeq0$, and a successful mass
 Cholesky factorization. These checks do not certify the full FEM model
 or connectedness for arbitrary externally supplied matrices.
 
@@ -830,8 +832,8 @@ kappa0_evolution <- function(obj, initial, N, load_average,
 
 For time-dependent forcing, supply the actual interval average in
 `load_average(left, right)`. For example, if the load is
-$F(t)=c+\sin(\omega t)b_\phi$, its average is
-$c+\sin(\omega(t_k+t_{k+1})/2)\operatorname{sinc}(\omega\tau/2)b_\phi$
+$\mathbf{F}(t)=\mathbf{c}+\sin(\omega t)\mathbf{b}_\phi$, its average is
+$\mathbf{c}+\sin(\omega(t_k+t_{k+1})/2)\operatorname{sinc}(\omega\tau/2)\mathbf{b}_\phi$
 with $\operatorname{sinc}(x)=\sin(x)/x$ and $\operatorname{sinc}(0)=1$.
 The time-grid helper adjusts $\tau=T/N$ to land exactly at $T$;
 build the cached operator using this adjusted value.
@@ -841,25 +843,25 @@ step, unlike the autonomous spectral shortcut used below.
 
 ### Step 29. Map the derivation to the cached sparse operator
 
-`kappa0_shifted_operator()` assembles \(L=G+\kappa^2C\), computes
+`kappa0_shifted_operator()` assembles \(\mathbf{L}=\mathbf{G}+\kappa^2\mathbf{C}\), computes
 `gamma <- max(kappa^2, gamma_star)`, and stores the normalized stiffness
 matrix only through the shifted systems it builds. The correspondence is
 
 | Code object | Mathematical object |
 |:--|:--|
 | `op$gamma` | \(\gamma_\kappa\) |
-| `normalized` | \(L/\gamma_\kappa\) |
+| `normalized` | \(\mathbf{L}/\gamma_\kappa\) |
 | `diffusion * gamma^beta` | \(\nu c_\kappa\), passed as `scaling` |
 | `op$poles[n]` | Step pole \(z_n\) |
 | `op$residues[n]` | Step residue \(a_n\) |
 | `op$remainder` | \(r_\tau\) |
-| `op$partial_fraction_terms[[n]]` | \(L/\gamma_\kappa-z_nC\) |
-| `op$LHS` when `beta == 1` | \(C+\tau\nu L\) |
+| `op$partial_fraction_terms[[n]]` | \(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\) |
+| `op$LHS` when `beta == 1` | \(\mathbf{C}+\tau\nu \mathbf{L}\) |
 
-With `cache_factors = TRUE`, the R constructor factors \(C\) and the
+With `cache_factors = TRUE`, the R constructor factors \(\mathbf{C}\) and the
 shifted matrices once. The compiled evolution likewise factors the
 matrices before its time loop. The matrices and their factorizations may
-be reused when only \(U^k\) or the forcing changes. Changing the mesh or
+be reused when only \(\mathbf{U}^k\) or the forcing changes. Changing the mesh or
 any of \(\kappa,\gamma_*,\alpha,m,\tau,\nu\) calls for rebuilding the
 operator. Only \(m,\beta\) select the source coefficients.
 
@@ -892,14 +894,14 @@ This ordering matters at positive shift because `rhs_mean` and
 `next_mean` are different. For example, on a unit interval with one
 P1 element, take
 \[
- C=\tfrac16\begin{pmatrix}2&1\\1&2\end{pmatrix},\quad
- U^k=\begin{pmatrix}2\\0\end{pmatrix},\quad
- F^{k+1}=\begin{pmatrix}0\\1\end{pmatrix},\quad
+ \mathbf{C}=\tfrac16\begin{pmatrix}2&1\\1&2\end{pmatrix},\quad
+ \mathbf{U}^k=\begin{pmatrix}2\\0\end{pmatrix},\quad
+ \mathbf{F}^{k+1}=\begin{pmatrix}0\\1\end{pmatrix},\quad
  \tau=\tfrac1{10},\quad \nu=2,\quad\kappa=1 .
 \]
-Then \(c=(1/2,1/2)^T\), \(M_\Gamma=1\), and
-\(v^{k+1}=(2/3,13/30)^T\). Its undamped mean is \(11/10\), which produces
-\(b^{k+1}=(7/60,-7/60)^T\). The scalar restored after the solve is the
+Then \(\mathbf{c}=(1/2,1/2)^\top\), \(M_\Gamma=1\), and
+\(\mathbf{v}^{k+1}=(2/3,13/30)^\top\). Its undamped mean is \(11/10\), which produces
+\(\mathbf{b}^{k+1}=(7/60,-7/60)^\top\). The scalar restored after the solve is the
 damped mean \((11/10)/(1+2/10)=11/12\). At zero shift, the centered load
 is the same for these inputs and the restored mean is \(11/10\).
 
@@ -909,7 +911,7 @@ This subsection maps the discrete means, `eq:rational-centered-scheme`,
 and `thenumericalscheme` in the paper to the exact statements in the
 functions above. Function names and quoted statements are used instead
 of source line numbers, so the mapping remains valid when this notebook
-is edited. The implementation retains a full coefficient vector $U^k$
+is edited. The implementation retains a full coefficient vector $\mathbf{U}^k$
 between steps. It forms the centered vector inside the solver and restores
 the mean before returning. In particular, **the forcing mean and centered
 forcing are computed implicitly through a combined right-hand-side
@@ -920,11 +922,11 @@ or `F_Q`.
 
 In this subsection write
 $$
- \mathbf e=\mathbf1,\qquad c=C\mathbf e,\qquad
- M_\Gamma=\mathbf e^TC\mathbf e.
+ \mathbf{c}=\mathbf{C}\mathbf{1},\qquad
+ M_\Gamma=\mathbf{1}^\top\mathbf{C}\mathbf{1}.
 $$
 Here $M_\Gamma$ is the fixed graph length, whereas
-$M_h^k=\mathbf e^TCU^k$ is the solution's time-dependent total mass.
+$M_h^k=\mathbf{1}^\top\mathbf{C}\mathbf{U}^k$ is the solution's time-dependent total mass.
 They must not be confused. The P1 basis is a partition of unity,
 $\sum_i\psi_i=1$, which gives
 $$
@@ -935,19 +937,19 @@ The code uses the following objects.
 
 | Code object | Mathematical object | Interpretation |
 |:--|:--|:--|
-| `obj$one` | $\mathbf e$ | Coefficients of the constant function one |
-| `obj$c_one` | $c=C\mathbf e$ | Integrated load vector for the constant function one |
-| `obj$volume` | $M_\Gamma=\mathbf e^TC\mathbf e$ | Graph length; independent of the solution |
-| `u` in `kappa0_evolution()` | $U^k$ | Full nodal coefficient vector before a step |
-| `F` in `kappa0_evolution()` | $F^{k+1}$ | Time-averaged integrated forcing load for the next step |
-| `rhs`, passed as `v` | $CU^k+\tau F^{k+1}$ | Full right-hand side in load coordinates |
+| `obj$one` | $\mathbf{1}$ | Coefficients of the constant function one |
+| `obj$c_one` | $\mathbf{c}=\mathbf{C}\mathbf{1}$ | Integrated load vector for the constant function one |
+| `obj$volume` | $M_\Gamma=\mathbf{1}^\top\mathbf{C}\mathbf{1}$ | Graph length; independent of the solution |
+| `u` in `kappa0_evolution()` | $\mathbf{U}^k$ | Full nodal coefficient vector before a step |
+| `F` in `kappa0_evolution()` | $\mathbf{F}^{k+1}$ | Time-averaged integrated forcing load for the next step |
+| `rhs`, passed as `v` | $\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1}$ | Full right-hand side in load coordinates |
 | `next_mean` | $\bar U^k+\tau\bar f^{k+1}=\bar U^{k+1}$ | Mean after the zero-shift step |
-| `b` | $CV^k+\tau F_Q^{k+1}$ | Centered right-hand side in load coordinates |
-| `centered` before the roundoff correction | Approximation to $V^{k+1}$ | Result of the centered sparse solves |
-| The return value of `my.solver.kappa0()` | $U^{k+1}$ | Centered solution plus the updated constant component |
+| `b` | $\mathbf{C}\mathbf{V}^k+\tau \mathbf{F}_Q^{k+1}$ | Centered right-hand side in load coordinates |
+| `centered` before the roundoff correction | Approximation to $\mathbf{V}^{k+1}$ | Result of the centered sparse solves |
+| The return value of `my.solver.kappa0()` | $\mathbf{U}^{k+1}$ | Centered solution plus the updated constant component |
 
 `U^k` is a vector of FEM coefficients, while `F`, `v`, and `b` are load
-vectors. Multiplication by $C$ converts coefficients to loads; a mass
+vectors. Multiplication by $\mathbf{C}$ converts coefficients to loads; a mass
 solve converts loads to coefficients. The two vector types have the same
 length but require different formulas for their spatial means.
 
@@ -961,11 +963,11 @@ c_one <- as.numeric(C %*% one)
 volume <- sum(c_one)
 ```
 
-These statements construct $\mathbf e$, $C\mathbf e$, and
-$\mathbf e^TC\mathbf e$. The operator stores them as `obj$one`,
+These statements construct $\mathbf{1}$, $\mathbf{C}\mathbf{1}$, and
+$\mathbf{1}^\top\mathbf{C}\mathbf{1}$. The operator stores them as `obj$one`,
 `obj$c_one`, and `obj$volume`, respectively. Since the mesh is fixed,
 they are computed once and reused at every time step. `sum(c_one)`
-means $\mathbf e^Tc$, so it is exactly the denominator in all three
+means $\mathbf{1}^\top\mathbf{c}$, so it is exactly the denominator in all three
 expressions of `eq:discrete-means`.
 
 #### B. The solution mean
@@ -977,22 +979,22 @@ sum(obj$c_one * u)/obj$volume
 ```
 
 The multiplication `obj$c_one * u` is entrywise, and the sum is their
-Euclidean inner product. Since $C$ is symmetric,
+Euclidean inner product. Since $\mathbf{C}$ is symmetric,
 $$
  \frac{\sum_i c_i u_i}{M_\Gamma}
- =\frac{(C\mathbf e)^TU}{\mathbf e^TC\mathbf e}
- =\frac{\mathbf e^TCU}{\mathbf e^TC\mathbf e}
+ =\frac{(\mathbf{C}\mathbf{1})^\top\mathbf{U}}{\mathbf{1}^\top\mathbf{C}\mathbf{1}}
+ =\frac{\mathbf{1}^\top\mathbf{C}\mathbf{U}}{\mathbf{1}^\top\mathbf{C}\mathbf{1}}
  =\bar U.
 $$
 This helper implements the paper's coefficient mean. Although it can be
-called directly on $U^k$, the time-step solver obtains the updated mean
+called directly on $\mathbf{U}^k$, the time-step solver obtains the updated mean
 from the full right-hand side, as derived in D below. Its explicit call
 to `kappa0_mean()` is used to remove the residual mean of the centered
 numerical result after the solves.
 
 #### C. The forcing mean and centered load
 
-For a load vector $F$, the explicit equivalent statements would be
+For a load vector $\mathbf{F}$, the explicit equivalent statements would be
 
 ```r
 f_bar <- sum(F)/obj$volume
@@ -1000,20 +1002,20 @@ F_Q <- F - f_bar * obj$c_one
 ```
 
 These are explanatory statements; the production solver combines their
-effect with the centering of $CU^k$. Indeed, by the partition of unity,
+effect with the centering of $\mathbf{C}\mathbf{U}^k$. Indeed, by the partition of unity,
 $$
- \mathbf e^TF=\sum_i(f,\psi_i)=(f,1)=\int_\Gamma f,
+ \mathbf{1}^\top\mathbf{F}=\sum_i(f,\psi_i)=(f,1)=\int_\Gamma f,
  \qquad
- \bar f=\frac{\mathbf e^TF}{M_\Gamma}.
+ \bar f=\frac{\mathbf{1}^\top\mathbf{F}}{M_\Gamma}.
 $$
 Thus `sum(F)` already represents the forcing integral. Multiplying `F`
-by $C$ again would be incorrect: its entries are integrated FEM loads,
+by $\mathbf{C}$ again would be incorrect: its entries are integrated FEM loads,
 not nodal values of the function $f$.
 
 Subtracting `f_bar * obj$c_one` gives precisely
 $$
- F_Q=F-\bar f\,C\mathbf e,\qquad
- \mathbf e^TF_Q=\mathbf e^TF-\bar f M_\Gamma=0.
+ \mathbf{F}_Q=\mathbf{F}-\bar f\,\mathbf{C}\mathbf{1},\qquad
+ \mathbf{1}^\top\mathbf{F}_Q=\mathbf{1}^\top\mathbf{F}-\bar f M_\Gamma=0.
 $$
 For time-dependent forcing, `F` is the interval average returned by
 `load_average(left, right)`. Therefore its mean is the interval-averaged
@@ -1038,9 +1040,9 @@ computes
 $$
  \begin{aligned}
  \texttt{next\_mean}
- &=\frac{\mathbf e^T(CU^k+\tau F^{k+1})}{M_\Gamma}\\
- &=\underbrace{\frac{\mathbf e^TCU^k}{M_\Gamma}}_{\bar U^k}
-   +\tau\underbrace{\frac{\mathbf e^TF^{k+1}}{M_\Gamma}}_{\bar f^{k+1}}\\
+ &=\frac{\mathbf{1}^\top(\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1})}{M_\Gamma}\\
+ &=\underbrace{\frac{\mathbf{1}^\top\mathbf{C}\mathbf{U}^k}{M_\Gamma}}_{\bar U^k}
+   +\tau\underbrace{\frac{\mathbf{1}^\top\mathbf{F}^{k+1}}{M_\Gamma}}_{\bar f^{k+1}}\\
  &=\bar U^k+\tau\bar f^{k+1}=\bar U^{k+1}.
  \end{aligned}
 $$
@@ -1061,22 +1063,22 @@ b <- v - next_mean * obj$c_one
 Substituting D and rearranging gives
 $$
  \begin{aligned}
- b
- &=CU^k+\tau F^{k+1}
-    -(\bar U^k+\tau\bar f^{k+1})C\mathbf e\\
- &=C\underbrace{(U^k-\bar U^k\mathbf e)}_{V^k}
-   +\tau\underbrace{(F^{k+1}-\bar f^{k+1}C\mathbf e)}_{F_Q^{k+1}}\\
- &=CV^k+\tau F_Q^{k+1}.
+ \mathbf{b}
+ &=\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1}
+    -(\bar U^k+\tau\bar f^{k+1})\mathbf{C}\mathbf{1}\\
+ &=\mathbf{C}\underbrace{(\mathbf{U}^k-\bar U^k\mathbf{1})}_{\mathbf{V}^k}
+   +\tau\underbrace{(\mathbf{F}^{k+1}-\bar f^{k+1}\mathbf{C}\mathbf{1})}_{\mathbf{F}_Q^{k+1}}\\
+ &=\mathbf{C}\mathbf{V}^k+\tau \mathbf{F}_Q^{k+1}.
  \end{aligned}
 $$
 This is exactly the load vector in `thenumericalscheme`. Consequently,
 $$
- \mathbf e^Tb
- =\mathbf e^Tv-\texttt{next\_mean}\,M_\Gamma=0.
+ \mathbf{1}^\top\mathbf{b}
+ =\mathbf{1}^\top\mathbf{v}-\texttt{next\_mean}\,M_\Gamma=0.
 $$
 The zero-sum condition applies to the load `b`. After a mass solve,
-the coefficient vector $C^{-1}b$ satisfies
-$\mathbf e^TC(C^{-1}b)=0$. It is not necessary that its coefficients
+the coefficient vector $\mathbf{C}^{-1}\mathbf{b}$ satisfies
+$\mathbf{1}^\top\mathbf{C}(\mathbf{C}^{-1}\mathbf{b})=0$. It is not necessary that its coefficients
 have zero arithmetic sum.
 
 To make the equivalence explicit, the following expanded calculation
@@ -1098,12 +1100,12 @@ b_combined <- v - next_mean * obj$c_one
 
 In projector notation, the distinction is
 $$
- Q_{\mathrm{coeff}}=I-\frac{\mathbf e c^T}{M_\Gamma},\qquad
- Q_{\mathrm{load}}=I-\frac{c\mathbf e^T}{M_\Gamma}
-                  =Q_{\mathrm{coeff}}^T,
- \qquad Q_{\mathrm{load}}C=CQ_{\mathrm{coeff}}.
+ \mathbf{Q}_{\mathrm{coeff}}=\mathbf{I}-\frac{\mathbf{1} \mathbf{c}^\top}{M_\Gamma},\qquad
+ \mathbf{Q}_{\mathrm{load}}=\mathbf{I}-\frac{\mathbf{c}\mathbf{1}^\top}{M_\Gamma}
+                  =\mathbf{Q}_{\mathrm{coeff}}^T,
+ \qquad \mathbf{Q}_{\mathrm{load}}\mathbf{C}=\mathbf{C}\mathbf{Q}_{\mathrm{coeff}}.
 $$
-The solver's `b` is $Q_{\mathrm{load}}v$. The final identity explains why
+The solver's `b` is $\mathbf{Q}_{\mathrm{load}}\mathbf{v}$. The final identity explains why
 centering the full load combines the two separate projections correctly.
 The implementation never constructs either dense projector matrix.
 
@@ -1119,7 +1121,7 @@ op$factorizations <- lapply(op$partial_fraction_terms, factorize)
 
 The returned object is `obj` in the zero-shift wrapper. Here `gamma` is $\gamma_*$, `obj$poles[i]` is $z_i$,
 `obj$residues[i]` is $a_i$, and `obj$remainder` is $r_\tau$.
-The stored `mass_factor` is the Cholesky factorization of $C$.
+The stored `mass_factor` is the Cholesky factorization of $\mathbf{C}$.
 For $0<\beta<1$, the solver executes
 
 ```r
@@ -1131,14 +1133,14 @@ for (i in seq_along(obj$residues)) {
 }
 ```
 
-The initial assignment is $r_\tau C^{-1}b$, and iteration `i` adds
-$a_i(G/\gamma_*-z_iC)^{-1}b$. Together they implement
+The initial assignment is $r_\tau \mathbf{C}^{-1}\mathbf{b}$, and iteration `i` adds
+$a_i(\mathbf{G}/\gamma_*-z_i\mathbf{C})^{-1}\mathbf{b}$. Together they implement
 $$
- V^{k+1}=r_\tau C^{-1}b+
-           \sum_{i=1}^m a_i(G/\gamma_*-z_iC)^{-1}b.
+ \mathbf{V}^{k+1}=r_\tau \mathbf{C}^{-1}\mathbf{b}+
+           \sum_{i=1}^m a_i(\mathbf{G}/\gamma_*-z_i\mathbf{C})^{-1}\mathbf{b}.
 $$
 `system = "A"` requests the solve with the original factored matrix;
-it does not apply just a triangular factor. Neither $C^{-1}$ nor a
+it does not apply just a triangular factor. Neither $\mathbf{C}^{-1}$ nor a
 shifted inverse is formed explicitly. The input to these solves is
 already centered, so the rational approximation never needs to represent
 the true zero-eigenvalue response.
@@ -1149,21 +1151,21 @@ For $\beta=1$, the alternative statement
 centered <- as.numeric(Matrix::solve(obj$factorization, b, system = "A"))
 ```
 
-uses the previously factorized $C+\tau\nu G$, giving the exact
+uses the previously factorized $\mathbf{C}+\tau\nu \mathbf{G}$, giving the exact
 integer-power centered backward Euler update. Its mean treatment is
 identical to the fractional branch.
 
 #### G. Mean preservation by each solve and the roundoff correction
 
-For a shifted solve $(G/\gamma_*-z_iC)w_i=b$, multiply by
-$\mathbf e^T$. Symmetry, $G\mathbf e=0$, and $\mathbf e^Tb=0$ give
+For a shifted solve $(\mathbf{G}/\gamma_*-z_i\mathbf{C})\mathbf{w}_i=\mathbf{b}$, multiply by
+$\mathbf{1}^\top$. Symmetry, $\mathbf{G}\mathbf{1}=0$, and $\mathbf{1}^\top\mathbf{b}=0$ give
 $$
- -z_i\mathbf e^TCw_i=0.
+ -z_i\mathbf{1}^\top\mathbf{C}\mathbf{w}_i=0.
 $$
-Since $z_i<0$, $\mathbf e^TCw_i=0$. Likewise, for the mass solve
-$Cw_0=b$, $\mathbf e^TCw_0=\mathbf e^Tb=0$.
+Since $z_i<0$, $\mathbf{1}^\top\mathbf{C}\mathbf{w}_i=0$. Likewise, for the mass solve
+$\mathbf{C}\mathbf{w}_0=\mathbf{b}$, $\mathbf{1}^\top\mathbf{C}\mathbf{w}_0=\mathbf{1}^\top\mathbf{b}=0$.
 The integer-power solve satisfies the same property because
-$\mathbf e^T(C+\tau\nu G)w=\mathbf e^TCw$.
+$\mathbf{1}^\top(\mathbf{C}+\tau\nu \mathbf{G})\mathbf{w}=\mathbf{1}^\top\mathbf{C}\mathbf{w}$.
 Thus the assembled `centered` vector has zero FEM mean in exact arithmetic.
 
 Finite-precision factorization, solves, and weighted summation can leave
@@ -1174,7 +1176,7 @@ centered <- centered - kappa0_mean(obj, centered)
 ```
 
 R subtracts this scalar from every entry, so this is
-$V\leftarrow V-\bar V\mathbf e=Q_{\mathrm{coeff}}V$.
+$\mathbf{V}\leftarrow \mathbf{V}-\bar V\mathbf{1}=\mathbf{Q}_{\mathrm{coeff}}\mathbf{V}$.
 It removes only a constant residual and leaves nodal differences unchanged.
 The intended physical mean has already been saved as `next_mean`; it is
 not discarded by this correction. This is also why the solver does not
@@ -1188,18 +1190,18 @@ The final expression of `my.solver.kappa0()` is
 centered + next_mean * obj$one
 ```
 
-It reconstructs $U^{k+1}=V^{k+1}+\bar U^{k+1}\mathbf e$.
+It reconstructs $\mathbf{U}^{k+1}=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1}$.
 Therefore, in exact arithmetic,
 $$
  \begin{aligned}
  M_h^{k+1}
- &=\mathbf e^TCU^{k+1}
+ &=\mathbf{1}^\top\mathbf{C}\mathbf{U}^{k+1}
   =M_\Gamma\bar U^{k+1}\\
  &=M_\Gamma\bar U^k+\tau M_\Gamma\bar f^{k+1}
-  =M_h^k+\tau\mathbf e^TF^{k+1}.
+  =M_h^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
  \end{aligned}
 $$
-For zero-mean forcing, $\mathbf e^TF^{k+1}=0$, so mass is conserved.
+For zero-mean forcing, $\mathbf{1}^\top\mathbf{F}^{k+1}=0$, so mass is conserved.
 For nonzero-mean forcing, the mass changes by the supplied forcing integral;
 it is not constrained to stay at its initial value. Floating-point
 arithmetic introduces small discrepancies, which the diagnostics record.
@@ -1207,9 +1209,9 @@ arithmetic introduces small discrepancies, which the diagnostics record.
 #### I. Projection of the initial condition and mass diagnostics
 
 `kappa0_project(obj, initial_load)` solves
-$CU^0=b_0$, where $(b_0)_i=(u_0,\psi_i)$. Hence
+$\mathbf{C}\mathbf{U}^0=\mathbf{b}_0$, where $(\mathbf{b}_0)_i=(u_0,\psi_i)$. Hence
 $$
- \mathbf e^TCU^0=\mathbf e^Tb_0=\int_\Gamma u_0.
+ \mathbf{1}^\top\mathbf{C}\mathbf{U}^0=\mathbf{1}^\top\mathbf{b}_0=\int_\Gamma u_0.
 $$
 This preserves the initial mass to the accuracy of the supplied load
 integration and linear solve. The solver cannot correct an incorrectly
@@ -1245,7 +1247,7 @@ separately when comparing with a continuous mass formula.
   solves. With zero forcing the same update retains the initial mean.
 - **Mean-zero positive shift.** The convergence notebooks use the common
   shifted operator with their `kappa` parameter. Their data have zero
-  full-graph mean, so in exact arithmetic \(v=b\) and the scalar mean
+  full-graph mean, so in exact arithmetic \(\mathbf{v}=\mathbf{b}\) and the scalar mean
   remains zero. The rough study solves on the antisymmetric quarter-loop
   subspace. The full-graph constant is absent there, so subtracting a
   mean on the quarter-loop would change that experiment.
@@ -1272,8 +1274,8 @@ free stem endpoint 1 and the junction 2, then the internal stem and loop
 nodes, just as in the fallback tadpole construction in `brasilfunc.Rmd`.
 Both loop endpoints map to node 2. On an interval of length $\ell$,
 $$
- C_e=\frac\ell6\begin{pmatrix}2&1\\1&2\end{pmatrix},\qquad
- G_e=\frac1\ell\begin{pmatrix}1&-1\\-1&1\end{pmatrix}.
+ \mathbf{C}_e=\frac\ell6\begin{pmatrix}2&1\\1&2\end{pmatrix},\qquad
+ \mathbf{G}_e=\frac1\ell\begin{pmatrix}1&-1\\-1&1\end{pmatrix}.
 $$
 Sparse assembly adds duplicate contributions, including both incidences
 of a loop at its junction. Edge lengths are physical arc lengths;
@@ -1373,12 +1375,12 @@ kappa0_final_error <- function(mesh, u, exact, quadrature = kappa0_gauss()) {
 This is a **verification** routine, not the production sparse BRASIL
 method. As in the isolated-$m$ reference in `brasilfunc.Rmd`, solve the
 complete generalized FEM eigenproblem
-$GV=CV\Lambda$, $V^TCV=I$ on a moderate mesh.
-Writing $C=R^TR$, the symmetric matrix is $R^{-T}GR^{-1}$.
+$\mathbf{G}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda}$, $\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I}$ on a moderate mesh.
+Writing $\mathbf{C}=\mathbf{R}^\top\mathbf{R}$, the symmetric matrix is $\mathbf{R}^{-\top}\mathbf{G}\mathbf{R}^{-1}$.
 Here we first put the known normalized constant vector in the first
 column of an orthogonal basis in these whitened coordinates, and
 diagonalize its orthogonal complement. We explicitly set
-$\lambda_{1,h}=0$ and $v_1=\mathbf1/\sqrt M$. This avoids raising
+$\lambda_{1,h}=0$ and $\mathbf{z}_1=\mathbf{1}/\sqrt{M_\Gamma}$. This avoids raising
 a roundoff perturbation of zero to a fractional power, and avoids
 accidentally centering an arbitrary numerically perturbed eigenvector.
 All remaining eigenvalues must be positive. Residual and mass
@@ -1386,7 +1388,7 @@ orthogonality checks detect an invalid decomposition. The dimension
 guard runs before dense allocation.
 
 For constant-in-time forcing, modal initial coefficients are
-$a_0=V^TCU^0$ and modal forcing coefficients are $g=V^TF$.
+$\mathbf{a}_0=\mathbf{Z}^\top\mathbf{C}\mathbf{U}^0$ and modal forcing coefficients are $\mathbf{g}=\mathbf{Z}^\top\mathbf{F}$.
 With $d_j=\nu\lambda_{j,h}^\beta$, the exact semidiscrete and BE
 solutions at $T=N\tau$ are, respectively,
 $$
@@ -1534,7 +1536,7 @@ At fixed $h=1/32$, $\tau=0.01$ and $T=0.5$, compare every rational
 trajectory with exact-discrete BE on the same mesh, time grid, initial
 projection, and load. Compute
 $$
- E_m^2=\tau\sum_{k=1}^N (U_h^k-U_{h,m}^k)^TC(U_h^k-U_{h,m}^k).
+ E_m^2=\tau\sum_{k=1}^N (\mathbf{U}_h^k-\mathbf{U}_{h,m}^k)^\top\mathbf{C}(\mathbf{U}_h^k-\mathbf{U}_{h,m}^k).
 $$
 This isolates the rational contribution, like `conv_in_m_isolated.Rmd`.
 The table also reports the final-time difference and maximum mass
@@ -1546,7 +1548,7 @@ The checks compare a sparse step against the *same rational transfer*
 evaluated on the discrete spectrum (testing scale, residues, and matrix
 ordering), verify pure-constant forcing and zero-mean mass conservation,
 exercise a genuinely time-dependent interval-average callback, and check
-the exact integer-power branch against $(C+\tau\nu G)^{-1}$.
+the exact integer-power branch against $(\mathbf{C}+\tau\nu \mathbf{G})^{-1}$.
 
 ```{r kappa0-rational-validation}
 kappa0_rational_validation <- function(orders = c(2L, 4L, 6L, 8L)) {

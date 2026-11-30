@@ -3,7 +3,7 @@ title: "Convergence in h with smooth data"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
     highlight: pygments
     theme: flatly
     code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
@@ -47,9 +47,9 @@ On the tadpole graph with stem length $1$ and loop length $2$, let
 $L=\kappa^2-\Delta_\Gamma$ be the shifted Kirchhoff--Laplacian. We solve
 $$
 u_t+\nu L^\beta u=a_f A\sin(\omega t)e_7,
-\qquad u(0)=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal J_K}e_j,\qquad \beta=\alpha/2.
+\qquad u(0)=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal I}e_j,\qquad \beta=\alpha/2.
 $$
-Here $K=16$, $\mathcal J_K=\{5,6,8,\ldots,21\}$, and $Le_j=\lambda_j e_j$.
+Here $K=16$, $\mathcal I=\{5,6,8,\ldots,21\}$, and $Le_j=\lambda_j e_j$.
 The $e_j$ are orthonormal in
 $L_2(\Gamma)$. The amplitudes $a_0,a_f,A$ and frequency $\omega$ are
 `initial_amplitude`, `forcing_amplitude`, `AAA`, and `OMEGA`.
@@ -59,25 +59,25 @@ $L_2(\Gamma)$. The amplitudes $a_0,a_f,A$ and frequency $\omega$ are
 Writing $u(t)=\sum_j c_j(t)e_j$ and taking the inner product with $e_j$
 reduces the equation to
 $$
-c_j'(t)+\gamma_j c_j(t)=a_f A\sin(\omega t)\,\mathbf{1}_{\{j=7\}},
-\qquad c_j(0)=\frac{a_0}{\sqrt K}\mathbf{1}_{\{j\in\mathcal J_K\}},
-\qquad \gamma_j=\nu\lambda_j^\beta.
+c_j'(t)+a_j c_j(t)=a_f A\sin(\omega t)\,\mathbb{1}_{\{j=7\}},
+\qquad c_j(0)=\frac{a_0}{\sqrt K}\mathbb{1}_{\{j\in\mathcal I\}},
+\qquad a_j=\nu\lambda_j^\beta.
 $$
 The $K$ initial coefficients decay as $c_j(t)=a_0e^{-\gamma_jt}/\sqrt K$
-for $j\in\mathcal J_K$. Mode $7$ is excluded from the initial data.
+for $j\in\mathcal I$. Mode $7$ is excluded from the initial data.
 Variation of constants gives
 $$
 \begin{aligned}
 c_7(t)
-&=a_f A\int_0^t e^{-\gamma_7(t-r)}\sin(\omega r)\,dr\\
-&=\frac{a_f A}{\gamma_7^2+\omega^2}
-\left[\gamma_7\sin(\omega t)-\omega\cos(\omega t)
+&=a_f A\int_0^t e^{-a_7(t-r)}\sin(\omega r)\,dr\\
+&=\frac{a_f A}{a_7^2+\omega^2}
+\left[a_7\sin(\omega t)-\omega\cos(\omega t)
 +\omega e^{-\gamma_7t}\right].
 \end{aligned}
 $$
 Therefore the reference solution is exactly
 $$
-u(s,t)=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal J_K}e^{-\gamma_jt}e_j(s)+c_7(t)e_7(s).
+u(s,t)=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal I}e^{-\gamma_jt}e_j(s)+c_7(t)e_7(s).
 $$
 `exact_modal_coefficients()` evaluates these coefficients at the reference
 times. The reference eigenfunctions evaluate the continuum solution;
@@ -89,7 +89,7 @@ mode $e_7$. All 17 active coefficients are included in the reference.
 
 For any finite $r\ge0$, the spectral Sobolev norm of the initial data is
 $$
-\|u_0\|_{\dot H^r(\Gamma)}^2=\frac{a_0^2}{K}\sum_{j\in\mathcal J_K}\lambda_j^r<\infty.
+\|u_0\|_{\dot H^r(\Gamma)}^2=\frac{a_0^2}{K}\sum_{j\in\mathcal I}\lambda_j^r<\infty.
 $$
 Likewise,
 $$
@@ -99,21 +99,21 @@ $$
 Thus both data have arbitrarily high spectral spatial regularity. Their
 regularity permits the spatial estimate to reach the P1 rate limit, and
 the solution coefficients are smooth in time. Changing $\alpha$ changes
-the damping rates $\gamma_j$, but does not reduce this data regularity.
+the damping rates $a_j$, but does not reduce this data regularity.
 
 ### Step 3: Assemble the projected initial value and averaged load
 
 Let $V_h$ be the continuous P1 space with hats $\psi_i$. Define
 $$
-\mathbf C_{ij}=(\psi_j,\psi_i)_{L_2(\Gamma)},\qquad
-\mathbf G_{ij}=(\psi_j',\psi_i')_{L_2(\Gamma)},\qquad
-\mathbf L=\kappa^2\mathbf C+\mathbf G,
+\mathbf{C}_{ij}=(\psi_j,\psi_i)_{L_2(\Gamma)},\qquad
+\mathbf{G}_{ij}=(\psi_j',\psi_i')_{L_2(\Gamma)},\qquad
+\mathbf{L}=\kappa^2\mathbf{C}+\mathbf{G},
 $$
-and $(\boldsymbol\ell_j)_i=(e_j,\psi_i)_{L_2(\Gamma)}$.
+and $(\mathbf{b}_j)_i=(e_j,\psi_i)_{L_2(\Gamma)}$.
 The initial coefficient vector represents the orthogonal projection
 $P_hu_0$:
 $$
-\mathbf C\mathbf U^0=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal J_K}\boldsymbol\ell_j.
+\mathbf{C}\mathbf{U}_{h,m}^0=\mathbf{b}_0=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal I}\mathbf{b}_j.
 $$
 `project_initial_modes_tadpole()` computes this mass-matrix solve for the
 normalized sum, using analytic sine/cosine--hat integrals. The initial
@@ -124,7 +124,7 @@ $$
 \overline g_{k+1}
 =\frac1\tau\int_{t_k}^{t_{k+1}}A\sin(\omega t)\,dt
 =\frac{A[\cos(\omega t_k)-\cos(\omega t_{k+1})]}{\omega\tau},
-\qquad \mathbf F^{k+1}=a_f\overline g_{k+1}\boldsymbol\ell_7.
+\qquad \mathbf{F}^{k+1}=a_f\overline g_{k+1}\mathbf{b}_7.
 $$
 The quotient formula applies when $\omega\ne0$. The code uses the
 equivalent stable expression
@@ -136,27 +136,27 @@ mode are evaluated analytically on the solver mesh.
 ### Step 4: Advance the fractional backward Euler scheme
 
 The matrix of the discrete operator $L_h$ is
-$\mathbf B=\mathbf C^{-1}\mathbf L$. Exact-discrete backward Euler would
+$\mathbf{B}=\mathbf{C}^{-1}\mathbf{L}$. Exact-discrete backward Euler would
 apply
 $$
-\mathbf U_h^{k+1}
-=(\mathbf I+\tau\nu\mathbf B^\beta)^{-1}
-\left(\mathbf U_h^k+\tau\mathbf C^{-1}\mathbf F^{k+1}\right).
+\mathbf{U}_h^{k+1}
+=(\mathbf{I}+\tau\nu\mathbf{B}^\beta)^{-1}
+\left(\mathbf{U}_h^k+\tau\mathbf{C}^{-1}\mathbf{F}^{k+1}\right).
 $$
 For $0<\alpha<2$, the implementation replaces this fractional inverse
 by a BRASIL rational function. If $r_m(x)$ approximates $x^\beta$, set
 $$
 S_m(y)=r_m(y^{-1}),\qquad
-s=\tau\nu\kappa^{2\beta},\qquad
-H_m(y)=\frac{S_m(y)}{S_m(y)+s}
+a=\tau\nu\gamma_\kappa^\beta,\qquad
+H_m(y)=\frac{S_m(y)}{S_m(y)+a}
 =r_\tau+\sum_{n=1}^m\frac{a_n}{y-z_n}.
 $$
 The update used in the notebook is
 $$
-\mathbf U_{h,m}^{k+1}
-=\left[r_\tau\mathbf C^{-1}
-+\sum_{n=1}^m a_n(\mathbf L/\kappa^2-z_n\mathbf C)^{-1}\right]
-\left(\mathbf C\mathbf U_{h,m}^k+\tau\mathbf F^{k+1}\right).
+\mathbf{U}_{h,m}^{k+1}
+=\left[r_\tau\mathbf{C}^{-1}
++\sum_{n=1}^m a_n(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C})^{-1}\right]
+\left(\mathbf{C}\mathbf{U}_{h,m}^k+\tau\mathbf{F}^{k+1}\right).
 $$
 The time-step poles $z_n$ are negative and the residues $a_n$ positive.
 The shifted matrices are positive definite, so their Cholesky factors
@@ -172,28 +172,28 @@ solves $(\mathbf C+\tau\nu\mathbf L)\mathbf U^{k+1}
 The continuum target is
 $$
 E=\|u-U_{h,m}^\tau\|_{L_2(0,T;L_2(\Gamma))},\qquad
-U_{h,m}^\tau(t)=\sum_i(\mathbf U_{h,m}^k)_i\psi_i,
+U_{h,m}^\tau(t)=\sum_i(\mathbf{U}_{h,m}^k)_i\psi_i,
 \quad t\in(t_{k-1},t_k].
 $$
 This norm measures the error over the entire graph and time interval.
 The reconstruction uses the new state on each solver interval; the
 value at $t=0$ has no effect on the time integral.
 
-Let $s_i^\star$ be the reference-mesh nodes, $\mathbf C^\star$ its
+Let $s_i^\star$ be the reference-mesh nodes, $\mathbf{C}^\star$ its
 consistent mass matrix, and $t_\ell^\star=\ell\tau_\star$ the reference
 times. Define
 $$
-\boldsymbol\Psi_{ij}=\psi_j(s_i^\star),\qquad
-\mathbf u^\star(t)=\left[u(s_i^\star,t)\right]_i,
+\boldsymbol{\Psi}_{ij}=\psi_j(s_i^\star),\qquad
+\mathbf{u}^\star(t)=\left[u(s_i^\star,t)\right]_i,
 \qquad
-\mathbf d_\ell=\mathbf u^\star(t_\ell^\star)
--\boldsymbol\Psi\mathbf U_{h,m}^{k(\ell)},
+\mathbf{d}_\ell=\mathbf{u}^\star(t_\ell^\star)
+-\boldsymbol{\Psi}\mathbf{U}_{h,m}^{k(\ell)},
 $$
 where $t_\ell^\star\in(t_{k(\ell)-1},t_{k(\ell)}]$. The reported error is
 $$
 E_{\rm sampled}^2
 =\tau_\star\sum_{\ell=1}^{N_\star}
-\mathbf d_\ell^\top\mathbf C^\star\mathbf d_\ell.
+\mathbf{d}_\ell^\top\mathbf{C}^\star\mathbf{d}_\ell.
 $$
 The quadratic form is the exact mass norm of the P1 interpolant on the
 reference mesh. Together with the right-endpoint time sum, it
