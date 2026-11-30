@@ -13,7 +13,7 @@
 
 <title>Isolated rational convergence in m</title>
 
-<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -330,19 +330,49 @@ div.tocify {
   <a href="about.html">Contents</a>
 </li>
 <li>
-  <a href="brasilfunc.html">Theory and functions</a>
+  <a href="kappa0func.html">Theory and functions</a>
 </li>
-<li>
-  <a href="cov_in_h_mat.html">Convergence in 𝘩</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Positive shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="cov_in_h_rough_as_in_mat.html">Rough data</a>
+    </li>
+  </ul>
 </li>
-<li>
-  <a href="conv_in_tau_mat.html">Convergence in τ</a>
-</li>
-<li>
-  <a href="conv_in_m_isolated.html">Convergence in 𝑚</a>
-</li>
-<li>
-  <a href="cov_in_h_rough_as_in_mat.html">Convergence in 𝘩, rough</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Zero shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="nonzero_mean_conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="true_diff_zero_shift_benchmark.html">Small-shift benchmark</a>
+    </li>
+  </ul>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
@@ -370,19 +400,15 @@ div.tocify {
 
 
 <p><a href="index.html">Experiments</a> · <a
-href="brasilfunc.html">Theory and functions</a></p>
-<p>Knit loads the saved results and redraws the plots. The heavy
-computation chunk has <code>eval=FALSE</code> and runs only when you
-execute it manually. Run the chunks from top to bottom, including the
-recompute chunk, before knitting this K=16 version. Its result files are
-separate from the earlier single-mode results. Keep the parameters
-consistent with the errors you load.</p>
-<pre class="r"><code># Initialize the R engine before purl() for interactive sessions.
-knitr::opts_chunk$set(engine=&quot;R&quot;)
-knitr::purl(&quot;brasilfunc.Rmd&quot;, output=&quot;brasilfunc.R&quot;, quiet=TRUE)</code></pre>
-<pre><code>## [1] &quot;brasilfunc.R&quot;</code></pre>
-<pre class="r"><code>source(&quot;brasilfunc.R&quot;)
-source(&quot;initial_modes_tadpole.R&quot;)</code></pre>
+href="kappa0func.html">Theory and functions</a></p>
+<p>The notebook reads the saved errors and redraws the plots when
+knitted. To update the saved results, edit the parameters and run the
+recompute chunk.</p>
+<pre class="r"><code>knitr::opts_chunk$set(engine=&quot;R&quot;)
+solver_file &lt;- tempfile(fileext = &quot;.R&quot;)
+invisible(knitr::purl(&quot;kappa0func.Rmd&quot;, output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)</code></pre>
 <pre class="r"><code>knitr::opts_chunk$set(message=FALSE, warning=FALSE, error=FALSE, cache=FALSE)</code></pre>
 <pre class="r"><code>library(ggplot2)</code></pre>
 <div id="problem-and-common-matrix-discretization"
@@ -561,14 +587,14 @@ on different meshes. The exponent is proportional to <span
 class="math inline">\(\sqrt m\)</span>, which is why the convergence
 plot uses square-root horizontal positions.</p>
 <p>The installed <code>rSPDE</code> tables provide numerical BRASIL
-coefficients. <code>brasil_coefficients()</code> uses a table row when
-available and otherwise interpolates the source poles, residues, and
-constant in <span class="math inline">\(\beta\)</span>. An interpolated
-approximant need not be an exact best approximant. Positivity is
-checked, but the ideal best-approximation rate remains a benchmark for
-those numerical coefficients; it is not an automatic certificate for
-every table interpolation. Stability estimates use the actual
-approximation error when positivity holds.</p>
+coefficients. <code>kappa0_brasil_coefficients()</code> uses a table row
+when available and otherwise interpolates the source poles, residues,
+and constant in <span class="math inline">\(\beta\)</span>. An
+interpolated approximant need not be an exact best approximant.
+Positivity is checked, but the ideal best-approximation rate remains a
+benchmark for those numerical coefficients; it is not an automatic
+certificate for every table interpolation. Stability estimates use the
+actual approximation error when positivity holds.</p>
 </div>
 <div id="step-6-connect-approximation-error-to-evolution-error"
 class="section level3">
@@ -711,44 +737,30 @@ m_max &lt;- 16L
 alpha_vector &lt;- seq(0.9,1.7,0.1)
 T_final &lt;- 1
 kappa &lt;- 4
+gamma_star &lt;- 1/3
 diffusion &lt;- 1
-K &lt;- 16L
 initial_modes &lt;- c(5L, 6L, 8:21)
-stopifnot(length(initial_modes) == K, !(7L %in% initial_modes))
+K &lt;- length(initial_modes)
 initial_amplitude &lt;- 10
 forcing_amplitude &lt;- 10
 AAA &lt;- 1
-OMEGA &lt;- pi</code></pre>
+OMEGA &lt;- pi
+result_name &lt;- &quot;isolated_m_results_K16.rds&quot;</code></pre>
 <p>The rational orders are <span class="math inline">\(m=\)</span> 2, …,
 16.</p>
 </div>
 <div id="computation" class="section level2">
 <h2>Computation</h2>
-<pre class="r"><code># Saved files overwritten by this computation.
-output_file &lt;- &quot;data_files/isolated_m_results_K16.rds&quot;
+<pre class="r"><code>output_file &lt;- paste0(&quot;data_files/&quot;, result_name)
 
-# Assemble the common FEM system and its complete numerical eigensystem.
-coefficient_source &lt;- &quot;brasil&quot;
-stopifnot(length(h) == 1L, is.finite(h), h &gt; 0, length(tau) == 1L, is.finite(tau), tau &gt; 0, length(T_final) ==
-    1L, is.finite(T_final), T_final &gt; 0, length(kappa) == 1L, is.finite(kappa), kappa &gt; 0, length(diffusion) ==
-    1L, is.finite(diffusion), diffusion &gt; 0, length(m_min) == 1L, is.finite(m_min), m_min &gt;= 2,
-    m_min == floor(m_min), length(m_max) == 1L, is.finite(m_max), m_max &gt;= m_min, m_max ==
-    floor(m_max), m_max &lt;= max(brasil_supported_orders()), length(alpha_vector) &gt; 0, !anyDuplicated(alpha_vector),
-    all(is.finite(alpha_vector)), all(alpha_vector &gt;= 0.5 &amp; alpha_vector &lt;= 2))
-m_vector &lt;- seq.int(m_min, m_max)
-for (alpha in alpha_vector[alpha_vector != 2]) for (m in m_vector) brasil_coefficients(m, alpha/2)
-N &lt;- round(T_final/tau)
-if (!is.finite(N) || N &lt; 1 || N &gt; 1e+06 || abs(T_final/tau - N) &gt; 64 * .Machine$double.eps * max(1,
-    N))
-    stop(&quot;Choose T_final/tau to be an integer between 1 and 1e6.&quot;)
-time_seq &lt;- (0:N) * tau
-if (3/h &gt; 1200)
-    stop(&quot;Choose h &gt;= 0.0025 for this complete-eigensystem notebook.&quot;)
-# Assemble the matrices, initial projection, and forcing on one graph.
+# Assemble the FEM system once and use the same time grid for each order.
+time_grid &lt;- kappa0_time_grid(T_final, tau)
+time_seq &lt;- time_grid$times
 graph &lt;- gets.graph.tadpole(h)
 graph$compute_fem()
 C &lt;- graph$mesh$C
-L &lt;- kappa^2 * C + graph$mesh$G
+G &lt;- graph$mesh$G
+L &lt;- kappa^2 * C + G
 edge_lengths &lt;- graph$get_edge_lengths()
 PtE &lt;- graph$mesh$PtE
 element_lengths &lt;- unlist(lapply(1:2, function(edge) {
@@ -756,25 +768,27 @@ element_lengths &lt;- unlist(lapply(1:2, function(edge) {
         edge_lengths[edge])
     diff(coordinates)
 }))
-data &lt;- list(C = C, L = L,
+data &lt;- list(C = C, G = G, L = L,
     initial = project_initial_modes_tadpole(graph, initial_modes, initial_amplitude),
     spatial_load = forcing_amplitude * assemble_e7_load_tadpole(graph),
     kappa = kappa, h_requested = h,
     h_min = min(element_lengths), h_max = max(element_lengths))
 spectrum &lt;- isolated_discrete_spectrum(data$C, data$L)
+
 # Compare sparse rational evolution with exact-discrete backward Euler.
+m_vector &lt;- seq.int(m_min, m_max)
 rows &lt;- list()
 for (alpha in alpha_vector) {
     reference &lt;- isolated_exact_be_reference(data$C, spectrum, data$initial, data$spatial_load, time_seq,
         alpha, diffusion, A = AAA, omega = OMEGA)
     for (m in m_vector) {
-        rows[[length(rows) + 1L]] &lt;- isolated_rational_error(data, spectrum, reference, m)
+        rows[[length(rows) + 1L]] &lt;- kappa0_isolated_rational_error(data, spectrum, reference, m, gamma_star)
     }
 }
 results &lt;- do.call(rbind, rows)
 control_reference &lt;- isolated_exact_be_reference(data$C, spectrum, data$initial, data$spatial_load,
     time_seq, alpha = 2, diffusion = diffusion, A = AAA, omega = OMEGA)
-control &lt;- isolated_rational_error(data, spectrum, control_reference, m = m_min)
+control &lt;- kappa0_isolated_rational_error(data, spectrum, control_reference, m_min, gamma_star)
 results$noise_indicator &lt;- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)
 results$resolved &lt;- results$product_error &gt; 100 * results$noise_indicator
 errors &lt;- matrix(results$error, nrow = length(m_vector), dimnames = list(m = m_vector, alpha = alpha_vector))
@@ -789,27 +803,20 @@ slopes &lt;- do.call(rbind, lapply(alpha_vector, function(a) {
     data.frame(alpha = a, benchmark = -2 * pi * sqrt(a/2), all_orders_slope = fit_slope(d), resolved_orders = sum(d$resolved),
         resolved_only_slope = fit_slope(d[d$resolved, ]))
 }))
+
 # Sample the direct-power error on [0.001, 1] for the retained convergence plot.
-unit_m_vector &lt;- m_vector
 unit_alpha_vector &lt;- alpha_vector[alpha_vector != 2]
-unit_x &lt;- sort(1/exp(seq(0, log(1000), length.out=10001L)))
-unit_rows &lt;- list()
-for (unit_alpha in unit_alpha_vector) {
-    unit_beta &lt;- unit_alpha/2
-    for (unit_m in unit_m_vector) {
-        unit_roots &lt;- brasil_coefficients(unit_m, unit_beta)
-        unit_error &lt;- abs(brasil_power(unit_x, unit_roots) - unit_x^unit_beta)
-        stopifnot(all(is.finite(unit_error)))
-        unit_rows[[length(unit_rows) + 1L]] &lt;- data.frame(alpha=unit_alpha, m=unit_m,
-            absolute_error=max(unit_error))
-    }
+unit_x &lt;- sort(1/exp(seq(0, log(1000), length.out = 10001L)))
+unit_max_errors &lt;- expand.grid(alpha = unit_alpha_vector, m = m_vector, KEEP.OUT.ATTRS = FALSE)
+unit_max_errors$absolute_error &lt;- numeric(nrow(unit_max_errors))
+for (i in seq_len(nrow(unit_max_errors))) {
+    beta &lt;- unit_max_errors$alpha[i] / 2
+    coefficients &lt;- kappa0_brasil_coefficients(unit_max_errors$m[i], beta)
+    unit_max_errors$absolute_error[i] &lt;- max(abs(kappa0_brasil_power(unit_x, coefficients) - unit_x^beta))
 }
-unit_max_errors &lt;- if (length(unit_rows))
-    aggregate(absolute_error ~ alpha + m, do.call(rbind, unit_rows), max) else NULL
-if (!is.null(unit_max_errors))
-    unit_max_errors$alpha_label &lt;- factor(unit_max_errors$alpha, levels=unit_alpha_vector)
-result &lt;- list(parameters = list(h = h, tau = tau, m_min = m_min, m_max = m_max, alpha_vector = alpha_vector, T_final = T_final,
-    kappa = kappa, diffusion = diffusion, K = K, initial_modes = initial_modes,
+unit_max_errors$alpha_label &lt;- factor(unit_max_errors$alpha, levels = unit_alpha_vector)
+result &lt;- list(parameters = list(h = h, tau = time_grid$time_step, m_min = m_min, m_max = m_max, alpha_vector = alpha_vector, T_final = T_final,
+    kappa = kappa, gamma_star = gamma_star, diffusion = diffusion, K = K, initial_modes = initial_modes,
     initial_amplitude = initial_amplitude, forcing_amplitude = forcing_amplitude,
     AAA = AAA, OMEGA = OMEGA), results = results, errors = errors, slopes = slopes, diagnostics = spectrum$diagnostics,
     control = control, unit_max_errors = unit_max_errors)
@@ -818,16 +825,13 @@ saveRDS(result, output_file)</code></pre>
 </div>
 <div id="matrix-results" class="section level2">
 <h2>Matrix results</h2>
-<pre class="r"><code>result_file &lt;- &quot;data_files/isolated_m_results_K16.rds&quot;
-if (!file.exists(result_file)) stop(&quot;Run the recompute chunk first to generate K=16 results.&quot;)
-r &lt;- readRDS(result_file)
-stopifnot(identical(r$parameters$K, K), identical(r$parameters$initial_modes, initial_modes))
+<pre class="r"><code>r &lt;- readRDS(paste0(&quot;data_files/&quot;, result_name))
+m_vector &lt;- seq.int(m_min, m_max)
 results &lt;- r$results
 errors &lt;- r$errors
-m_vector &lt;- seq.int(m_min, m_max)
 coefficient_source &lt;- &quot;brasil&quot;
 figure_dir &lt;- &quot;data_files/isolated_m_K16&quot;
-dir.create(figure_dir, recursive=TRUE, showWarnings=FALSE)</code></pre>
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)</code></pre>
 <pre class="r"><code>knitr::kable(errors, format.args=list(scientific=TRUE, digits=5))</code></pre>
 <table style="width:100%;">
 <colgroup>
@@ -1055,12 +1059,12 @@ p_m_isolated &lt;- ggplot(plot_data, aes(sqrt(m), error, colour = alpha_label, g
     labels = m_vector) + scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
     labs(x = &quot;m (square-root positions)&quot;, y = &quot;Isolated space-time error (log scale)&quot;, colour = &quot;alpha&quot;,
         shape = &quot;Resolved&quot;, subtitle = sprintf(&quot;%s coefficients; h = %g; tau = %g&quot;, coefficient_source,
-            h, tau)) + theme_minimal() + theme(legend.position = &quot;bottom&quot;, plot.background = element_rect(fill = &quot;white&quot;,
+            h, r$parameters$tau)) + theme_minimal() + theme(legend.position = &quot;bottom&quot;, plot.background = element_rect(fill = &quot;white&quot;,
     colour = NA))
 ggsave(file.path(figure_dir, &quot;plot.png&quot;), p_m_isolated,
     width=8, height=5, dpi=144)
-knitr::include_graphics(file.path(figure_dir, &quot;plot.png&quot;))</code></pre>
-<p><img src="data_files/isolated_m_K16/plot.png" width="750px" /></p>
+knitr::include_graphics(knitr::image_uri(file.path(figure_dir, &quot;plot.png&quot;)), error = FALSE, rel_path = FALSE)</code></pre>
+<p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABIAAAALQCAIAAABnlJzAAAAACXBIWXMAABYlAAAWJQFJUiTwAAAgAElEQVR4nOzdd3xUVdoH8OfcO72n995DaKFLEaStFVARlaVZwPK6Ylvd166767rurq66+yp20LVgAUQF6dKUTgikNyY9mUyvt5z3jwkRQkJCmElYeL4f/8A7M+eeezIz9/7mlEsopYAQQgghhBBCKPiYga4AQgghhBBCCF0uMIAhhBBCCCGEUD/BAIYQQgghhBBC/QQDGEIIIYQQQgj1EwxgCCGEEEIIIdRPMIAhhBBCCCGEUD/BAIYQQgghhBBC/QQDGEIIIYQQQgj1EwxgCCGEEEIIIdRPMIAhhBBCCCGEUD/BANYfdj2UKmET/mcbNyB79679rY6RZDz2s3/3vk33xLBs7L1bfANSmzOJTdtfvnV0UqhKlfXYLg4AgDqOvr9scmakWhF2+5d2oA1vTVMQ+YRXK8VeFdjpYAPH3VJVWlrR5KKBLJTb82i6hI26e2N//i24+m2v3TNzSLxBpQ5NzL/ud2/tbREC8irRtP+Dx2+dmBMXqlYo9bG5V85/+rNjtvNssKC0czAErRl7fA6t/79pCtIFxTUfmC76dkMIIYQQBjA0gOzrfz/vf7844k2dMffaIWEMAPBH/vrbZe/sbA6fcNNN4+IkA13BDtyhl6bl5ox/etfAhOiA4crev2X0jIdXbDkpyxiZn0RLf3jzvinjl66pP2e+7cWrhJOfLRw14c6/frG3UZE+etywWKF616d/vH3chOUbW84jFPyXtHPQmrE3z+FrKqp5wioN4Z3p5SRoh4wQQgihgKEo+HYuT2GZ+Pu3+gZk70LDgfVr124qbBMppZR6f1wWzTAx92z2DkhtTscX/jFfCorrV5o7Nlk/nqUA6bAXjvHtGzxVu9etWbez3Nm7IjsdbMD4dj2UyjJRd28MaKv5dj+SxjKRd23op7+FUL3iNwaGaEY9sa2Zp5RSX+26ZTlywsYtWmvqtsV68Sqh7oPrDAyRJMz592GrQCml1Htywx8mhjLAJi7dYO11DYPTzgEWtGbsXcnW/8xREenovxTzXe4HIYQQQhc57AG7WIkOuzMww4mY6BHX3nDDtEEhF9+v41QUAUChVHZsEUURAJRKxanKypOvuH7W9RPSVL0r8YIPVvB5ud6NdvzvIxz/6N9bLEzmva8/NzmCBQCQxl3/yt9/G0vrV//ry4Zu3m69eBVt/PY/m63UMOvld+4ZpvN/qcgSZv7xw6fHK8TaL1dtdfTPAfaPoDVj70oWTlZUc6BISU9g++FgEUIIIRRwGMD6EXWWrH7y5jGp4RqlJjxl5KyHVvzy6+QObufyZIl8/N8rfHUbn7shL0ITf+9mHwCA2Lr/gyduvXJQfIhaLlMaYnMmzH38w4Ntp1/m+Wq3/vO+60amRmjkMlVo4tCZd/9jS23HtCLfhrsi2POdFuWuWP+XO6bmxRlUSl1UxhVzH//oUNsZucR7ctOr916TnxyuUSgNMdkT5/1hZadnAFD7idXPL5gyKC5EpQpJyBl/yx8++KWp/Yjtn8xWSgY/c4QDz+q5CsLG37dh4/8ksCELv/UAt/exDJYoZ31sA9r24XWd54Cdq25dHey5qgHtE7FkI/909OSPz16fFa5WyqUybUzutKWv72oWAUCs+Pt4uWzCq5WC2PTOTDmRDX+xUOi52aF9QhphQhZ+6+2huX21P768cFJWlE6h0EbnTL37n/5dB5ZYtXHDcU6SOuumkfJft2qnzL06krh3f7fF3GV06M2r+NLCYo7KRkyfEnp68GUSx49PYkVHZXmj/2jO2SDdtnOPHwHvV7eqGemw5wvOmCrl/eZ2LSMd8swR/rxb6pyC14y9K5mvqagR2IT0FFlgjwshhBBC/QQDWL/xFv1rzoRbX/q2jCQPzong6w6te+2eK8ff/XXd6Vfa1LbjiatvfGkPnzX5mlGxLNCmdcuumHjny1/83KLJGn3lpJEpktq9X/31jsnXvHSk/VJfrPl4/riZD731Qwkfnz9xUn4sV7rp3UevmfLghq6vBHvB/sufZ46e9YcPd9SQxPwxg0Jth7/665LxE+7/rrm9RPeRV68bdfUjb284YTfkjB2XrW35ZfVfFo+/4u5vfj0a2vTDgxPHzHvukz2NitSRozKUrYe+fPnOSeNue7/YCwDyIbc99ex9U6JZkAy65annnn34uvT0ax5+9ok5WRJgE2b87tnnnrptqLwPdeukh2p0PM3x8ws3zPnjVkfylXNumXVFrKdk6zvLr579yjEOSOgVdz79zJ3jQhiiGbHg6eeeuefKSCaQzc5X/2fhhOte2GJPmHDNNWOi3aXb3n3o6tl/KwxwcABf0bESnsiH5A86Y26dfPCIQVLqLTle3uUiEr15FYm8YtHDjz26ZEL4mR2PvsYGk0iIVq/tRYdk1+3cm49A/wpeM/aqZLGpsspBJcmJsl8++tMjS+fPnbfwvqfe/Pa45VLtt0UIIYQuPQM9BvKysHN5CgsAjGH8k1saOEoppVz95qcmhDLARN32ZatIKfX99GASy+gMYem3f1R0asITX/rKWBlhY298t8TVvklo3fbwYClh0x/d66OUUt/uh1NZIh/y0Jbm9ikh7hOvTTMwRDlzRYNIKaXeH+4MZzqe3/McMNfuR7OlhI2f838Fdv+0E2fxe3MTWCLJfHSPh1LqO/z8cAVh9GMf/7HefzSivfCduclSwkTe8lmTSCmlYuPn86IZoh52z2fFDn+5nqpvHx1nYIhy1J8K/FXhj70wTAqKuas9HTs3r7xeAdJxr5T5JxJR0fTBtXKQjf9HhdCrunU62N5Uw7f7kTQWgEiSb1tV5vY/yVf14Y3RDEiyn9jnP8LOc5N6bnZKqdB4eMN367/beKRJ6Lqpu9o1Z/x8fiILkkFPHuS6+Qv1jVj/1jQ5sMkP/tRpLqJn7W/1hGhu/8YTsFdRSinlyv8908AQ5YR/lLcff48NcvYcsF58BKjny3kqIhn63NEzJkV5vr5NQySDnz7839KMvSvZ99ODSSxhNRrV6aGWSKKmPLe9JcAzHxFCCCEUDNgD1m+IYtxTHzx/VbT/x21JzNTnP/7jVRravHbFVx3TRkQHO/VPbyzIPjXhibo0g2bdvPjppxdmnpomxYSNv2l6AiO2tfpXnHZXltcLTOSkWRMi2qeEKLIX/fnNl196fm426UsXmOX7Nz8oFUJm/eWtZYM1/ms8VdbiVx6bIBOqNm8uE8D704p3CryykU+8/8fpMf6jIZpBd7796q1R0LLu7dVGEUAoX/XamiZ2+OMrX5+XpfYXLE++7i8rnxon8xxe9Z8+DgvrsW6dnEc1mNA5L70+P13h/z9p8m33zY5mxNbm1q47FnrV7EzUsJnXXHvNjKGR5/ycMSGz/vzrriXxsxf9JoIRW1tMge3ToC6HkwJRqVWduqOISqMilHc6uxoo2bdXAbUeeWfxdY/8aJXlPfDS3Wntx9/LBjlz/z1+BPpX8JqxdyU7qyqbRCpyETNf2VTa6nK1VR36/vVFg5XN216Ye/eqWuwHQwghhC56F88635c86Zh5c9NOnzbPJN7y28mPbvnuwJ5DvqWxDAAAkY6aMeW09SMkQ+9594t7TnsN9bWVbPzypwYRTl2NqjJzkiTrSj/63d1pf3po3tShMUpCDKPmPzqqj9X0Hd76k5kqZ910beRpl4FM0tI11Te5QBXGCqW79zYJkhFzb848/d1DQmbOnRHyyaqDu/a7709w7dp2xCcZNGt2rvT0wtnkadOy2N0l+w+20FEx571ORo91AzjzhkltvamGv/qyMVdPDzu9VI1WTcDb3RV+AJudyMZeO+P0XfsvwZ20m33zxz978ZOjvu5qRuRD5z9166AuPtmUAgUA0k27C0KXF+/n/SpqO/75Hx/8/etbjT7NkLvfX/vHCZpuqtobvfgI9M1F2Iy9e07OrS+9MkU/at7CSbEsAEDy8KsfeH+I3jpsyZr1L7915PY/5uO3OkIIIXRRw1N1f2F0aRnRZ/7uT3RZOXHM+pNNTXYKegAAU" alt="" width="750px" /></p>
 <p>Dashed lines have benchmark exponent <span
 class="math inline">\(-2\pi\sqrt{\alpha/2}\)</span> against <span
 class="math inline">\(\sqrt m\)</span>. Each guide averages the
@@ -1068,18 +1072,7 @@ benchmark curves anchored at all plotted orders. Open circles are below
 an empirical numerical-resolution indicator and are excluded from
 resolved-only fits. These are reference slopes, not certified error
 bounds.</p>
-<pre class="r"><code>fit_slope &lt;- function(d) {
-    d &lt;- d[is.finite(d$error) &amp; d$error &gt; 0, ]
-    if (nrow(d) &lt; 2)
-        return(NA_real_)
-    unname(coef(lm(log(error) ~ sqrt(m), data = d))[2])
-}
-slopes &lt;- do.call(rbind, lapply(alpha_vector, function(a) {
-    d &lt;- results[results$alpha == a, ]
-    data.frame(alpha = a, benchmark = -2 * pi * sqrt(a/2), all_orders_slope = fit_slope(d), resolved_orders = sum(d$resolved),
-        resolved_only_slope = fit_slope(d[d$resolved, ]))
-}))
-knitr::kable(slopes, digits=5)</code></pre>
+<pre class="r"><code>knitr::kable(r$slopes, digits = 5)</code></pre>
 <table>
 <colgroup>
 <col width="8%" />
@@ -1166,10 +1159,9 @@ knitr::kable(slopes, digits=5)</code></pre>
 </div>
 <div id="unit-interval-error-convergence" class="section level2">
 <h2>Unit-interval error convergence</h2>
-<pre class="r"><code>unit_m_vector &lt;- m_vector
-unit_alpha_vector &lt;- alpha_vector[alpha_vector != 2]
+<pre class="r"><code>unit_alpha_vector &lt;- alpha_vector[alpha_vector != 2]
 unit_max_errors &lt;- r$unit_max_errors
-if (!is.null(unit_max_errors)) {
+if (NROW(unit_max_errors) &gt; 0L) {
     unit_max_errors$alpha_label &lt;- factor(unit_max_errors$alpha, levels = unit_alpha_vector)
     unit_guides &lt;- unit_max_errors
     for (unit_alpha in unit_alpha_vector) {
@@ -1180,18 +1172,18 @@ if (!is.null(unit_max_errors)) {
     }
     p_unit_error_m &lt;- ggplot(unit_max_errors, aes(sqrt(m), absolute_error, colour = alpha_label,
         group = alpha_label)) + geom_line() + geom_point(size = 2) + geom_line(data = unit_guides,
-        linetype = &quot;dashed&quot;) + scale_x_continuous(breaks = sqrt(unit_m_vector), labels = unit_m_vector) +
+        linetype = &quot;dashed&quot;) + scale_x_continuous(breaks = sqrt(m_vector), labels = m_vector) +
         scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
         labs(x = &quot;m (square-root positions)&quot;, y = &quot;Sampled maximum absolute error on [0.001,1] (natural-log scale)&quot;,
             colour = &quot;alpha&quot;, subtitle = sprintf(&quot;%s coefficients; target x^(alpha/2)&quot;, coefficient_source)) +
         theme_minimal() + theme(legend.position = &quot;bottom&quot;, plot.background = element_rect(fill = &quot;white&quot;,
         colour = NA))
-}
-ggsave(file.path(figure_dir, &quot;unit-interval-error-convergence.png&quot;), p_unit_error_m,
-    width=8, height=5, dpi=144)
-knitr::include_graphics(file.path(figure_dir, &quot;unit-interval-error-convergence.png&quot;))</code></pre>
+    ggsave(file.path(figure_dir, &quot;unit-interval-error-convergence.png&quot;), p_unit_error_m,
+        width = 8, height = 5, dpi = 144)
+    knitr::include_graphics(knitr::image_uri(file.path(figure_dir, &quot;unit-interval-error-convergence.png&quot;)), error = FALSE, rel_path = FALSE)
+}</code></pre>
 <div class="figure">
-<img src="data_files/isolated_m_K16/unit-interval-error-convergence.png" alt="Sampled maximum direct-power errors." width="850px" />
+<img src="data:image/png;base64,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" alt="Sampled maximum direct-power errors." width="850px" />
 <p class="caption">
 Sampled maximum direct-power errors.
 </p>

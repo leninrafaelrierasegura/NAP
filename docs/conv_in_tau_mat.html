@@ -13,7 +13,7 @@
 
 <title>Convergence in τ with smooth data</title>
 
-<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -330,19 +330,49 @@ div.tocify {
   <a href="about.html">Contents</a>
 </li>
 <li>
-  <a href="brasilfunc.html">Theory and functions</a>
+  <a href="kappa0func.html">Theory and functions</a>
 </li>
-<li>
-  <a href="cov_in_h_mat.html">Convergence in 𝘩</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Positive shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="cov_in_h_rough_as_in_mat.html">Rough data</a>
+    </li>
+  </ul>
 </li>
-<li>
-  <a href="conv_in_tau_mat.html">Convergence in τ</a>
-</li>
-<li>
-  <a href="conv_in_m_isolated.html">Convergence in 𝑚</a>
-</li>
-<li>
-  <a href="cov_in_h_rough_as_in_mat.html">Convergence in 𝘩, rough</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Zero shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="nonzero_mean_conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="true_diff_zero_shift_benchmark.html">Small-shift benchmark</a>
+    </li>
+  </ul>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
@@ -370,19 +400,15 @@ div.tocify {
 
 
 <p><a href="index.html">Experiments</a> · <a
-href="brasilfunc.html">Theory and functions</a></p>
-<p>Knit loads the saved results and redraws the plots. The heavy
-computation chunk has <code>eval=FALSE</code> and runs only when you
-execute it manually. Run the chunks from top to bottom, including the
-recompute chunk, before knitting this K=16 version. Its result files are
-separate from the earlier single-mode results. Keep the parameters
-consistent with the errors you load.</p>
-<pre class="r"><code># Initialize the R engine before purl() for interactive sessions.
-knitr::opts_chunk$set(engine=&quot;R&quot;)
-knitr::purl(&quot;brasilfunc.Rmd&quot;, output=&quot;brasilfunc.R&quot;, quiet=TRUE)</code></pre>
-<pre><code>## [1] &quot;brasilfunc.R&quot;</code></pre>
-<pre class="r"><code>source(&quot;brasilfunc.R&quot;)
-source(&quot;initial_modes_tadpole.R&quot;)</code></pre>
+href="kappa0func.html">Theory and functions</a></p>
+<p>The notebook reads the saved errors and redraws the plots when
+knitted. To update the saved results, edit the parameters and run the
+recompute chunk.</p>
+<pre class="r"><code>knitr::opts_chunk$set(engine=&quot;R&quot;)
+solver_file &lt;- tempfile(fileext = &quot;.R&quot;)
+invisible(knitr::purl(&quot;kappa0func.Rmd&quot;, output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)</code></pre>
 <pre class="r"><code>knitr::opts_chunk$set(message=FALSE, warning=FALSE, error=FALSE, cache=FALSE)</code></pre>
 <pre class="r"><code>library(ggplot2)</code></pre>
 <div id="problem-and-matrix-method" class="section level2">
@@ -526,8 +552,8 @@ factors can be reused at every step of a run. The constant <span
 class="math inline">\(r_\tau\)</span> contributes a mass-matrix solve
 and is included. For <span class="math inline">\(\alpha=2\)</span>, the
 code directly solves <span class="math inline">\((\mathbf
-C+\tau\nu\mathbf L)\mathbf U^{k+1}
-=\mathbf C\mathbf U^k+\tau\mathbf F^{k+1}\)</span>.</p>
+C+\tau\nu\mathbf L)\mathbf U^{k+1} =\mathbf C\mathbf U^k+\tau\mathbf
+F^{k+1}\)</span>.</p>
 </div>
 </div>
 <div id="error-computation" class="section level2">
@@ -567,7 +593,7 @@ the 17-mode exact solution has no omitted spectral tail.</p>
 <div id="step-6-connect-the-implemented-error-evaluation-to-this-norm"
 class="section level3">
 <h3>Step 6: Connect the implemented error evaluation to this norm</h3>
-<p><code>prepare_reference_error()</code> compresses the sampled
+<p><code>kappa0_prepare_reference_error()</code> compresses the sampled
 quadratic form using the reference-mesh inner product. The compiled
 solver groups reference times belonging to the same solver interval and
 uses their weighted coefficient means and centered scatter to accumulate
@@ -651,13 +677,14 @@ class="section level3">
 <h3>Step 9: Vary the time step while controlling the other errors</h3>
 <p>The displayed study fixes <span
 class="math inline">\(h=10^{-3}\)</span>, <span
-class="math inline">\(m=8\)</span>, and <span
+class="math inline">\(m=12\)</span>, and <span
 class="math inline">\(\nu=10^{-3}\)</span> and varies <span
 class="math inline">\(\tau=T/N\)</span> for <span
 class="math inline">\(N\in\{200,63,20,6,2\}\)</span>, with <span
-class="math inline">\(T=1\)</span>. The reference mesh and reference
-time step are both <span class="math inline">\(10^{-5}\)</span>.
-<code>make_time_grid()</code> uses an integer number of steps and
+class="math inline">\(T=1\)</span>. The reference spatial resolution is
+<span class="math inline">\(10^{-5}\)</span>, and the reference time
+step is <span class="math inline">\(10^{-6}\)</span>.
+<code>kappa0_time_grid()</code> uses an integer number of steps and
 returns the actual step size, which is used in the solver and
 regression. The parameter chunk specifies a new run; saved errors should
 be read with the settings used to generate them.</p>
@@ -706,97 +733,83 @@ the right-constant space–time error.</p>
 <h2>Parameters</h2>
 <pre class="r"><code>T_final &lt;- 1
 kappa &lt;- 4
+gamma_star &lt;- 1/3
 diffusion &lt;- 1e-3
 alpha_vector &lt;- seq(0.9,1.7,0.1)
-m_fixed &lt;- 8L
+m_fixed &lt;- 12L
 tau_vector &lt;- T_final/c(200L,63L,20L,6L,2L)
 h_fixed &lt;- 1e-3
 overkill_h &lt;- 1e-5
-overkill_time_step &lt;- 1e-5
+overkill_time_step &lt;- 1e-6
 N_finite &lt;- 14L
-K &lt;- 16L
 initial_modes &lt;- c(5L, 6L, 8:21)
-stopifnot(length(initial_modes) == K, !(7L %in% initial_modes))
+K &lt;- length(initial_modes)
 initial_amplitude &lt;- 10
 forcing_amplitude &lt;- 10
 AAA &lt;- 1
 OMEGA &lt;- pi
 workers &lt;- 9L
-error_verbose &lt;- FALSE</code></pre>
+result_name &lt;- &quot;errors_projected_tau_mat_K16.RData&quot;</code></pre>
 </div>
 <div id="computation" class="section level2">
 <h2>Computation</h2>
-<pre class="r"><code># Saved files overwritten by this computation.
-output_file &lt;- &quot;data_files/errors_projected_tau_mat_K16.RData&quot;
+<pre class="r"><code>output_file &lt;- paste0(&quot;data_files/&quot;, result_name)
 
-# Assemble FEM matrices and advance every backward Euler step.
-stopifnot(N_finite &gt;= 14, N_finite%%2 == 0, length(alpha_vector) &gt; 0, all(is.finite(alpha_vector)),
-    all(alpha_vector &gt; 0 &amp; alpha_vector &lt;= 2), length(m_fixed) == 1, m_fixed == floor(m_fixed))
-for (alpha in alpha_vector[alpha_vector != 2]) brasil_coefficients(m_fixed, alpha/2)
-# Compile once in the parent session before any parallel cases start.
-smooth_compile_solver()
-adjusted_N_finite &lt;- N_finite + N_finite/2 + 1
-coeff_U_0 &lt;- numeric(adjusted_N_finite)
-stopifnot(max(initial_modes) &lt;= adjusted_N_finite)
-coeff_U_0[initial_modes] &lt;- initial_amplitude/sqrt(K)
-coeff_FF &lt;- numeric(adjusted_N_finite)
-coeff_FF[7] &lt;- forcing_amplitude
-tau_targets &lt;- tau_vector
-time_grids &lt;- lapply(tau_targets, function(target) {
-    make_time_grid(T_final = T_final, target_step = target)
-})
-tau_vector &lt;- vapply(time_grids, function(grid) grid$time_step, numeric(1))
-stopifnot(length(unique(tau_vector)) == length(tau_vector))
-g_averages &lt;- lapply(time_grids, function(grid) {
-    average_sine_forcing(grid$time_seq, A = AAA, omega = OMEGA)
-})
-# Assemble the reference-mesh mass matrix.
+# Compile once before starting parallel cases.
+invisible(loadNamespace(&quot;rSPDE&quot;))
+kappa0_compile_sampled_solver()
+
+# Build the solver time grids and average the forcing on each one.
+time_grids &lt;- lapply(tau_vector, function(tau) kappa0_time_grid(T_final, tau))
+time_steps &lt;- vapply(time_grids, function(grid) grid$time_step, numeric(1))
+g_averages &lt;- lapply(time_grids, function(grid) kappa0_average_sine_forcing(grid$times, A = AAA, omega = OMEGA))
+
+# Assemble the reference grid and the fixed solver mesh.
 overkill_graph &lt;- gets.graph.tadpole(h = overkill_h)
 overkill_graph$compute_fem()
 overkill_C &lt;- overkill_graph$mesh$C
-reference_grid &lt;- make_time_grid(T_final = T_final, target_step = overkill_time_step)
-overkill_time_step &lt;- reference_grid$time_step
-overkill_time_seq &lt;- reference_grid$time_seq
+reference_grid &lt;- kappa0_time_grid(T_final = T_final, target_step = overkill_time_step)
+
 graph &lt;- gets.graph.tadpole(h = h_fixed)
 graph$compute_fem()
 C &lt;- graph$mesh$C
-L &lt;- kappa^2 * C + graph$mesh$G
+G &lt;- graph$mesh$G
 Psi &lt;- graph$fem_basis(overkill_graph$get_mesh_locations())
-stopifnot(sum(coeff_U_0 != 0) == K, abs(sum(coeff_U_0^2) - initial_amplitude^2) &lt; 1e-10)
 U_0 &lt;- project_initial_modes_tadpole(graph, initial_modes, initial_amplitude)
-reference_eigen_params &lt;- gets.eigen.params(N_finite = N_finite, kappa = kappa, alpha = alpha_vector[1],
-    graph = overkill_graph)
-reference_eigenvalues &lt;- reference_eigen_params$EIGENVAL
-overkill_EIGENFUN &lt;- reference_eigen_params$EIGENFUN
-active_modes &lt;- which(coeff_U_0 != 0 | coeff_FF != 0)
-exact_basis &lt;- overkill_EIGENFUN[, active_modes, drop = FALSE]
-exact_initial &lt;- coeff_U_0[active_modes]
-exact_forcing &lt;- coeff_FF[active_modes]
-spatial_load &lt;- coeff_FF[7] * assemble_e7_load_tadpole(graph)
-error_projection &lt;- prepare_reference_error(Psi, overkill_C, exact_basis)
-# Each worker computes all five time grids for one fractional exponent.
-cases &lt;- run_reference_cases(seq_along(alpha_vector), function(j) {
+
+# Build the projection used to compare with the exact modal solution.
+reference_modes &lt;- gets.eigen.params(N_finite = N_finite, kappa = kappa,
+    alpha = alpha_vector[1], graph = overkill_graph)
+active_modes &lt;- sort(unique(c(initial_modes, 7L)))
+exact_basis &lt;- reference_modes$EIGENFUN[, active_modes, drop = FALSE]
+exact_eigenvalues &lt;- reference_modes$EIGENVAL[active_modes]
+exact_initial &lt;- (initial_amplitude / sqrt(K)) * (active_modes %in% initial_modes)
+exact_forcing &lt;- forcing_amplitude * (active_modes == 7L)
+spatial_load &lt;- forcing_amplitude * assemble_e7_load_tadpole(graph)
+error_projection &lt;- kappa0_prepare_reference_error(Psi, overkill_C, exact_basis)
+
+# Each worker runs the time-step sweep for one fractional exponent.
+cases &lt;- kappa0_map_cases(seq_along(alpha_vector), function(j) {
     alpha &lt;- alpha_vector[j]
     beta &lt;- alpha/2
-    exact_rates &lt;- diffusion * reference_eigenvalues[active_modes]^beta
-    coefficients_at_time &lt;- function(t) exact_modal_coefficients(t, exact_rates, exact_initial, exact_forcing,
-        A = AAA, omega = OMEGA)
+    exact_rates &lt;- diffusion * exact_eigenvalues^beta
+    coefficients &lt;- exact_modal_coefficients(reference_grid$times[-1L], exact_rates,
+        exact_initial, exact_forcing, A = AAA, omega = OMEGA)
     vapply(seq_along(tau_vector), function(i) {
         time_grid &lt;- time_grids[[i]]
         time_step &lt;- time_grid$time_step
-        time_seq &lt;- time_grid$time_seq
         g_average &lt;- g_averages[[i]]
-        my_op_frac &lt;- my.fractional.operators.frac(L = L, beta = beta, C = C, scale.factor = kappa^2,
-            m = m_fixed, time_step = time_step, diffusion = diffusion)
-        solve_fractional_evolution_error(my_op_frac, time_step, time_seq, U_0, spatial_load, g_average,
-            overkill_time_seq, coefficients_at_time, error_projection, verbose = error_verbose)
+        op &lt;- kappa0_shifted_operator(G, C, beta, kappa, gamma_star, m_fixed, time_step, diffusion)
+        kappa0_sampled_error(op, time_grid, U_0, spatial_load, g_average, reference_grid,
+            function(t) coefficients, error_projection, split_mean = FALSE)$error
     }, numeric(1))
 }, workers = workers)
 errors_projected &lt;- do.call(cbind, cases)
+
 # Save the errors together with the settings used for this run.
 attr(errors_projected, &quot;coefficient_source&quot;) &lt;- &quot;rSPDE BRASIL&quot;
-attr(errors_projected, &quot;parameters&quot;) &lt;- list(study = &quot;tau&quot;, axis = tau_vector, alpha = alpha_vector,
-    m = m_fixed, diffusion = diffusion, kappa = kappa, T = T_final, reference_h = overkill_h, reference_tau = overkill_time_step,
+attr(errors_projected, &quot;parameters&quot;) &lt;- list(study = &quot;tau&quot;, axis = time_steps, alpha = alpha_vector,
+    m = m_fixed, diffusion = diffusion, kappa = kappa, gamma_star = gamma_star, T = T_final, reference_h = overkill_h, reference_tau = reference_grid$time_step,
     N_finite = N_finite, K = K, initial_modes = initial_modes,
     initial_amplitude = initial_amplitude, forcing_amplitude = forcing_amplitude,
     AAA = AAA, OMEGA = OMEGA, fixed = list(h = h_fixed))
@@ -805,12 +818,8 @@ save(errors_projected, file = output_file)</code></pre>
 </div>
 <div id="results" class="section level2">
 <h2>Results</h2>
-<pre class="r"><code>result_file &lt;- &quot;data_files/errors_projected_tau_mat_K16.RData&quot;
-if (!file.exists(result_file)) stop(&quot;Run the recompute chunk first to generate K=16 results.&quot;)
-load(result_file)
-saved_parameters &lt;- attr(errors_projected, &quot;parameters&quot;)
-stopifnot(identical(saved_parameters$K, K), identical(saved_parameters$initial_modes, initial_modes),
-          isTRUE(all.equal(saved_parameters$axis, tau_vector)))</code></pre>
+<pre class="r"><code>load(paste0(&quot;data_files/&quot;, result_name))
+tau_vector &lt;- attr(errors_projected, &quot;parameters&quot;)$axis</code></pre>
 <p>The reference temporal rate is one; the spatial mesh and rational
 order remain fixed throughout each refinement curve.</p>
 <pre class="r"><code>figure_file &lt;- &quot;data_files/tikzpic/p_tau_nicer_tadpole_mat_with_mathpazo_K16.png&quot;
@@ -837,8 +846,8 @@ plot &lt;- ggplot2::ggplot(frame, ggplot2::aes(x, error, color = alpha, group = 
 dir.create(dirname(figure_file), recursive = TRUE, showWarnings = FALSE)
 ggplot2::ggsave(figure_file, plot, width = 4, height = 5, dpi = 300, bg = &quot;white&quot;)
 
-knitr::include_graphics(figure_file)</code></pre>
-<p><img src="data_files/tikzpic/p_tau_nicer_tadpole_mat_with_mathpazo_K16.png" width="650px" /></p>
+knitr::include_graphics(knitr::image_uri(figure_file), error = FALSE, rel_path = FALSE)</code></pre>
+<p><img src="data:image/png;base64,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" alt="" width="650px" /></p>
 <pre class="r"><code>observed &lt;- apply(errors_projected, 2, function(e)
     unname(coef(lm(log10(e) ~ log10(tau_vector)))[2]))
 knitr::kable(data.frame(alpha=alpha_vector, reference=1, observed=observed), digits=5)</code></pre>
@@ -854,47 +863,47 @@ knitr::kable(data.frame(alpha=alpha_vector, reference=1, observed=observed), dig
 <tr class="odd">
 <td align="right">0.9</td>
 <td align="right">1</td>
-<td align="right">0.98854</td>
+<td align="right">0.98849</td>
 </tr>
 <tr class="even">
 <td align="right">1.0</td>
 <td align="right">1</td>
-<td align="right">0.98847</td>
+<td align="right">0.98842</td>
 </tr>
 <tr class="odd">
 <td align="right">1.1</td>
 <td align="right">1</td>
-<td align="right">0.98838</td>
+<td align="right">0.98834</td>
 </tr>
 <tr class="even">
 <td align="right">1.2</td>
 <td align="right">1</td>
-<td align="right">0.98828</td>
+<td align="right">0.98824</td>
 </tr>
 <tr class="odd">
 <td align="right">1.3</td>
 <td align="right">1</td>
-<td align="right">0.98816</td>
+<td align="right">0.98811</td>
 </tr>
 <tr class="even">
 <td align="right">1.4</td>
 <td align="right">1</td>
-<td align="right">0.98801</td>
+<td align="right">0.98797</td>
 </tr>
 <tr class="odd">
 <td align="right">1.5</td>
 <td align="right">1</td>
-<td align="right">0.98784</td>
+<td align="right">0.98780</td>
 </tr>
 <tr class="even">
 <td align="right">1.6</td>
 <td align="right">1</td>
-<td align="right">0.98764</td>
+<td align="right">0.98759</td>
 </tr>
 <tr class="odd">
 <td align="right">1.7</td>
 <td align="right">1</td>
-<td align="right">0.98739</td>
+<td align="right">0.98734</td>
 </tr>
 </tbody>
 </table>
@@ -931,15 +940,15 @@ knitr::kable(data.frame(alpha=alpha_vector, reference=1, observed=observed), dig
 <tbody>
 <tr class="odd">
 <td align="right">5.0000e-03</td>
-<td align="right">2.0318e-02</td>
-<td align="right">2.0301e-02</td>
-<td align="right">2.0280e-02</td>
-<td align="right">2.0257e-02</td>
-<td align="right">2.0232e-02</td>
-<td align="right">2.0206e-02</td>
-<td align="right">2.0183e-02</td>
-<td align="right">2.0168e-02</td>
-<td align="right">2.0171e-02</td>
+<td align="right">2.0324e-02</td>
+<td align="right">2.0306e-02</td>
+<td align="right">2.0286e-02</td>
+<td align="right">2.0263e-02</td>
+<td align="right">2.0237e-02</td>
+<td align="right">2.0212e-02</td>
+<td align="right">2.0188e-02</td>
+<td align="right">2.0174e-02</td>
+<td align="right">2.0177e-02</td>
 </tr>
 <tr class="even">
 <td align="right">1.5873e-02</td>
@@ -951,40 +960,40 @@ knitr::kable(data.frame(alpha=alpha_vector, reference=1, observed=observed), dig
 <td align="right">6.4164e-02</td>
 <td align="right">6.4089e-02</td>
 <td align="right">6.4041e-02</td>
-<td align="right">6.4048e-02</td>
+<td align="right">6.4049e-02</td>
 </tr>
 <tr class="odd">
 <td align="right">5.0000e-02</td>
-<td align="right">2.0309e-01</td>
-<td align="right">2.0291e-01</td>
-<td align="right">2.0270e-01</td>
-<td align="right">2.0246e-01</td>
-<td align="right">2.0220e-01</td>
-<td align="right">2.0193e-01</td>
-<td align="right">2.0169e-01</td>
-<td align="right">2.0152e-01</td>
-<td align="right">2.0153e-01</td>
+<td align="right">2.0312e-01</td>
+<td align="right">2.0294e-01</td>
+<td align="right">2.0273e-01</td>
+<td align="right">2.0249e-01</td>
+<td align="right">2.0223e-01</td>
+<td align="right">2.0196e-01</td>
+<td align="right">2.0171e-01</td>
+<td align="right">2.0154e-01</td>
+<td align="right">2.0155e-01</td>
 </tr>
 <tr class="even">
 <td align="right">1.6667e-01</td>
-<td align="right">6.7264e-01</td>
-<td align="right">6.7199e-01</td>
-<td align="right">6.7124e-01</td>
-<td align="right">6.7038e-01</td>
-<td align="right">6.6943e-01</td>
-<td align="right">6.6843e-01</td>
-<td align="right">6.6749e-01</td>
-<td align="right">6.6679e-01</td>
-<td align="right">6.6662e-01</td>
+<td align="right">6.7265e-01</td>
+<td align="right">6.7200e-01</td>
+<td align="right">6.7125e-01</td>
+<td align="right">6.7039e-01</td>
+<td align="right">6.6944e-01</td>
+<td align="right">6.6844e-01</td>
+<td align="right">6.6750e-01</td>
+<td align="right">6.6680e-01</td>
+<td align="right">6.6663e-01</td>
 </tr>
 <tr class="odd">
 <td align="right">5.0000e-01</td>
 <td align="right">1.9075e+00</td>
 <td align="right">1.9052e+00</td>
 <td align="right">1.9024e+00</td>
-<td align="right">1.8992e+00</td>
+<td align="right">1.8993e+00</td>
 <td align="right">1.8957e+00</td>
-<td align="right">1.8918e+00</td>
+<td align="right">1.8919e+00</td>
 <td align="right">1.8880e+00</td>
 <td align="right">1.8847e+00</td>
 <td align="right">1.8826e+00</td>

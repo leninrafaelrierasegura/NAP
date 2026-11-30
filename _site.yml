@@ -1,6 +1,6 @@
 name: "BRASIL matrix experiments"
 output_dir: "docs"
-exclude: ["brasilfunc.R", "README.md", "test_brasil.R", "keys.R", "notes", "renv", "purl_log.txt", "NAP.Rproj"]
+exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files"]
 navbar:
   title: "BRASIL"
   left:
@@ -9,15 +9,27 @@ navbar:
     - text: "Contents"
       href: about.html
     - text: "Theory and functions"
-      href: brasilfunc.html
-    - text: "Convergence in 𝘩"
-      href: cov_in_h_mat.html
-    - text: "Convergence in τ"
-      href: conv_in_tau_mat.html
-    - text: "Convergence in 𝑚"
-      href: conv_in_m_isolated.html
-    - text: "Convergence in 𝘩, rough"
-      href: cov_in_h_rough_as_in_mat.html
+      href: kappa0func.html
+    - text: "Positive shift"
+      menu:
+        - text: "Rational order"
+          href: conv_in_m_isolated.html
+        - text: "Time step"
+          href: conv_in_tau_mat.html
+        - text: "Mesh size"
+          href: cov_in_h_mat.html
+        - text: "Rough data"
+          href: cov_in_h_rough_as_in_mat.html
+    - text: "Zero shift"
+      menu:
+        - text: "Rational order"
+          href: nonzero_mean_conv_in_m_isolated.html
+        - text: "Time step"
+          href: nonzero_mean_conv_in_tau_mat.html
+        - text: "Mesh size"
+          href: nonzero_mean_cov_in_h_mat.html
+        - text: "Small-shift benchmark"
+          href: true_diff_zero_shift_benchmark.html
 output:
   html_document:
     theme: flatly

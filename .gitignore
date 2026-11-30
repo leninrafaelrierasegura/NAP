@@ -7,8 +7,12 @@
 *.knit.md
 *.utf8.md
 *_cache/
-keys.R
-notes/
 renv/
-purl_log.txt
-.venv*/
+Rplots.pdf
+/data_files/isolated_m_K16/
+/data_files/tikzpic/
+/data_files/rough_h_as_in_mat/raw.*
+/data_files/rough_h_as_in_mat/corrected.*
+/data_files/rough_h_as_in_mat/rational-and-spatial-convergence_K16.tex
+/data_files/nonzero_mean_*_publication/
+/data_files/true_diff_zero_shift_benchmark/

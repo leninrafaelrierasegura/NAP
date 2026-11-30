@@ -455,7 +455,7 @@ p_m_isolated <- ggplot(plot_data, aes(sqrt(m), error, colour = alpha_label, grou
     colour = NA))
 ggsave(file.path(figure_dir, "plot.png"), p_m_isolated,
     width=8, height=5, dpi=144)
-knitr::include_graphics(file.path(figure_dir, "plot.png"))
+knitr::include_graphics(knitr::image_uri(file.path(figure_dir, "plot.png")), error = FALSE, rel_path = FALSE)
 ```
 
 Dashed lines have benchmark exponent $-2\pi\sqrt{\alpha/2}$ against
@@ -492,6 +492,6 @@ if (NROW(unit_max_errors) > 0L) {
         colour = NA))
     ggsave(file.path(figure_dir, "unit-interval-error-convergence.png"), p_unit_error_m,
         width = 8, height = 5, dpi = 144)
-    knitr::include_graphics(file.path(figure_dir, "unit-interval-error-convergence.png"))
+    knitr::include_graphics(knitr::image_uri(file.path(figure_dir, "unit-interval-error-convergence.png")), error = FALSE, rel_path = FALSE)
 }
 ```

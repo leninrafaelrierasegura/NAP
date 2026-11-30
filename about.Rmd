@@ -73,9 +73,9 @@ $10\sin(\pi t)e_7$. The right panel shows
 the logarithmically corrected rough spatial errors. Colors identify the same
 alpha in both panels; dashed curves retain the prescribed reference rates.
 
-First run the recompute chunk in `conv_in_m_isolated.Rmd` to save the K=16
-results. Then run the creation chunk below manually to regenerate the combined
-figure. Knitting only displays the saved K=16 PNG.
+The creation chunk below reads the saved results from `conv_in_m_isolated.Rmd`
+and `cov_in_h_rough_as_in_mat.Rmd`. Run it manually to regenerate the combined
+figure. Knitting displays the saved PNG.
 
 ```{r combined-convergence-figure, eval=FALSE}
 library(ggplot2)
@@ -195,6 +195,6 @@ combined_figure <- file.path("data_files", "rough_h_as_in_mat",
     "rational-and-spatial-convergence_K16.png")
 if (!file.exists(combined_figure))
     stop("Run the combined-convergence-figure chunk manually to create the K=16 figure before knitting.")
-knitr::include_graphics(combined_figure)
+knitr::include_graphics(knitr::image_uri(combined_figure), error = FALSE, rel_path = FALSE)
 ```
 

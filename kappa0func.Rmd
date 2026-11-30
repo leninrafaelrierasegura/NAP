@@ -10,7 +10,7 @@ output:
     css: visual.css
 ---
 
-[Experiments](index.html) · [Positive-shift construction](brasilfunc.html)
+[Experiments](index.html)
 
 This notebook implements the $\kappa=0$ construction in
 `Numerical_fractional_diffusion_IMAJNA_kappa0.tex`, particularly

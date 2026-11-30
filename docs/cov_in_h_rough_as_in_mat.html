@@ -13,7 +13,7 @@
 
 <title>Convergence in h with rough forcing: sampled reference mesh</title>
 
-<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -330,19 +330,49 @@ div.tocify {
   <a href="about.html">Contents</a>
 </li>
 <li>
-  <a href="brasilfunc.html">Theory and functions</a>
+  <a href="kappa0func.html">Theory and functions</a>
 </li>
-<li>
-  <a href="cov_in_h_mat.html">Convergence in 𝘩</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Positive shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="cov_in_h_rough_as_in_mat.html">Rough data</a>
+    </li>
+  </ul>
 </li>
-<li>
-  <a href="conv_in_tau_mat.html">Convergence in τ</a>
-</li>
-<li>
-  <a href="conv_in_m_isolated.html">Convergence in 𝑚</a>
-</li>
-<li>
-  <a href="cov_in_h_rough_as_in_mat.html">Convergence in 𝘩, rough</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Zero shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="nonzero_mean_conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="true_diff_zero_shift_benchmark.html">Small-shift benchmark</a>
+    </li>
+  </ul>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
@@ -371,17 +401,15 @@ sampled reference mesh</h1>
 
 
 <p><a href="index.html">Experiments</a> · <a
-href="brasilfunc.html">Theory and functions</a></p>
-<p>Knit loads the saved results and redraws the plots. The heavy
-computation chunk has <code>eval=FALSE</code> and runs only when you
-execute it manually. Run the chunks from top to bottom to generate new
-results. Keep the parameters below consistent with the errors you
-load.</p>
-<pre class="r"><code># Initialize the R engine before purl() for interactive sessions.
-knitr::opts_chunk$set(engine=&quot;R&quot;)
-knitr::purl(&quot;brasilfunc.Rmd&quot;, output=&quot;brasilfunc.R&quot;, quiet=TRUE)</code></pre>
-<pre><code>## [1] &quot;brasilfunc.R&quot;</code></pre>
-<pre class="r"><code>source(&quot;brasilfunc.R&quot;)</code></pre>
+href="kappa0func.html">Theory and functions</a></p>
+<p>The notebook reads the saved errors and redraws the plots when
+knitted. To update the saved results, edit the parameters and run the
+recompute chunk.</p>
+<pre class="r"><code>knitr::opts_chunk$set(engine=&quot;R&quot;)
+solver_file &lt;- tempfile(fileext = &quot;.R&quot;)
+invisible(knitr::purl(&quot;kappa0func.Rmd&quot;, output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)</code></pre>
 <pre class="r"><code>knitr::opts_chunk$set(message=FALSE, warning=FALSE, error=FALSE, cache=FALSE)</code></pre>
 <pre class="r"><code>library(ggplot2)</code></pre>
 <div id="the-experiment" class="section level2">
@@ -474,10 +502,10 @@ E_{\mathrm{sampled}}^2=
 reference-mass norm, just as in <code>cov_in_h_mat.Rmd</code>. The
 analytic time coefficients are evaluated at reference times; there is no
 numerical PDE solve on the reference mesh.</p>
-<p><code>prepare_reference_error()</code> compresses this quadratic norm
-into a coarse metric, a projected reference basis, and a residual Gram
-matrix. The compiled kernel evaluates that same sampled norm and
-advances every shifted-solve FEM time step. It uses no analytic
+<p><code>kappa0_prepare_reference_error()</code> compresses this
+quadratic norm into a coarse metric, a projected reference basis, and a
+residual Gram matrix. The compiled kernel evaluates that same sampled
+norm and advances every shifted-solve FEM time step. It uses no analytic
 time-integrated error formula and adds no infinite-tail error.
 Small-case diagnostics compare it with direct reference-grid integration
 and the R error routine used by the smooth notebook.</p>
@@ -820,6 +848,7 @@ order.</p>
 <h2>Parameters</h2>
 <pre class="r"><code>T_final &lt;- 1
 kappa &lt;- 4
+gamma_star &lt;- 1/3
 diffusion &lt;- 1
 alpha_vector &lt;- seq(0.9,1.7,0.1)
 J_vector &lt;- 5:9
@@ -831,7 +860,8 @@ reference_J &lt;- 18L
 reference_time_step &lt;- 4e-7
 fit_J &lt;- 5:9
 workers &lt;- 9L
-max_tail_squared_fraction &lt;- 0.002</code></pre>
+max_tail_squared_fraction &lt;- 0.002
+result_name &lt;- &quot;rough_h_as_in_mat_results.rds&quot;</code></pre>
 <p>The solver time step is fixed across all alphas and spatial meshes.
 It is the smallest step from the previous alpha-dependent schedule. At
 <span class="math inline">\(T=1\)</span>, each solution takes 1,250,000
@@ -843,71 +873,53 @@ loading results.</p>
 </div>
 <div id="computation" class="section level2">
 <h2>Computation</h2>
-<pre class="r"><code>output_file &lt;- &quot;data_files/rough_h_as_in_mat_results.rds&quot;
-stopifnot(length(alpha_vector)&gt;0L,!anyDuplicated(alpha_vector),
-    all(is.finite(alpha_vector)),all(alpha_vector&gt;0 &amp; alpha_vector&lt;2),
-    length(time_step)==1L,is.finite(time_step),time_step&gt;0,
-    length(J_vector)&gt;=2L,!anyDuplicated(J_vector),
-    all(J_vector==as.integer(J_vector)),all(J_vector&gt;=3L &amp; J_vector&lt;=20L),
-    all(fit_J %in% J_vector),length(fit_J)&gt;=2L,
-    reference_cutoff&gt;=max(J_vector)-1L,reference_J&gt;max(J_vector),
-    length(m_fixed)==1L,is.finite(m_fixed),m_fixed==as.integer(m_fixed),
-    workers&gt;=1L,workers==as.integer(workers),
-    is.finite(T_final),T_final&gt;0,is.finite(kappa),kappa&gt;0,
-    is.finite(diffusion),diffusion&gt;0,
-    is.finite(max_tail_squared_fraction),max_tail_squared_fraction&gt;0)
-for (alpha in alpha_vector)
-    rough_rational_coefficients(alpha/2,m_fixed)
-reference &lt;- rough_sampled_reference(reference_J,reference_cutoff)
-rough_compile_sampled_solver()
-meshes &lt;- lapply(J_vector,function(J) rough_tau_mesh(J,kappa))
-projections &lt;- lapply(meshes,function(mesh) {
-    Psi &lt;- rough_sampled_fem_basis(mesh$J,reference$x)
-    prepare_reference_error(Psi,reference$C,reference$basis)
+<pre class="r"><code>output_file &lt;- paste0(&quot;data_files/&quot;, result_name)
+
+# Assemble the reference and project it onto each solver mesh.
+reference &lt;- kappa0_rough_reference(reference_J, reference_cutoff)
+time_grid &lt;- kappa0_time_grid(T_final, time_step)
+reference_grid &lt;- kappa0_time_grid(T_final, reference_time_step)
+meshes &lt;- lapply(J_vector, kappa0_rough_mesh)
+projections &lt;- lapply(meshes, function(mesh) {
+    Psi &lt;- kappa0_rough_basis(mesh$J, reference$x)
+    kappa0_prepare_reference_error(Psi, reference$C, reference$basis)
 })
-cases &lt;- expand.grid(mesh_index=seq_along(J_vector),
-                     alpha_index=seq_along(alpha_vector))
-run_case &lt;- function(i) {
+
+# Advance all alpha and mesh combinations using the compiled time loop.
+invisible(loadNamespace(&quot;rSPDE&quot;))
+rough_compile_sampled_solver()
+cases &lt;- expand.grid(mesh_index = seq_along(J_vector), alpha_index = seq_along(alpha_vector))
+values &lt;- kappa0_map_cases(seq_len(nrow(cases)), function(i) {
     h_index &lt;- cases$mesh_index[i]
     a &lt;- cases$alpha_index[i]
-    value &lt;- rough_sampled_error(meshes[[h_index]],reference,
-       projections[[h_index]],alpha_vector[a],time_step,
-       reference_time_step,m_fixed,diffusion,T_final,
-       max_reference_samples=2500000L)
+    value &lt;- kappa0_positive_rough_error(meshes[[h_index]], reference, projections[[h_index]],
+        alpha_vector[a], time_grid, reference_grid, kappa, gamma_star, m_fixed, diffusion)
     value$final_state &lt;- NULL
     value$J &lt;- J_vector[h_index]
     value$alpha &lt;- alpha_vector[a]
     value
-}
-safe_case &lt;- function(i) tryCatch(run_case(i),
-    error=function(e) list(failed=TRUE,message=conditionMessage(e)))
-values &lt;- if (workers&gt;1L &amp;&amp; .Platform$OS.type==&quot;unix&quot;)
-    parallel::mclapply(seq_len(nrow(cases)),safe_case,
-      mc.cores=min(workers,nrow(cases)),mc.preschedule=FALSE) else
-    lapply(seq_len(nrow(cases)),safe_case)
-failed &lt;- vapply(values,function(v) !is.list(v) || isTRUE(v$failed),logical(1))
-if (any(failed)) stop(&quot;Sampled reference experiment failed: &quot;,
-    paste(vapply(values[failed],function(v)
-      if(is.list(v)) v$message else as.character(v),character(1)),collapse=&quot;; &quot;))
-errors &lt;- matrix(vapply(values,`[[`,numeric(1),&quot;error&quot;),
-    nrow=length(J_vector),ncol=length(alpha_vector))
-corrected &lt;- errors*J_vector
+}, workers = workers)
+
+# Fit the raw error and the logarithmically corrected error.
+errors &lt;- matrix(vapply(values, `[[`, numeric(1), &quot;error&quot;),
+    nrow = length(J_vector), ncol = length(alpha_vector))
+corrected &lt;- J_vector * errors
 axis &lt;- 2^-J_vector
-fit &lt;- which(J_vector %in% fit_J)
-slope &lt;- function(e) unname(coef(lm(log10(e[fit])~log10(axis[fit])))[2L])
-rates &lt;- data.frame(alpha=alpha_vector,reference=alpha_vector,
-    raw=apply(errors,2L,slope),corrected=apply(corrected,2L,slope))
+fit &lt;- J_vector %in% fit_J
+slope &lt;- function(e) unname(coef(lm(log10(e[fit]) ~ log10(axis[fit])))[2L])
+rates &lt;- data.frame(alpha = alpha_vector, reference = alpha_vector,
+    raw = apply(errors, 2L, slope), corrected = apply(corrected, 2L, slope))
+
+# Estimate the contribution of the omitted continuum modes.
 cutoff_squared_bound &lt;- T_final/(diffusion^2*pi^(2*alpha_vector)) *
     2^(-2*alpha_vector*(reference_cutoff+1))/
     ((reference_cutoff+1)^2*(1-2^(-2*alpha_vector)))
 tail_fraction &lt;- sweep(errors^2,2L,cutoff_squared_bound,
                        function(squared,bound) bound/squared)
-if (any(tail_fraction&gt;max_tail_squared_fraction))
-    stop(&quot;Reference cutoff budget failed; increase cutoff and resolve it spatially.&quot;)
-actual_steps &lt;- vapply(seq_along(alpha_vector),function(a)
-    values[[(a-1L)*length(J_vector)+1L]]$tau,numeric(1))
+
+actual_steps &lt;- rep(values[[1L]]$tau, length(alpha_vector))
 result &lt;- list(parameters=list(study=&quot;rough_h_sampled_reference&quot;,
-    T_final=T_final,kappa=kappa,diffusion=diffusion,alpha=alpha_vector,
+    T_final=T_final,kappa=kappa,gamma_star=gamma_star,diffusion=diffusion,alpha=alpha_vector,
     J=J_vector,h=axis,time_steps=actual_steps,m=m_fixed,
     reference_cutoff=reference_cutoff,reference_J=reference_J,
     reference_h=reference$h,reference_tau=values[[1L]]$reference_tau,
@@ -921,24 +933,19 @@ result &lt;- list(parameters=list(study=&quot;rough_h_sampled_reference&quot;,
     errors=errors,corrected_errors=corrected,rates=rates,cases=values,
     cutoff_squared_bound=cutoff_squared_bound,
     max_tail_squared_fraction=apply(tail_fraction,2L,max),
-    source_hashes=tools::md5sum(c(&quot;brasilfunc.Rmd&quot;,&quot;cov_in_h_rough_as_in_mat.Rmd&quot;)),
+    source_hashes=tools::md5sum(c(&quot;kappa0func.Rmd&quot;,&quot;cov_in_h_rough_as_in_mat.Rmd&quot;)),
     generated_at=format(Sys.time(),&quot;%Y-%m-%d %H:%M:%S %Z&quot;,tz=&quot;Asia/Riyadh&quot;))
 
-dir.create(dirname(output_file),recursive=TRUE,showWarnings=FALSE)
-saveRDS(result,output_file)</code></pre>
+dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
+saveRDS(result, output_file)</code></pre>
 </div>
 <div id="results" class="section level2">
 <h2>Results</h2>
-<pre class="r"><code>r &lt;- readRDS(&quot;data_files/rough_h_as_in_mat_results.rds&quot;)
+<pre class="r"><code>r &lt;- readRDS(paste0(&quot;data_files/&quot;, result_name))
 errors &lt;- r$errors
-if (ncol(errors) != length(alpha_vector))
-    stop(&quot;Saved errors use a different alpha grid. Run the recompute chunk before plotting.&quot;)
-corrected &lt;- errors * J_vector
-axis &lt;- 2^-J_vector
-fit &lt;- which(J_vector %in% fit_J)
-slope &lt;- function(e) unname(coef(lm(log10(e[fit]) ~ log10(axis[fit])))[2L])
-rates &lt;- data.frame(alpha=alpha_vector, reference=alpha_vector,
-    raw=apply(errors, 2L, slope), corrected=apply(corrected, 2L, slope))
+corrected &lt;- r$corrected_errors
+axis &lt;- r$parameters$h
+rates &lt;- r$rates
 figure_dir &lt;- &quot;data_files/rough_h_as_in_mat&quot;</code></pre>
 <pre class="r"><code>knitr::kable(data.frame(T=T_final, kappa=kappa, diffusion=diffusion, m=m_fixed,
     tau=time_step,
@@ -1082,8 +1089,8 @@ for (use_correction in c(FALSE,TRUE)) {
         ggplot2::ggsave(file.path(figure_dir,paste0(name,&quot;.&quot;,extension)),plot,
             width=7,height=5,dpi=180,bg=&quot;white&quot;)
 }</code></pre>
-<pre class="r"><code>knitr::include_graphics(file.path(figure_dir, &quot;raw.png&quot;))</code></pre>
-<p><img src="data_files/rough_h_as_in_mat/raw.png" width="800px" /></p>
+<pre class="r"><code>knitr::include_graphics(knitr::image_uri(file.path(figure_dir, &quot;raw.png&quot;)), error = FALSE, rel_path = FALSE)</code></pre>
+<p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABOwAAAOECAIAAACdJzlrAAAACXBIWXMAABuuAAAbrgGMXXP4AAAgAElEQVR4nOzdd3wb5f0H8O9zp2HLe1uW5O3sHUggGwgrCQFCQlmFtNBCKbMtFAq0tPArLZRVoLR0UMqGECCTEQIJCdkhe3jbsry3ra275/eHRzxOHool2cnn/UdfxXru9L1Hd8p9dPfcwzjnBAAAAAAAADASCMEuAAAAAAAAAGCgEGIBAAAAAABgxECIBQAAAAAAgBEDIRYAAAAAAABGDIRYAAAAAAAAGDEQYgEAAAAAAGDEQIgFAAAAAACAEQMhFgAAAAAAAEYMhFgAAAAAAAAYMRBiAQAAAAAAYMRAiAUAAAAAAIARAyEWAAAAAAAARgxVsAs4s8k1x7Yfq5G9N2BM1IZHxyanZqREjuDPwlF2YE9Bk8zUyRPOHx3LhnLV7oai43kVrUJMxtjR+rDh9KMLb8rffdDi4Cwsbdr09PAh3WoYMry1eN/+EitnmpSJ5+XE+PljspXu31fUIrMQw+QZ2VHB3yeG7+EDweHH72oAAIBA4uBHLe9cHTKQT4GJOv3kJfe89FWJI9gl+0LK/8ssDRGxmFvWDt0GyM3f/2Pl1HhV23mW5sK/WeQhW/dQcH19l0kkItW4R/a5g10MeOPe/+h4FREJybd/4fT3m3mOPDFVTUSi6a6vXf5+s74N98MHgsI/39UAAAABh5/mhwUu2SoOrvvrPRdPmffgF9U82OUMB7xh/X1L73zj+1oPugNgkHD4AAAAwJlsBN/COqKoxl77yC3TQnv9XXbbW2pLj27//It95Q7O5Ybdz153c9a+DbdnnOU/L/CG9f/6oEzixMKn3Pbsn26dkRJvTMC9bwADgcMHAAAAzmgIsYEhZi2699e3xHh93Zb71h2Lb30r38Xlhk1/fHbLLS9fMKD7kM9Ykjm/yMGJhJhlf3jxp5f2jv/Bp5r2y0+/u8nFWahhNI4jGE5GwOEDAAAA4Luz/HrfsKEbddPf/n5bukhEJFm+2HjAHeyKgs3tchMRsei42GGaEFlk+tQZM2fOnDHJGBbsWgC6Gf6HDwAAAIDvEGKHjfA5yy5NEoiI5LLCElewywEAAAAAABiG8Cv98KFKNiSJVC4Tl+02B6cw5TFs3FFfVlpWWe9QRyXoTaakcOXPkDfk7jxc4eJCZNa5U40K9ybzxrxdh8qdXIjImD4tVae0DtlWU1JUWu0ISUzNSEvQCURErvJDu/IaZK+r7eRsMJeYK+vsYpQ+Myc1Wt3P1ndqm6TEfbLUxomI28sObN3iUZEQM2rmJL2m11YMrDc6pj4RYkefNzFZ3bZx1YUnThwtYudcPdfQ88ccT2tVaamlplWITjalGuNClX7s4c2Few6Y7T2m2GmfwUKIzpkxOUVLRO76Ezt25LaowiOiohMMWTmmqP4OukF1u6Ps+z0FzTIRUyWNnzUmbnADHz3NlsLiivpWjyYywZiVkai4od2Ls1aXmitrGlplTXiMPj0jJVL5k+3RD9xeefi7nXlWbUxcYlLKqe3qutHFxeaaJk9IQvqorMTQ3tvB6058d7TKQyHGKTOyIhmRu+7Ezl15LerwqNhEvSEtNdnbh98/7qg3l5ZVNUiRxox0fbR2ID/uuZvLS0rL6+zaOENamrdu6Mcgd8sB1Dm4w2egGz70dRLRkBwsAzpUfSyvD0O/e592hYM/ljv5+l0NAAAQRMF+PPKZrXOKHe2S/9b319i141fZIhGREP+j9QqzH7irdvzz/iunG8KEzjMgpokdNf+HT3x8vLnX9BnOz25LFIhIff4zeZLS2zk33aEXiEg99Ykjnp4v2gvXPXnD+SZd+1sxISx1zo+e/brcLZlfvkDTc7Xdp22Q6na9eseFOVFiR5lMjMi84I6/7ahRrKOHjklKeuo5R8jgesNz9MnpaiLSXvrPKpnLNd8++4MJ0QIjUk187Puu8+M4zF89f/sl4+M1ncWz0JTpV97/z101PTup4/PqNsVOR1doFrxUKjkKV983K0Hd5YSViZFZF9359121yl0xuG7nnHMp75nz27qLRdz4yYDnzJDq9r7x0IoZxjDxVHFMHTP64jte2FymODeMp3b/O7+9YU5OrKbr5gghSZMX3/XSN2U9J6/p2g/WvFX3z4rv+k5CROaFd795tJVzzrm7YsuzN59vOvVBMq1+5soXt/fcXRxrfhjNiMSM+751th5/++cz47v1rCZhwmU/f2VbZc/ZjvqeYsdVuf0f9y2dZtCdendRlzJ92YP/2dlrTR2c5s3P/+Si0bGdb8/UceMuu+sfu+ukQU6xM+DdcsB1DvTwGdyGD32dnPPTPVgGcaj6Vl4f/LB7+1zh4I7lofyuBgAACCKEWL8aTIj15D59noYREYtY8npVjxgmVX/92NyuJ0rdMG3GitcOW7st4XuIlaq/+NU5UQo/4zMxaeFTq/+4oI8Qe/Pqo29cl6FVqpOFjPv5xup+56ocyFn44Hujy1l4Zc3mB8+J6Fi261m4x7Lu3umRytcvmCrpoqd2NnUtv58Q+8K2/y03KNfIQsbduaFnVwy+2zn3LcS2HvjrEoPaW++JiZc8f6B778nN+15cmqrxsgQRE5MueeGAvVtdHf0w96HnbsxQfDMh7pKXTzQd+dsVBpXCyyzsnN/tsnVdZUeITb/zXy9enuDlYxITFjyxvb7brx1eQ6ynfOOvZsYIypvFxMS5v/m8ouehI1V+/sCMaMU3Z5q0Ff/65DEfQ6z33XJQdQ4oxA56w4e+zu47yaAPlkEeqj5/3N74Yff2rcJBH8tD+V0NAAAQRAixfjXwEGs9+rclyQIRMc2YX2xt7f6i48BTs9rPG1lo+oIfP/bX/77/0aq3X/vz/ddMiWs/RRIN171f3uUMx9cQ6zz09Jy292IhqQtu+/0rb3740fuvP//Q9eckqBgRC9WFsp6r7TwxCskenxXCWFj24l+89MGmHXt3b1n/5p9unaVvzz9izi+3974Ypsi95+GxKiISM+/f1iMN+NIbnWfhFz/x6g0mUYiZcM2DL3/w5c6Dx4pq2ytq2fbrSW13+TGN/rwbH37+P+99+N7rf/2/+5dPjms7vRYSFv+z4FRX9RliRdO4MZECMV3W5fe98P6X3+3Z9c3at567+0JTR1dk3rula+rzpds59yXEtnxz7yg1IyImxk66+r6n/v7Wqo8//vDNv/3hjoUZuvYKpj956NRVH7lh/W1pIiMiJkSNXfLzJ15+44OPP/1k1dv/fObXN56f0nYWzHRznsvtsht17hIqtYqREDH26gdffGvDtj27Nr3/zI/PiRXaF0pNT1IxpstedP+z/1v37Y4t6958+tSrEYv/U9HlRLo9xLKQiAgNI2JizISldz/5yutvvfnvvz5+x+WjI9vP/oXYS1/NP1WKlxArN219YFJI++edfO4PfvX0a2+vWv3hm688cefise1Xpphu6kPfdk1D9v1PzGy/y5+JsROX3vXky6+/9ea/X/ztbRdlhjEipomNixRo8CHW+27pU519HT6+rNBPdfp6sAz6UPW1G73yw+7tS4WDPpb98l0NAAAQDAixftUZYjXnP7z2GwVfb9r4yduvPvGzy3IiBCJiatOVrx7u8QO95/jT5+sYETF1+op/HukecD2Vmx4+r+3KkJB00+q6zhMc30KsJ/eF+eGMiITY+U/ubOx6Quep2Hjv5M5xuoohlohIiF/4zL7u9/N6zO/8IEUkIlKNf3TfwO7a83oW7ltvdJyFCxGREerUH7yR1+2yIefc/t2DYzVtGz738W/ruvWYq+TDW7LUjIgE/cq1TZ1/7ivEtp1JL3xmb4+uKPnfsmSh7STxgR2dG+Zbt3POOXdW5x08cODAgQMHD5cM4ARcbnh/RTQjIiHu8r/ldj9LlWvW3ZrR9jmNfXhPxybJ1f9ZrGNEJMRc9NyRnhePpKpPf9T2UG3tRa9aeucTIhISLnnu+5au79P41V05HWMdWcTMR7Z1u3Ta9M29o1WMiFjMzWu6xPL2ENu+1LT713e/V9JZuubeaW2/AwgxV7xe1tFNy" alt="" width="800px" /></p>
 <p>Both axes use base-10 logarithmic scales, with ticks labelled by h
 and the error itself. Solid lines and markers show the sampled errors.
 Dashed curves are <span class="math inline">\(C_\alpha
@@ -1094,8 +1101,8 @@ anchored at all plotted errors, so <span
 class="math inline">\(C_\alpha\)</span> is the arithmetic mean of <span
 class="math inline">\(E_h/(h^\alpha/J)\)</span> over all plotted meshes.
 The rate model is prescribed.</p>
-<pre class="r"><code>knitr::include_graphics(file.path(figure_dir, &quot;corrected.png&quot;))</code></pre>
-<p><img src="data_files/rough_h_as_in_mat/corrected.png" width="800px" /></p>
+<pre class="r"><code>knitr::include_graphics(knitr::image_uri(file.path(figure_dir, &quot;corrected.png&quot;)), error = FALSE, rel_path = FALSE)</code></pre>
+<p><img src="data:image/png;base64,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" alt="" width="800px" /></p>
 <p>The second plot has the same h axis and uses <span
 class="math inline">\(J E_h\)</span> on the logarithmic vertical axis.
 Its dashed lines are <span class="math inline">\(C_\alpha

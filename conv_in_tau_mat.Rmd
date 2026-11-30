@@ -440,7 +440,7 @@ plot <- ggplot2::ggplot(frame, ggplot2::aes(x, error, color = alpha, group = alp
 dir.create(dirname(figure_file), recursive = TRUE, showWarnings = FALSE)
 ggplot2::ggsave(figure_file, plot, width = 4, height = 5, dpi = 300, bg = "white")
 
-knitr::include_graphics(figure_file)
+knitr::include_graphics(knitr::image_uri(figure_file), error = FALSE, rel_path = FALSE)
 ```
 
 ```{r rates}

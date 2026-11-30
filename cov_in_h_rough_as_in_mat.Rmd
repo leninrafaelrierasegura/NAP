@@ -604,7 +604,7 @@ for (use_correction in c(FALSE,TRUE)) {
 ```
 
 ```{r raw-figure, fig.width=7, fig.height=5, out.width="800px"}
-knitr::include_graphics(file.path(figure_dir, "raw.png"))
+knitr::include_graphics(knitr::image_uri(file.path(figure_dir, "raw.png")), error = FALSE, rel_path = FALSE)
 ```
 
 Both axes use base-10 logarithmic scales, with ticks labelled by h and
@@ -616,7 +616,7 @@ plotted errors, so $C_\alpha$ is the arithmetic mean of
 $E_h/(h^\alpha/J)$ over all plotted meshes. The rate model is prescribed.
 
 ```{r corrected-figure, fig.width=7, fig.height=5, out.width="800px"}
-knitr::include_graphics(file.path(figure_dir, "corrected.png"))
+knitr::include_graphics(knitr::image_uri(file.path(figure_dir, "corrected.png")), error = FALSE, rel_path = FALSE)
 ```
 
 The second plot has the same h axis and uses $J E_h$ on the logarithmic

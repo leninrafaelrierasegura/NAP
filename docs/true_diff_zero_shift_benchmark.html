@@ -13,7 +13,7 @@
 
 <title>Zero-shift benchmark: spectral convergence, BRASIL mass balance, and small shifts</title>
 
-<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -330,19 +330,49 @@ div.tocify {
   <a href="about.html">Contents</a>
 </li>
 <li>
-  <a href="brasilfunc.html">Theory and functions</a>
+  <a href="kappa0func.html">Theory and functions</a>
 </li>
-<li>
-  <a href="cov_in_h_mat.html">Convergence in 𝘩</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Positive shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="cov_in_h_rough_as_in_mat.html">Rough data</a>
+    </li>
+  </ul>
 </li>
-<li>
-  <a href="conv_in_tau_mat.html">Convergence in τ</a>
-</li>
-<li>
-  <a href="conv_in_m_isolated.html">Convergence in 𝑚</a>
-</li>
-<li>
-  <a href="cov_in_h_rough_as_in_mat.html">Convergence in 𝘩, rough</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Zero shift
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="nonzero_mean_conv_in_m_isolated.html">Rational order</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_conv_in_tau_mat.html">Time step</a>
+    </li>
+    <li>
+      <a href="nonzero_mean_cov_in_h_mat.html">Mesh size</a>
+    </li>
+    <li>
+      <a href="true_diff_zero_shift_benchmark.html">Small-shift benchmark</a>
+    </li>
+  </ul>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
@@ -370,32 +400,21 @@ BRASIL mass balance, and small shifts</h1>
 </div>
 
 
-<p><a href="kappa0func.html">Zero-shift theory</a> · <a
-href="true_diff_conv_in_m_isolated.html">m</a> · <a
-href="true_diff_cov_in_h_mat.html">h</a> · <a
-href="true_diff_conv_in_tau_mat.html">tau</a> · <a
-href="true_diff_cov_in_h_rough_as_in_mat.html">rough h</a></p>
-<p>This is the ninth experiment notebook. It keeps the nonzero-mean data
-separate from the four mean-zero <code>true_diff_*</code> convergence
-studies. The spatial table, original temporal table, and experiment C
-reproduce Section <code>sec:zero-shift-test</code> of
-<code>Numerical_fractional_diffusion_IMAJNA_kappa0.tex</code>. The
-refined temporal sequence and experiment B provide additional numerical
-evidence. The original four positive-shift notebooks remain
-unchanged.</p>
+<p><a href="kappa0func.html">Zero-shift theory</a></p>
+<p>The tadpole benchmark uses nonzero-mean data. It reports spectral FEM
+convergence, a zero-shift BRASIL order sweep, and the paper’s final-time
+BRASIL errors at three small shifts.</p>
 <div id="running-and-knitting" class="section level2">
 <h2>Running and knitting</h2>
-<p>Run setup, parameters, and the computation chunk manually. Knit
-afterward to read the saved result and draw tables and figures. The
-computation chunk has <code>eval=FALSE</code>; missing or incompatible
-results stop knitting instead of launching an experiment. No global
-profile or recompute option changes this behavior. Internal
-implementation tests and refinement audits are stored in
-<code>/home/rierasl/Desktop/DOCS/NAP/true_diff_internal</code> and are
-not executed by this notebook.</p>
-<pre class="r"><code>knitr::opts_chunk$set(message=FALSE,warning=TRUE,error=FALSE,cache=FALSE,
-                      dev=&quot;png&quot;,fig.width=8,fig.height=5)
-if(!requireNamespace(&quot;ggplot2&quot;,quietly=TRUE)) stop(&quot;Install ggplot2 for the figures.&quot;)</code></pre>
+<p>Edit the parameters and run the recompute chunk to overwrite the
+saved results. Run the remaining chunks to load and plot them. Knitting
+uses the saved results.</p>
+<pre class="r"><code>knitr::opts_chunk$set(engine = &quot;R&quot;, message = FALSE, warning = TRUE,
+                      error = FALSE, cache = FALSE, dev = &quot;png&quot;, fig.width = 8, fig.height = 5)
+solver_file &lt;- tempfile(fileext = &quot;.R&quot;)
+invisible(knitr::purl(&quot;kappa0func.Rmd&quot;, output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)</code></pre>
 </div>
 <div id="parameters" class="section level2">
 <h2>Parameters</h2>
@@ -406,7 +425,6 @@ spatial mean 1.</p>
 <pre class="r"><code>alpha &lt;- 1.2
 T_final &lt;- 0.5
 diffusion &lt;- 1
-kappa &lt;- 0
 gamma_star &lt;- 1/3
 spatial_h &lt;- 1/c(8,16,32,64)
 spatial_tau &lt;- 1e-6
@@ -419,17 +437,137 @@ rational_tau &lt;- 0.01
 m_vector &lt;- 2:16
 continuity_h &lt;- 1/32
 continuity_tau &lt;- 1e-6
-kappa_vector &lt;- c(0,1e-4,1e-2)
+continuity_m &lt;- 16L
+kappa_vector &lt;- c(1e-2, 1e-4, 0)
 output_file &lt;- &quot;data_files/true_diff_zero_shift_benchmark.rds&quot;
-figure_dir &lt;- &quot;data_files/true_diff_zero_shift_benchmark&quot;
-settings &lt;- list(alpha=alpha,T_final=T_final,diffusion=diffusion,kappa=kappa,
+figure_dir &lt;- &quot;data_files/true_diff_zero_shift_benchmark&quot;</code></pre>
+</div>
+<div id="data-projections-and-exact-solution" class="section level2">
+<h2>Data, projections, and exact solution</h2>
+<p>The connected tadpole has a stem of length 1 and a loop parameterized
+by <span class="math inline">\(x\in[0,2]\)</span>. Let <span
+class="math inline">\(\phi=0\)</span> on the stem and <span
+class="math inline">\(\phi(x)=\sin(2\pi x)\)</span> on the loop. Then
+<span class="math inline">\(\int_\Gamma\phi=0\)</span>, <span
+class="math inline">\(\|\phi\|_{L_2}=1\)</span>, and <span
+class="math inline">\(-\Delta_\Gamma\phi=(2\pi)^2\phi\)</span>. With
+<span class="math inline">\(u_0=f=1+\phi\)</span> and zero shift, <span
+class="math display">\[
+u(s,t)=1+t+\left(e^{-at}+\frac{1-e^{-at}}a\right)\phi(s),
+\qquad a=\nu(2\pi)^\alpha,\qquad M(t)=3(1+t).
+\]</span> Consistent P1 mass and stiffness matrices are assembled with
+both loop endpoints identified at the junction. Initial and forcing data
+use <span class="math inline">\(L_2\)</span> projection; ten-point
+Gauss–Legendre quadrature on every interval assembles the smooth loads
+and evaluates the continuous final-time error. The known zero integral
+of the phi load is enforced only at quadrature roundoff. No continuous
+eigenpair is used to advance the numerical solution.</p>
+</div>
+<div id="computation" class="section level2">
+<h2>Computation</h2>
+<p>This manual chunk is the only action that computes or overwrites the
+benchmark result. It does not run the separate internal test suite.</p>
+<pre class="r"><code>started &lt;- proc.time()[[&quot;elapsed&quot;]]
+notebook_file &lt;- &quot;true_diff_zero_shift_benchmark.Rmd&quot;
+mesh_sizes &lt;- unique(c(spatial_h, temporal_h, rational_h))
+meshes &lt;- lapply(mesh_sizes, function(h) {
+    data &lt;- kappa0_tadpole_data(h)
+    list(data = data, spectrum = kappa0_discrete_spectrum(data$C, data$G))
+})
+mesh_at &lt;- function(h) meshes[[match(h, mesh_sizes)]]
+exact_zero &lt;- function(edge, x) kappa0_benchmark_exact(edge, x, T_final, alpha, diffusion)
+
+# A. Spectral FEM convergence in space and time at zero shift.
+space_grid &lt;- kappa0_time_grid(T_final, spatial_tau)
+spatial &lt;- do.call(rbind, lapply(spatial_h, function(h) {
+    mesh &lt;- mesh_at(h)
+    data &lt;- mesh$data
+    u &lt;- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion, N = space_grid$N)
+    data.frame(h = data$mesh$h, error = kappa0_final_error(data$mesh, u, exact_zero),
+        mass_error = abs(sum(data$C %*% u) - 3 * (1 + T_final)), tau = space_grid$time_step)
+}))
+local_rates &lt;- function(error, axis) {
+    c(NA_real_, log(head(error, -1L) / tail(error, -1L)) / log(head(axis, -1L) / tail(axis, -1L)))
+}
+spatial$rate &lt;- local_rates(spatial$error, spatial$h)
+
+mesh &lt;- mesh_at(temporal_h)
+data &lt;- mesh$data
+semidiscrete &lt;- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion)
+temporal_table &lt;- function(step_counts) {
+    table &lt;- do.call(rbind, lapply(step_counts, function(N) {
+        u &lt;- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion, N = N)
+        data.frame(tau = T_final / N, N = N, error = kappa0_l2_norm(data$C, u - semidiscrete),
+            mass_error = abs(sum(data$C %*% u) - 3 * (1 + T_final)))
+    }))
+    table$rate &lt;- local_rates(table$error, table$tau)
+    table$error_per_tau &lt;- table$error / table$tau
+    table
+}
+temporal &lt;- temporal_table(temporal_N)
+temporal_paper &lt;- temporal_table(temporal_paper_N)
+temporal_fit &lt;- data.frame(reference = 1, observed = unname(coef(lm(log(error) ~ log(tau), data = temporal))[2L]),
+    N_min = min(temporal$N), N_max = max(temporal$N))
+
+positive &lt;- seq.int(2L, nrow(data$C))
+rates &lt;- diffusion * mesh$spectrum$values[positive]^(alpha / 2)
+V &lt;- mesh$spectrum$vectors
+initial &lt;- as.numeric(Matrix::crossprod(V, data$C %*% data$initial))[positive]
+load &lt;- as.numeric(Matrix::crossprod(V, data$spatial_load))[positive]
+temporal_fit$asymptotic_error_constant &lt;- T_final / 2 *
+    sqrt(sum(((initial - load / rates) * rates^2 * exp(-T_final * rates))^2))
+temporal_fit$finest_error_per_tau &lt;- tail(temporal$error_per_tau, 1L)
+temporal_fit$finest_ratio_relative_gap &lt;- abs(temporal_fit$finest_error_per_tau /
+    temporal_fit$asymptotic_error_constant - 1)
+
+# B. Compare each BRASIL order with exact-discrete backward Euler at zero shift.
+mesh &lt;- mesh_at(rational_h)
+grid &lt;- kappa0_time_grid(T_final, rational_tau)
+reference &lt;- kappa0_benchmark_rational_reference(mesh$data, mesh$spectrum, grid,
+                                                alpha, diffusion, gamma_star)
+orders &lt;- lapply(m_vector, function(m) {
+    kappa0_benchmark_rational_case(mesh$data, grid, reference, alpha, diffusion, gamma_star, m)
+})
+rational &lt;- do.call(rbind, lapply(orders, `[[`, &quot;error&quot;))
+rational_mass &lt;- do.call(rbind, lapply(orders, `[[`, &quot;mass&quot;))
+
+# C. Hold the rational order and discretization fixed and vary the shift.
+kappa0_compile_sampled_solver()
+data &lt;- kappa0_tadpole_data(continuity_h)
+grid &lt;- kappa0_time_grid(T_final, continuity_tau)
+continuity &lt;- do.call(rbind, lapply(kappa_vector, function(kappa) {
+    solution &lt;- kappa0_benchmark_shifted_final(data, grid, alpha, diffusion, kappa, gamma_star, continuity_m)
+    exact &lt;- function(edge, x) kappa0_benchmark_exact(edge, x, T_final, alpha, diffusion, kappa)
+    mass &lt;- sum(data$C %*% solution$final)
+    exact_mean &lt;- kappa0_benchmark_scalar(diffusion * kappa^alpha, T_final)
+    data.frame(kappa = kappa, error = kappa0_final_error(data$mesh, solution$final, exact),
+        discrete_mass_error = abs(mass - data$mesh$volume * solution$mean),
+        continuous_mass_difference = abs(mass - data$mesh$volume * exact_mean))
+}))
+
+settings &lt;- list(alpha=alpha,T_final=T_final,diffusion=diffusion,kappa=0,
     gamma_star=gamma_star,spatial_h=spatial_h,spatial_tau=spatial_tau,
     temporal_h=temporal_h,temporal_N=temporal_N,temporal_paper_N=temporal_paper_N,
     rational_h=rational_h,
     rational_tau=rational_tau,m_vector=m_vector,continuity_h=continuity_h,
-    continuity_tau=continuity_tau,kappa_vector=kappa_vector)
-knitr::kable(data.frame(parameter=names(settings),
-    value=vapply(settings,function(x) paste(x,collapse=&quot;, &quot;),character(1))))</code></pre>
+    continuity_tau=continuity_tau,continuity_m=continuity_m,kappa_vector=kappa_vector)
+result &lt;- list(parameters = settings, spatial = spatial, temporal = temporal, temporal_paper = temporal_paper,
+    temporal_fit = temporal_fit, rational = rational, rational_spectrum = reference$spectrum,
+    projected_phi_norm = reference$projected_phi_norm, rational_mass = rational_mass, continuity = continuity,
+    source_hashes = tools::md5sum(c(&quot;kappa0func.Rmd&quot;, notebook_file)),
+    package_versions = vapply(c(&quot;Matrix&quot;, &quot;rSPDE&quot;, &quot;Rcpp&quot;, &quot;RcppEigen&quot;), function(package)
+        as.character(utils::packageVersion(package)), character(1)),
+    elapsed_seconds = proc.time()[[&quot;elapsed&quot;]] - started,
+    generated_at = format(Sys.time(), &quot;%Y-%m-%d %H:%M:%S %Z&quot;, tz = &quot;Asia/Riyadh&quot;))
+dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
+saveRDS(result, output_file)</code></pre>
+</div>
+<div id="load-saved-results" class="section level2">
+<h2>Load saved results</h2>
+<pre class="r"><code>result &lt;- readRDS(output_file)
+settings &lt;- result$parameters
+knitr::kable(data.frame(parameter = names(settings),
+    value = vapply(settings, function(value) paste(value, collapse = &quot;, &quot;), character(1))))</code></pre>
 <table>
 <colgroup>
 <col width="20%" />
@@ -520,63 +658,21 @@ knitr::kable(data.frame(parameter=names(settings),
 <td align="left">1e-06</td>
 </tr>
 <tr class="even">
+<td align="left">continuity_m</td>
+<td align="left">continuity_m</td>
+<td align="left">16</td>
+</tr>
+<tr class="odd">
 <td align="left">kappa_vector</td>
 <td align="left">kappa_vector</td>
-<td align="left">0, 1e-04, 0.01</td>
+<td align="left">0.01, 1e-04, 0</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div id="data-projections-and-exact-solution" class="section level2">
-<h2>Data, projections, and exact solution</h2>
-<p>The connected tadpole has a stem of length 1 and a loop parameterized
-by <span class="math inline">\(x\in[0,2]\)</span>. Let <span
-class="math inline">\(\phi=0\)</span> on the stem and <span
-class="math inline">\(\phi(x)=\sin(2\pi x)\)</span> on the loop. Then
-<span class="math inline">\(\int_\Gamma\phi=0\)</span>, <span
-class="math inline">\(\|\phi\|_{L_2}=1\)</span>, and <span
-class="math inline">\(-\Delta_\Gamma\phi=(2\pi)^2\phi\)</span>. With
-<span class="math inline">\(u_0=f=1+\phi\)</span> and zero shift, <span
-class="math display">\[
-u(s,t)=1+t+\left(e^{-at}+\frac{1-e^{-at}}a\right)\phi(s),
-\qquad a=\nu(2\pi)^\alpha,\qquad M(t)=3(1+t).
-\]</span> Consistent P1 mass and stiffness matrices are assembled with
-both loop endpoints identified at the junction. Initial and forcing data
-use <span class="math inline">\(L_2\)</span> projection; ten-point
-Gauss–Legendre quadrature on every interval assembles the smooth loads
-and evaluates the continuous final-time error. The known zero integral
-of the phi load is enforced only at quadrature roundoff. No continuous
-eigenpair is used to advance the numerical solution.</p>
-</div>
-<div id="computation" class="section level2">
-<h2>Computation</h2>
-<p>This manual chunk is the only action that computes or overwrites the
-benchmark result. It does not run the separate internal test suite.</p>
-<pre class="r"><code>for(package in c(&quot;Matrix&quot;,&quot;rSPDE&quot;))
-    if(!requireNamespace(package,quietly=TRUE)) stop(&quot;Missing package: &quot;,package)
-true_diff &lt;- local({
-    extracted &lt;- tempfile(&quot;true_diff_benchmark_&quot;,fileext=&quot;.R&quot;)
-    on.exit(unlink(extracted),add=TRUE)
-    knitr::purl(&quot;kappa0func.Rmd&quot;,output=extracted,quiet=TRUE,documentation=0L)
-    functions &lt;- new.env(parent=globalenv())
-    sys.source(extracted,envir=functions)
-    functions
-})
-result &lt;- true_diff$kappa0_compute_benchmark(settings,
-    &quot;true_diff_zero_shift_benchmark.Rmd&quot;,output_file)</code></pre>
-</div>
-<div id="load-saved-results" class="section level2">
-<h2>Load saved results</h2>
-<pre class="r"><code>if(!file.exists(output_file)) stop(&quot;Saved benchmark results are missing. Run setup, parameters, and recompute manually, then knit.&quot;)
-result &lt;- readRDS(output_file)
-mismatch &lt;- names(settings)[!vapply(names(settings),function(name)
-    isTRUE(all.equal(settings[[name]],result$parameters[[name]],tolerance=1e-12)),logical(1))]
-if(length(mismatch)) stop(&quot;Saved benchmark settings differ for: &quot;,paste(mismatch,collapse=&quot;, &quot;),
-                         &quot;. Run the recompute chunk manually, then knit.&quot;)
-cat(&quot;Generated:&quot;,result$generated_at,&quot;\nComputation seconds:&quot;,result$elapsed_seconds,&quot;\n&quot;)</code></pre>
-<pre><code>## Generated: 2026-11-22 12:57:58 +03 
-## Computation seconds: 0.652</code></pre>
-<pre class="r"><code>dir.create(figure_dir,recursive=TRUE,showWarnings=FALSE)</code></pre>
+<pre class="r"><code>cat(&quot;Generated:&quot;, result$generated_at, &quot;\nComputation seconds:&quot;, result$elapsed_seconds, &quot;\n&quot;)</code></pre>
+<pre><code>## Generated: 2026-11-30 12:23:16 +03 
+## Computation seconds: 40.071</code></pre>
+<pre class="r"><code>dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)</code></pre>
 </div>
 <div id="a.-reproduce-the-manuscripts-spectral-fem-benchmark"
 class="section level2">
@@ -883,7 +979,7 @@ p_time &lt;- ggplot2::ggplot(plot_time,ggplot2::aes(tau,error))+
         caption=&quot;Both time sequences are shown in full. Dashed guides use the predicted leading term C_time * tau.&quot;)+
     ggplot2::theme_minimal()+ggplot2::theme(plot.caption=ggplot2::element_text(hjust=0))
 print(p_space);print(p_time)</code></pre>
-<p><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-spectral-plots-1.png" width="768" /><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-spectral-plots-2.png" width="768" /></p>
+<p><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-spectral-plots-1.png" alt="" width="768" /><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-spectral-plots-2.png" alt="" width="768" /></p>
 <pre class="r"><code>ggplot2::ggsave(file.path(figure_dir,&quot;spectral_spatial.pdf&quot;),p_space,width=8,height=5)
 ggplot2::ggsave(file.path(figure_dir,&quot;spectral_temporal.pdf&quot;),p_time,width=8,height=5)</code></pre>
 </div>
@@ -904,12 +1000,13 @@ recurrence, so at every node the mass should be <span
 class="math inline">\(3(1+t_k)\)</span>, independently of m. Here mass
 grows because of the forcing; the quantity being verified is
 <strong>mass balance</strong>.</p>
-<p>The dedicated <a href="true_diff_conv_in_m_isolated.html">isolated-m
-convergence study</a> uses the richer 16-mode initial data and remains
-the main solution-level rational convergence experiment. This
-single-mode benchmark verifies its particular evolution and mass
-balance; the additional spectral bound below measures approximation
-quality over the wider discrete spectrum.</p>
+<p>The dedicated <a
+href="nonzero_mean_conv_in_m_isolated.html">isolated-m convergence
+study</a> uses the richer 16-mode initial data and remains the main
+solution-level rational convergence experiment. This single-mode
+benchmark verifies its particular evolution and mass balance; the
+additional spectral bound below measures approximation quality over the
+wider discrete spectrum.</p>
 <div id="diagnosis-of-the-single-mode-rational-curve"
 class="section level3">
 <h3>Diagnosis of the single-mode rational curve</h3>
@@ -1312,7 +1409,8 @@ p_rational &lt;- ggplot2::ggplot(curves,ggplot2::aes(sqrt(m),error,colour=quanti
         title=&quot;BRASIL: single-mode error and full-spectrum convergence&quot;,
         caption=&quot;All orders are retained. The bound applies to the fixed-mesh family u0=g, f=g.&quot;)+
     ggplot2::theme_minimal()+ggplot2::theme(legend.position=&quot;bottom&quot;)
-selected &lt;- unique(c(min(m_vector),m_vector[ceiling(length(m_vector)/2)],max(m_vector)))
+orders &lt;- result$rational$m
+selected &lt;- unique(c(min(orders), orders[ceiling(length(orders) / 2)], max(orders)))
 mass &lt;- result$rational_mass[result$rational_mass$m %in% selected,]
 mass$order &lt;- factor(mass$m)
 p_mass &lt;- ggplot2::ggplot(mass,ggplot2::aes(time,mass,colour=order,group=order))+
@@ -1321,58 +1419,79 @@ p_mass &lt;- ggplot2::ggplot(mass,ggplot2::aes(time,mass,colour=order,group=orde
     ggplot2::labs(x=&quot;Time&quot;,y=&quot;Total mass&quot;,colour=&quot;m&quot;,title=&quot;Mass balance: M(t) = 3(1+t)&quot;)+
     ggplot2::theme_minimal()
 print(p_rational);print(p_mass)</code></pre>
-<p><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-rational-plots-1.png" width="768" /><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-rational-plots-2.png" width="768" /></p>
+<p><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-rational-plots-1.png" alt="" width="768" /><img src="true_diff_zero_shift_benchmark_files/figure-html/true-diff-benchmark-rational-plots-2.png" alt="" width="768" /></p>
 <pre class="r"><code>ggplot2::ggsave(file.path(figure_dir,&quot;brasil_rational.pdf&quot;),p_rational,width=8,height=5)
 ggplot2::ggsave(file.path(figure_dir,&quot;brasil_mass_balance.pdf&quot;),p_mass,width=8,height=5)</code></pre>
 </div>
 </div>
-<div id="c.-small-shift-spectral-comparison" class="section level2">
-<h2>C. Small-shift spectral comparison</h2>
-<p>Repeat the manuscript’s final-time comparison at <span
-class="math inline">\(\kappa=0,10^{-4},10^{-2}\)</span>. For positive
-shifts, the exact mean solves <span class="math inline">\(\bar
-u&#39;+\nu\kappa^\alpha\bar u=1\)</span>, <span
-class="math inline">\(\bar u(0)=1\)</span>; it is not <span
-class="math inline">\(1+t\)</span>. The phi mode has rate <span
-class="math inline">\(\nu((2\pi)^2+\kappa^2)^{\alpha/2}\)</span>. The
-numerical eigenvalues are <span
-class="math inline">\(\lambda_{j,h}=\mu_{j,h}+\kappa^2\)</span>,
-including the analytically specified constant eigenvalue <span
-class="math inline">\(\kappa^2\)</span>.</p>
-<p>This comparison uses exact discrete spectral powers. It is not a
-BRASIL study at positive near-zero shifts.
-<code>discrete_mass_error</code> compares with the scalar BE mass
-recurrence. <code>continuous_mass_difference</code> additionally
-contains temporal discretization error for positive shifts. Both reduce
-to the zero-shift mass-balance check when kappa is zero.</p>
-<pre class="r"><code>knitr::kable(result$continuity,digits=14)</code></pre>
+<div id="c.-brasil-as-the-shift-vanishes" class="section level2">
+<h2>C. BRASIL as the shift vanishes</h2>
+<p>For each shift, the centered trajectory uses BRASIL with the shifted
+stiffness matrix <span class="math inline">\(G+\kappa^2C\)</span> and
+scale <span
+class="math inline">\(\gamma_\kappa=\max(\kappa^2,\gamma_*)\)</span>.
+The constant mode follows scalar backward Euler with decay rate <span
+class="math inline">\(\nu\kappa^\alpha\)</span> and forcing mean one.
+With constant forcing, its terminal value is evaluated directly from the
+recurrence.</p>
+<p>The final-time <span class="math inline">\(L_2\)</span> error
+compares the reconstructed solution with the continuous exact solution
+using ten-point Gauss–Legendre quadrature on each element. The main
+table uses the paper’s precision. The mass table measures agreement with
+both the discrete recurrence and the continuous mean.</p>
+<pre class="r"><code>continuity &lt;- result$continuity
+knitr::kable(data.frame(kappa = format(continuity$kappa, trim = TRUE, scientific = TRUE),
+    error = formatC(continuity$error, digits = 5, format = &quot;e&quot;)),
+    col.names = c(&quot;kappa&quot;, &quot;Final-time L2 error&quot;), caption = &quot;BRASIL error as the shift vanishes&quot;)</code></pre>
 <table>
+<caption>BRASIL error as the shift vanishes</caption>
+<thead>
+<tr class="header">
+<th align="left">kappa</th>
+<th align="left">Final-time L2 error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">1e-02</td>
+<td align="left">3.39905e-04</td>
+</tr>
+<tr class="even">
+<td align="left">1e-04</td>
+<td align="left">3.39907e-04</td>
+</tr>
+<tr class="odd">
+<td align="left">0e+00</td>
+<td align="left">3.39907e-04</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>knitr::kable(continuity[c(&quot;kappa&quot;, &quot;discrete_mass_error&quot;, &quot;continuous_mass_difference&quot;)],
+    format.args = list(scientific = TRUE, digits = 5), caption = &quot;Final-time mass diagnostics&quot;)</code></pre>
+<table>
+<caption>Final-time mass diagnostics</caption>
 <thead>
 <tr class="header">
 <th align="right">kappa</th>
-<th align="right">error</th>
 <th align="right">discrete_mass_error</th>
 <th align="right">continuous_mass_difference</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
+<td align="right">1e-02</td>
 <td align="right">0e+00</td>
-<td align="right">0.0003399033</td>
-<td align="right">0</td>
-<td align="right">0.000e+00</td>
+<td align="right">0e+00</td>
 </tr>
 <tr class="even">
 <td align="right">1e-04</td>
-<td align="right">0.0003399033</td>
-<td align="right">0</td>
-<td align="right">1.189e-11</td>
+<td align="right">0e+00</td>
+<td align="right">0e+00</td>
 </tr>
 <tr class="odd">
-<td align="right">1e-02</td>
-<td align="right">0.0003399019</td>
-<td align="right">0</td>
-<td align="right">2.968e-09</td>
+<td align="right">0e+00</td>
+<td align="right">0e+00</td>
+<td align="right">0e+00</td>
 </tr>
 </tbody>
 </table>

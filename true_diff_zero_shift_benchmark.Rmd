@@ -10,7 +10,7 @@ output:
     css: visual.css
 ---
 
-[Zero-shift theory](kappa0func.html) · [m](true_diff_conv_in_m_isolated.html) · [h](true_diff_cov_in_h_mat.html) · [tau](true_diff_conv_in_tau_mat.html) · [rough h](true_diff_cov_in_h_rough_as_in_mat.html)
+[Zero-shift theory](kappa0func.html)
 
 The tadpole benchmark uses nonzero-mean data. It reports spectral FEM
 convergence, a zero-shift BRASIL order sweep, and the paper's final-time
@@ -291,7 +291,7 @@ mode is restored using its exact discrete mean recurrence, so at every
 node the mass should be $3(1+t_k)$, independently of m. Here mass grows
 because of the forcing; the quantity being verified is **mass balance**.
 
-The dedicated [isolated-m convergence study](true_diff_conv_in_m_isolated.html)
+The dedicated [isolated-m convergence study](nonzero_mean_conv_in_m_isolated.html)
 uses the richer 16-mode initial data and remains the main solution-level
 rational convergence experiment. This single-mode benchmark verifies its
 particular evolution and mass balance; the additional spectral bound below

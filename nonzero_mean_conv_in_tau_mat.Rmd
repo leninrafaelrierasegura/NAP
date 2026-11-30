@@ -10,7 +10,7 @@ output:
     css: visual.css
 ---
 
-[Experiment index](index.html) · [Zero-shift functions](kappa0func.html) · [m](nonzero_mean_conv_in_m_isolated.html) · [tau](nonzero_mean_conv_in_tau_mat.html) · [h](nonzero_mean_cov_in_h_mat.html) · [rough h](nonzero_mean_cov_in_h_rough_as_in_mat.html) · [Mean-zero counterpart](true_diff_conv_in_tau_mat.html) · [Single-mode benchmark](true_diff_zero_shift_benchmark.html)
+[Experiment index](index.html) · [Zero-shift functions](kappa0func.html) · [m](nonzero_mean_conv_in_m_isolated.html) · [tau](nonzero_mean_conv_in_tau_mat.html) · [h](nonzero_mean_cov_in_h_mat.html) · [Single-mode benchmark](true_diff_zero_shift_benchmark.html)
 
 ## Experiment and its relation to the mean-zero studies
 
