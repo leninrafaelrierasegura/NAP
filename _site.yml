@@ -1,6 +1,6 @@
 name: "BRASIL matrix experiments"
 output_dir: "docs"
-exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files"]
+exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "Rplots.pdf"]
 navbar:
   title: "BRASIL"
   left:

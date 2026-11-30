@@ -1,13 +1,23 @@
 ---
 title: "Convergence in h with smooth data"
+date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    toc: true
-    toc_float: true
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    highlight: pygments
     theme: flatly
-    code_folding: hide
-    self_contained: true
+    code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
+    df_print: paged
+    toc: true
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    fig_caption: true
+    code_download: true
     css: visual.css
+    self_contained: true
+always_allow_html: true
 ---
 
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
@@ -396,7 +406,7 @@ For smooth finite-mode data, the spatial reference slope is two. Temporal
 and rational error floors can mask this rate.
 
 ```{r plot-results, fig.width=4, fig.height=5, out.width="650px"}
-figure_file <- "data_files/tikzpic/p_h_nicer_tadpole_mat_with_mathpazo_K16.png"
+figure_file <- "figures/p_h_nicer_tadpole_mat_with_mathpazo_K16.png"
 # Average reference curves anchored at every error point, keeping the prescribed slope.
 errors <- errors_projected
 axis <- h_vector
@@ -420,7 +430,7 @@ plot <- ggplot2::ggplot(frame, ggplot2::aes(x, error, color = alpha, group = alp
 dir.create(dirname(figure_file), recursive = TRUE, showWarnings = FALSE)
 ggplot2::ggsave(figure_file, plot, width = 4, height = 5, dpi = 300, bg = "white")
 
-knitr::include_graphics(knitr::image_uri(figure_file), error = FALSE, rel_path = FALSE)
+show_saved_png(figure_file)
 ```
 
 ```{r rates}

@@ -1,13 +1,23 @@
 ---
 title: "Nonzero-mean zero-shift convergence in m"
+date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    toc: true
-    toc_float: true
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    highlight: pygments
     theme: flatly
-    code_folding: hide
-    self_contained: true
+    code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
+    df_print: paged
+    toc: true
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    fig_caption: true
+    code_download: true
     css: visual.css
+    self_contained: true
+always_allow_html: true
 ---
 
 [Experiment index](index.html) · [Zero-shift functions](kappa0func.html) · [m](nonzero_mean_conv_in_m_isolated.html) · [tau](nonzero_mean_conv_in_tau_mat.html) · [h](nonzero_mean_cov_in_h_mat.html) · [Single-mode benchmark](true_diff_zero_shift_benchmark.html)
@@ -227,10 +237,14 @@ guides <- do.call(rbind,lapply(settings$alpha,function(a) {
 guides$alpha_label <- factor(guides$alpha,levels=settings$alpha)
 p <- p+ggplot2::geom_line(data=guides,ggplot2::aes(y=guide),linetype="dashed",alpha=0.6)+
     ggplot2::theme_minimal(base_size=12)+ggplot2::labs(subtitle=sprintf("kappa=0; gamma*=%g",settings$gamma_star))
-print(p)
-figure_dir <- "data_files/nonzero_mean_conv_in_m_isolated_publication"
-dir.create(figure_dir,recursive=TRUE,showWarnings=FALSE)
-ggplot2::ggsave(file.path(figure_dir,"convergence.pdf"),p,width=8,height=5)
+pdf_dir <- "data_files/nonzero_mean_conv_in_m_isolated_publication"
+figure_dir <- "figures/nonzero_mean_conv_in_m_isolated_publication"
+dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+ggplot2::ggsave(file.path(pdf_dir, "convergence.pdf"), p, width = 8, height = 5)
+figure_file <- file.path(figure_dir, "convergence.png")
+ggplot2::ggsave(figure_file, p, width = 8, height = 5)
+show_saved_png(figure_file)
 ```
 
 ### Source approximation and numerical-noise diagnostics
@@ -242,8 +256,10 @@ power_plot <- ggplot2::ggplot(u,ggplot2::aes(sqrt(m),error,colour=alpha_label))+
     ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_y_log10()+
     ggplot2::labs(x="sqrt(m)",y="Sampled direct-power error",colour="alpha")+
     ggplot2::theme_minimal(base_size=12)
-print(power_plot)
-ggplot2::ggsave(file.path(figure_dir,"direct_power.pdf"),power_plot,width=8,height=5)
+ggplot2::ggsave(file.path(pdf_dir, "direct_power.pdf"), power_plot, width = 8, height = 5)
+figure_file <- file.path(figure_dir, "direct_power.png")
+ggplot2::ggsave(figure_file, power_plot, width = 8, height = 5)
+show_saved_png(figure_file)
 knitr::kable(result$control,digits=12,caption="Integer-power control: no rational approximation")
 knitr::kable(result$spectrum,digits=12,caption="Discrete spectrum diagnostics")
 ```

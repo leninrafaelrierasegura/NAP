@@ -1,13 +1,23 @@
 ---
 title: "Isolated rational convergence in m"
+date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    toc: true
-    toc_float: true
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    highlight: pygments
     theme: flatly
-    code_folding: hide
-    self_contained: true
+    code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
+    df_print: paged
+    toc: true
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    fig_caption: true
+    code_download: true
     css: visual.css
+    self_contained: true
+always_allow_html: true
 ---
 
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
@@ -426,7 +436,7 @@ m_vector <- seq.int(m_min, m_max)
 results <- r$results
 errors <- r$errors
 coefficient_source <- "brasil"
-figure_dir <- "data_files/isolated_m_K16"
+figure_dir <- "figures/isolated_m_K16"
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 ```
 
@@ -455,7 +465,7 @@ p_m_isolated <- ggplot(plot_data, aes(sqrt(m), error, colour = alpha_label, grou
     colour = NA))
 ggsave(file.path(figure_dir, "plot.png"), p_m_isolated,
     width=8, height=5, dpi=144)
-knitr::include_graphics(knitr::image_uri(file.path(figure_dir, "plot.png")), error = FALSE, rel_path = FALSE)
+show_saved_png(file.path(figure_dir, "plot.png"))
 ```
 
 Dashed lines have benchmark exponent $-2\pi\sqrt{\alpha/2}$ against
@@ -492,6 +502,6 @@ if (NROW(unit_max_errors) > 0L) {
         colour = NA))
     ggsave(file.path(figure_dir, "unit-interval-error-convergence.png"), p_unit_error_m,
         width = 8, height = 5, dpi = 144)
-    knitr::include_graphics(knitr::image_uri(file.path(figure_dir, "unit-interval-error-convergence.png")), error = FALSE, rel_path = FALSE)
+    show_saved_png(file.path(figure_dir, "unit-interval-error-convergence.png"))
 }
 ```

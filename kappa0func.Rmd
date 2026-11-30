@@ -1,13 +1,23 @@
 ---
 title: "Zero-shift fractional diffusion: theory and matrix-solver functions"
+date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    toc: true
-    toc_float: true
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    highlight: pygments
     theme: flatly
-    code_folding: show
-    self_contained: true
+    code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
+    df_print: paged
+    toc: true
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    fig_caption: true
+    code_download: true
     css: visual.css
+    self_contained: true
+always_allow_html: true
 ---
 
 [Experiments](index.html)
@@ -2615,5 +2625,18 @@ kappa0_compute_benchmark <- function(cfg,notebook_file,output_file) {
     dir.create(dirname(output_file),recursive=TRUE,showWarnings=FALSE)
     saveRDS(result,output_file)
     result
+}
+```
+
+## Displaying saved report figures
+
+```{r kappa0-display-figure}
+show_saved_png <- function(path) {
+    if (isTRUE(getOption("knitr.in.progress"))) {
+        return(knitr::include_graphics(path))
+    }
+
+    grid::grid.newpage()
+    grid::grid.raster(png::readPNG(path))
 }
 ```

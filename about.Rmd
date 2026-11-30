@@ -183,18 +183,25 @@ status <- system2("pdflatex", c("-interaction=nonstopmode", "-halt-on-error",
     paste0("-output-directory=", shQuote(figure_dir)), shQuote(tex_file)),
     stdout=latex_log, stderr=latex_log)
 if(status!=0L) stop("LaTeX figure compilation failed; see ", latex_log)
+dir.create("figures", showWarnings = FALSE)
+preview_stem <- file.path("figures", basename(figure_stem))
 status <- system2("pdftoppm", c("-png", "-singlefile", "-r", "300",
-    shQuote(paste0(figure_stem, ".pdf")), shQuote(figure_stem)),
+    shQuote(paste0(figure_stem, ".pdf")), shQuote(preview_stem)),
     stdout=FALSE, stderr=FALSE)
 if(status!=0L) stop("LaTeX figure PNG conversion failed.")
 unlink(paste0(figure_stem, c(".aux", ".log", "-build.log")))
 ```
 
-```{r combined-convergence-display, echo=FALSE, out.width="100%"}
-combined_figure <- file.path("data_files", "rough_h_as_in_mat",
+```{r combined-convergence-display, echo=FALSE, out.width="100%", fig.alt="Rational-order and rough spatial convergence"}
+combined_figure <- file.path("figures",
     "rational-and-spatial-convergence_K16.png")
 if (!file.exists(combined_figure))
     stop("Run the combined-convergence-figure chunk manually to create the K=16 figure before knitting.")
-knitr::include_graphics(knitr::image_uri(combined_figure), error = FALSE, rel_path = FALSE)
+if (isTRUE(getOption("knitr.in.progress")) && knitr::is_html_output()) {
+    knitr::include_graphics(combined_figure)
+} else {
+    grid::grid.newpage()
+    grid::grid.raster(png::readPNG(combined_figure))
+}
 ```
 

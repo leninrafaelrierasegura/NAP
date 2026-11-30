@@ -13,7 +13,7 @@
 
 <title>Nonzero-mean zero-shift temporal convergence</title>
 
-<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -34,8 +34,9 @@
 <script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
 <script src="site_libs/navigation-1.1/tabsets.js"></script>
 <script src="site_libs/navigation-1.1/codefolding.js"></script>
-<link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
-<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<script src="site_libs/navigation-1.1/sourceembed.js"></script>
+<link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet" />
+<script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -46,20 +47,126 @@
   ul.task-list{list-style: none;}
     </style>
 
-<style type="text/css">code{white-space: pre;}</style>
-<script type="text/javascript">
-if (window.hljs) {
-  hljs.configure({languages: []});
-  hljs.initHighlightingOnLoad();
-  if (document.readyState && document.readyState === "complete") {
-    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+
+
+<style type="text/css">
+  code {
+    white-space: pre;
   }
+  .sourceCode {
+    overflow: visible;
+  }
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
 }
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+
+.sourceCode .row {
+  width: 100%;
+}
+.sourceCode {
+  overflow-x: auto;
+}
+.code-folding-btn {
+  margin-right: -30px;
+}
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
 </script>
 
 
-
-
+<style type="text/css">
+#rmd-source-code {
+  display: none;
+}
+</style>
 
 
 <link rel="stylesheet" href="visual.css" type="text/css" />
@@ -389,6 +496,8 @@ div.tocify {
 <ul class="dropdown-menu dropdown-menu-right" style="min-width: 50px;">
 <li><a id="rmd-show-all-code" href="#">Show All Code</a></li>
 <li><a id="rmd-hide-all-code" href="#">Hide All Code</a></li>
+<li role="separator" class="divider"></li>
+<li><a id="rmd-download-source" href="#">Download Rmd</a></li>
 </ul>
 </div>
 
@@ -396,6 +505,7 @@ div.tocify {
 
 <h1 class="title toc-ignore">Nonzero-mean zero-shift temporal
 convergence</h1>
+<h4 class="date">Last modified: 30-11-2026.</h4>
 
 </div>
 
@@ -407,8 +517,9 @@ href="nonzero_mean_conv_in_tau_mat.html">tau</a> · <a
 href="nonzero_mean_cov_in_h_mat.html">h</a> · <a
 href="true_diff_zero_shift_benchmark.html">Single-mode benchmark</a></p>
 <div id="experiment-and-its-relation-to-the-mean-zero-studies"
-class="section level2">
-<h2>Experiment and its relation to the mean-zero studies</h2>
+class="section level2" number="1">
+<h2><span class="header-section-number">1</span> Experiment and its
+relation to the mean-zero studies</h2>
 <p>This notebook computes a <strong>nonzero-mean</strong> zero-shift
 experiment. It is separate from the corrected mean-zero
 <code>true_diff_*</code> notebooks and from the single-sine zero-shift
@@ -440,45 +551,49 @@ U_{\rm added}^k=U_{\rm zero}^k+(1+t_k)\mathbf1
 component exactly through the separate mean recurrence; it does not
 approximate it using BRASIL.</p>
 </div>
-<div id="running-and-knitting" class="section level2">
-<h2>Running and knitting</h2>
+<div id="running-and-knitting" class="section level2" number="2">
+<h2><span class="header-section-number">2</span> Running and
+knitting</h2>
 <p>Edit the parameters and run the recompute chunk to overwrite the
 saved results. Run the remaining chunks to load and plot them. Knitting
 uses the saved results.</p>
-<pre class="r"><code>knitr::opts_chunk$set(engine = &quot;R&quot;, message = FALSE, warning = TRUE,
-                      error = FALSE, cache = FALSE, dev = &quot;png&quot;, fig.width = 8, fig.height = 5)
-solver_file &lt;- tempfile(fileext = &quot;.R&quot;)
-invisible(knitr::purl(&quot;kappa0func.Rmd&quot;, output = solver_file, quiet = TRUE, documentation = 0L))
-sys.source(solver_file, envir = environment())
-unlink(solver_file)</code></pre>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>knitr<span class="sc">::</span>opts_chunk<span class="sc">$</span><span class="fu">set</span>(<span class="at">engine =</span> <span class="st">&quot;R&quot;</span>, <span class="at">message =</span> <span class="cn">FALSE</span>, <span class="at">warning =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>                      <span class="at">error =</span> <span class="cn">FALSE</span>, <span class="at">cache =</span> <span class="cn">FALSE</span>, <span class="at">dev =</span> <span class="st">&quot;png&quot;</span>, <span class="at">fig.width =</span> <span class="dv">8</span>, <span class="at">fig.height =</span> <span class="dv">5</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>solver_file <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.R&quot;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">invisible</span>(knitr<span class="sc">::</span><span class="fu">purl</span>(<span class="st">&quot;kappa0func.Rmd&quot;</span>, <span class="at">output =</span> solver_file, <span class="at">quiet =</span> <span class="cn">TRUE</span>, <span class="at">documentation =</span> <span class="dv">0</span><span class="dt">L</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">sys.source</span>(solver_file, <span class="at">envir =</span> <span class="fu">environment</span>())</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">unlink</span>(solver_file)</span></code></pre></div>
 </div>
-<div id="explicit-parameters-of-the-full-run" class="section level2">
-<h2>Explicit parameters of the full run</h2>
+<div id="explicit-parameters-of-the-full-run" class="section level2"
+number="3">
+<h2><span class="header-section-number">3</span> Explicit parameters of
+the full run</h2>
 <p>The discretization parameters below match the positive-shift temporal
 study. <code>workers</code> affects execution only. All outputs have a
 distinct <code>nonzero_mean_</code> prefix.</p>
-<pre class="r"><code>T_final &lt;- 1
-gamma_star &lt;- 1/3
-alpha_vector &lt;- seq(0.9,1.7,0.1)
-diffusion &lt;- 1e-3
-h_fixed &lt;- 1e-3
-tau_vector &lt;- T_final/c(200L,63L,20L,6L,2L)
-m_fixed &lt;- 12L
-overkill_h &lt;- 1e-5
-overkill_time_step &lt;- 1e-6
-workers &lt;- 3L
-initial_modes &lt;- c(5L,6L,8:21)
-initial_amplitude &lt;- 10
-forcing_amplitude &lt;- 10
-initial_mean &lt;- 1
-forcing_mean &lt;- 1
-AAA &lt;- 1
-OMEGA &lt;- pi
-output_file &lt;- &quot;data_files/nonzero_mean_conv_in_tau_mat_publication.rds&quot;</code></pre>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>T_final <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>gamma_star <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>alpha_vector <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.9</span>,<span class="fl">1.7</span>,<span class="fl">0.1</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>diffusion <span class="ot">&lt;-</span> <span class="fl">1e-3</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>h_fixed <span class="ot">&lt;-</span> <span class="fl">1e-3</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>tau_vector <span class="ot">&lt;-</span> T_final<span class="sc">/</span><span class="fu">c</span>(<span class="dv">200</span><span class="dt">L</span>,<span class="dv">63</span><span class="dt">L</span>,<span class="dv">20</span><span class="dt">L</span>,<span class="dv">6</span><span class="dt">L</span>,<span class="dv">2</span><span class="dt">L</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>m_fixed <span class="ot">&lt;-</span> <span class="dv">12</span><span class="dt">L</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>overkill_h <span class="ot">&lt;-</span> <span class="fl">1e-5</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>overkill_time_step <span class="ot">&lt;-</span> <span class="fl">1e-6</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>workers <span class="ot">&lt;-</span> <span class="dv">3</span><span class="dt">L</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>initial_modes <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span><span class="dt">L</span>,<span class="dv">6</span><span class="dt">L</span>,<span class="dv">8</span><span class="sc">:</span><span class="dv">21</span>)</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>initial_amplitude <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>forcing_amplitude <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>initial_mean <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>forcing_mean <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>AAA <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>OMEGA <span class="ot">&lt;-</span> pi</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="st">&quot;data_files/nonzero_mean_conv_in_tau_mat_publication.rds&quot;</span></span></code></pre></div>
 </div>
 <div id="reference-solution-mean-splitting-and-error-interpretation"
-class="section level2">
-<h2>Reference solution, mean splitting, and error interpretation</h2>
+class="section level2" number="4">
+<h2><span class="header-section-number">4</span> Reference solution,
+mean splitting, and error interpretation</h2>
 <p>The smooth continuum solution contains the original 17 active
 positive eigenmodes and an additional basis function one with
 coefficient 1+t. Analytical sine/cosine hat integrals assemble the
@@ -517,72 +632,75 @@ evolution scheme.</p>
 <p>The expected temporal slope is 1. Both the centered backward Euler
 error and the uniform mean reconstruction error contribute.</p>
 </div>
-<div id="choice-of-settings-for-reporting" class="section level2">
-<h2>Choice of settings for reporting</h2>
+<div id="choice-of-settings-for-reporting" class="section level2"
+number="5">
+<h2><span class="header-section-number">5</span> Choice of settings for
+reporting</h2>
 <p>The smooth spatial and temporal studies at both shifts use a
 reference spatial resolution of <code>1e-5</code> and a reference time
 step of <code>1e-6</code>. The two temporal studies use the same solver
 time grids and BRASIL order <code>m=12</code>.</p>
 </div>
-<div id="computation" class="section level2">
-<h2>Computation</h2>
-<pre class="r"><code>invisible(loadNamespace(&quot;rSPDE&quot;))
-kappa0_compile_sampled_solver()
-started &lt;- proc.time()[[&quot;elapsed&quot;]]
-reference_mesh &lt;- kappa0_tadpole_mesh(overkill_h)
-reference_grid &lt;- kappa0_time_grid(T_final, overkill_time_step)
-
-# Assemble the spatial system and reference projection once.
-data &lt;- kappa0_smooth_data(h_fixed, initial_modes, initial_amplitude, forcing_amplitude,
-                          initial_mean, forcing_mean)
-reference &lt;- kappa0_smooth_reference(reference_mesh, data, alpha_vector[1L], diffusion, AAA, OMEGA)
-Psi &lt;- kappa0_fem_basis(data$mesh, kappa0_mesh_locations(reference_mesh))
-projection &lt;- kappa0_prepare_reference_error(Psi, reference_mesh$C, reference$basis)
-
-# Vary the time step on the fixed mesh.
-sweep &lt;- lapply(tau_vector, function(tau) {
-    grid &lt;- kappa0_time_grid(T_final, tau)
-    forcing &lt;- kappa0_average_sine_forcing(grid$times, AAA, OMEGA)
-    mean_error_squared &lt;- kappa0_sampled_mean_error(grid, reference_grid, forcing_mean)
-    cases &lt;- kappa0_map_cases(alpha_vector, function(alpha) {
-        exact &lt;- kappa0_smooth_reference(reference_mesh, data, alpha, diffusion, AAA, OMEGA,
-                                         basis = reference$basis)
-        value &lt;- kappa0_smooth_case(data, grid, forcing, reference_grid, exact, projection,
-                                   alpha, m_fixed, diffusion, gamma_star)
-        data.frame(alpha = alpha, axis = grid$time_step, error = value$error,
-            max_mass_error = value$max_mass_error, max_exact_mass_error = value$max_exact_mass_error,
-            steps = grid$N, unknowns = nrow(data$C), mean_error_squared = mean_error_squared,
-            mean_squared_error_fraction = mean_error_squared / value$error^2)
-    }, workers)
-    do.call(rbind, cases)
-})
-results &lt;- do.call(rbind, sweep)
-rates &lt;- do.call(rbind, lapply(alpha_vector, function(alpha) {
-    d &lt;- results[results$alpha == alpha, ]
-    data.frame(alpha = alpha, reference = 1,
-        observed = unname(coef(lm(log(error) ~ log(axis), data = d))[2L]))
-}))
-
-settings &lt;- list(study=&quot;tau&quot;,T_final=T_final,kappa=0,gamma_star=gamma_star,
-    alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
-    initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
-    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_fixed,tau=tau_vector,m=m_fixed,
-    reference_h=overkill_h,reference_tau=overkill_time_step)
-result &lt;- kappa0_study_result(list(results = results, rates = rates), settings, &quot;nonzero_mean_conv_in_tau_mat.Rmd&quot;, started)
-dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
-saveRDS(result, output_file)</code></pre>
+<div id="computation" class="section level2" number="6">
+<h2><span class="header-section-number">6</span> Computation</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">loadNamespace</span>(<span class="st">&quot;rSPDE&quot;</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>started <span class="ot">&lt;-</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>reference_mesh <span class="ot">&lt;-</span> <span class="fu">kappa0_tadpole_mesh</span>(overkill_h)</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, overkill_time_step)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co"># Assemble the spatial system and reference projection once.</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_data</span>(h_fixed, initial_modes, initial_amplitude, forcing_amplitude,</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>                          initial_mean, forcing_mean)</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>reference <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_reference</span>(reference_mesh, data, alpha_vector[<span class="dv">1</span><span class="dt">L</span>], diffusion, AAA, OMEGA)</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>Psi <span class="ot">&lt;-</span> <span class="fu">kappa0_fem_basis</span>(data<span class="sc">$</span>mesh, <span class="fu">kappa0_mesh_locations</span>(reference_mesh))</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>projection <span class="ot">&lt;-</span> <span class="fu">kappa0_prepare_reference_error</span>(Psi, reference_mesh<span class="sc">$</span>C, reference<span class="sc">$</span>basis)</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co"># Vary the time step on the fixed mesh.</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>sweep <span class="ot">&lt;-</span> <span class="fu">lapply</span>(tau_vector, <span class="cf">function</span>(tau) {</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau)</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>    forcing <span class="ot">&lt;-</span> <span class="fu">kappa0_average_sine_forcing</span>(grid<span class="sc">$</span>times, AAA, OMEGA)</span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>    mean_error_squared <span class="ot">&lt;-</span> <span class="fu">kappa0_sampled_mean_error</span>(grid, reference_grid, forcing_mean)</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>    cases <span class="ot">&lt;-</span> <span class="fu">kappa0_map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>        exact <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_reference</span>(reference_mesh, data, alpha, diffusion, AAA, OMEGA,</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>                                         <span class="at">basis =</span> reference<span class="sc">$</span>basis)</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>        value <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_case</span>(data, grid, forcing, reference_grid, exact, projection,</span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>                                   alpha, m_fixed, diffusion, gamma_star)</span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>        <span class="fu">data.frame</span>(<span class="at">alpha =</span> alpha, <span class="at">axis =</span> grid<span class="sc">$</span>time_step, <span class="at">error =</span> value<span class="sc">$</span>error,</span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>            <span class="at">max_mass_error =</span> value<span class="sc">$</span>max_mass_error, <span class="at">max_exact_mass_error =</span> value<span class="sc">$</span>max_exact_mass_error,</span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>            <span class="at">steps =</span> grid<span class="sc">$</span>N, <span class="at">unknowns =</span> <span class="fu">nrow</span>(data<span class="sc">$</span>C), <span class="at">mean_error_squared =</span> mean_error_squared,</span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>            <span class="at">mean_squared_error_fraction =</span> mean_error_squared <span class="sc">/</span> value<span class="sc">$</span>error<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a>    }, workers)</span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a>    <span class="fu">do.call</span>(rbind, cases)</span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a>})</span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, sweep)</span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a>rates <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a>    d <span class="ot">&lt;-</span> results[results<span class="sc">$</span>alpha <span class="sc">==</span> alpha, ]</span>
+<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">alpha =</span> alpha, <span class="at">reference =</span> <span class="dv">1</span>,</span>
+<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a>        <span class="at">observed =</span> <span class="fu">unname</span>(<span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log</span>(error) <span class="sc">~</span> <span class="fu">log</span>(axis), <span class="at">data =</span> d))[<span class="dv">2</span><span class="dt">L</span>]))</span>
+<span id="cb3-36"><a href="#cb3-36" tabindex="-1"></a>}))</span>
+<span id="cb3-37"><a href="#cb3-37" tabindex="-1"></a></span>
+<span id="cb3-38"><a href="#cb3-38" tabindex="-1"></a>settings <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">study=</span><span class="st">&quot;tau&quot;</span>,<span class="at">T_final=</span>T_final,<span class="at">kappa=</span><span class="dv">0</span>,<span class="at">gamma_star=</span>gamma_star,</span>
+<span id="cb3-39"><a href="#cb3-39" tabindex="-1"></a>    <span class="at">alpha=</span>alpha_vector,<span class="at">diffusion=</span>diffusion,<span class="at">workers=</span>workers,<span class="at">initial_modes=</span>initial_modes,</span>
+<span id="cb3-40"><a href="#cb3-40" tabindex="-1"></a>    <span class="at">initial_amplitude=</span>initial_amplitude,<span class="at">forcing_amplitude=</span>forcing_amplitude,</span>
+<span id="cb3-41"><a href="#cb3-41" tabindex="-1"></a>    <span class="at">initial_mean=</span>initial_mean,<span class="at">forcing_mean=</span>forcing_mean,<span class="at">A=</span>AAA,<span class="at">omega=</span>OMEGA,<span class="at">h=</span>h_fixed,<span class="at">tau=</span>tau_vector,<span class="at">m=</span>m_fixed,</span>
+<span id="cb3-42"><a href="#cb3-42" tabindex="-1"></a>    <span class="at">reference_h=</span>overkill_h,<span class="at">reference_tau=</span>overkill_time_step)</span>
+<span id="cb3-43"><a href="#cb3-43" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">kappa0_study_result</span>(<span class="fu">list</span>(<span class="at">results =</span> results, <span class="at">rates =</span> rates), settings, <span class="st">&quot;nonzero_mean_conv_in_tau_mat.Rmd&quot;</span>, started)</span>
+<span id="cb3-44"><a href="#cb3-44" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(output_file), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-45"><a href="#cb3-45" tabindex="-1"></a><span class="fu">saveRDS</span>(result, output_file)</span></code></pre></div>
 </div>
-<div id="load-saved-results" class="section level2">
-<h2>Load saved results</h2>
-<pre class="r"><code>result &lt;- readRDS(output_file)
-settings &lt;- result$parameters
-cat(&quot;Computation generated:&quot;,
-    result$generated_at,&quot;\nSaved worker count:&quot;,result$parameters$workers,&quot;\n&quot;)</code></pre>
+<div id="load-saved-results" class="section level2" number="7">
+<h2><span class="header-section-number">7</span> Load saved results</h2>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(output_file)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>settings <span class="ot">&lt;-</span> result<span class="sc">$</span>parameters</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Computation generated:&quot;</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>    result<span class="sc">$</span>generated_at,<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Saved worker count:&quot;</span>,result<span class="sc">$</span>parameters<span class="sc">$</span>workers,<span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Computation generated: 2026-11-27 20:17:39 +03 
 ## Saved worker count: 3</code></pre>
 </div>
-<div id="results-and-fitted-rates" class="section level2">
-<h2>Results and fitted rates</h2>
+<div id="results-and-fitted-rates" class="section level2" number="8">
+<h2><span class="header-section-number">8</span> Results and fitted
+rates</h2>
 <p>The benchmark slopes describe the theoretical rate scale. The
 observed fits use the computed data below; they are not replaced by the
 benchmark. For these data, the direct mass-balance diagnostic is <span
@@ -593,7 +711,7 @@ projection. It compares with the analytic mass law evaluated directly,
 without an accumulated reference recurrence. The column
 <code>max_mass_error</code> retains the original recurrence diagnostic
 for comparison. Both measure mass balance under forcing.</p>
-<pre class="r"><code>knitr::kable(result$rates,digits=6)</code></pre>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>rates,<span class="at">digits=</span><span class="dv">6</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr class="header">
@@ -650,34 +768,40 @@ for comparison. Both measure mass balance under forcing.</p>
 </tr>
 </tbody>
 </table>
-<pre class="r"><code>d &lt;- result$results
-d$alpha_label &lt;- factor(d$alpha,levels=settings$alpha)
-p &lt;- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
-    ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_x_log10()+
-    ggplot2::scale_y_log10()+ggplot2::labs(x=&quot;tau&quot;,
-        y=&quot;Sampled space-time L2 error&quot;,colour=&quot;alpha&quot;,title=&quot;Zero-shift convergence: nonzero mean&quot;)
-# Anchor the reference slope to the plotted errors.
-guides &lt;- do.call(rbind,lapply(settings$alpha,function(a) {
-    x &lt;- d[d$alpha==a,]
-    power &lt;- 1
-    xx &lt;- log(x$axis)
-    x$guide &lt;- exp(mean(log(x$error)-power*xx)+power*xx)
-    x
-}))
-guides$alpha_label &lt;- factor(guides$alpha,levels=settings$alpha)
-p &lt;- p+ggplot2::geom_line(data=guides,ggplot2::aes(y=guide),linetype=&quot;dashed&quot;,alpha=0.6)+
-    ggplot2::theme_minimal(base_size=12)+ggplot2::labs(subtitle=sprintf(&quot;kappa=0; gamma*=%g&quot;,settings$gamma_star))
-print(p)</code></pre>
-<p><img src="nonzero_mean_conv_in_tau_mat_files/figure-html/nonzero-mean-conv-in-tau-mat-plot-results-1.png" alt="" width="768" /></p>
-<pre class="r"><code>figure_dir &lt;- &quot;data_files/nonzero_mean_conv_in_tau_mat_publication&quot;
-dir.create(figure_dir,recursive=TRUE,showWarnings=FALSE)
-ggplot2::ggsave(file.path(figure_dir,&quot;convergence.pdf&quot;),p,width=8,height=5)</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>d <span class="ot">&lt;-</span> result<span class="sc">$</span>results</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>d<span class="sc">$</span>alpha_label <span class="ot">&lt;-</span> <span class="fu">factor</span>(d<span class="sc">$</span>alpha,<span class="at">levels=</span>settings<span class="sc">$</span>alpha)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>p <span class="ot">&lt;-</span> ggplot2<span class="sc">::</span><span class="fu">ggplot</span>(d,ggplot2<span class="sc">::</span><span class="fu">aes</span>(axis,error,<span class="at">colour=</span>alpha_label,<span class="at">group=</span>alpha_label))<span class="sc">+</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">geom_line</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">geom_point</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">scale_x_log10</span>()<span class="sc">+</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">scale_y_log10</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">labs</span>(<span class="at">x=</span><span class="st">&quot;tau&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>        <span class="at">y=</span><span class="st">&quot;Sampled space-time L2 error&quot;</span>,<span class="at">colour=</span><span class="st">&quot;alpha&quot;</span>,<span class="at">title=</span><span class="st">&quot;Zero-shift convergence: nonzero mean&quot;</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co"># Anchor the reference slope to the plotted errors.</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>guides <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind,<span class="fu">lapply</span>(settings<span class="sc">$</span>alpha,<span class="cf">function</span>(a) {</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>    x <span class="ot">&lt;-</span> d[d<span class="sc">$</span>alpha<span class="sc">==</span>a,]</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>    power <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>    xx <span class="ot">&lt;-</span> <span class="fu">log</span>(x<span class="sc">$</span>axis)</span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>    x<span class="sc">$</span>guide <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fu">mean</span>(<span class="fu">log</span>(x<span class="sc">$</span>error)<span class="sc">-</span>power<span class="sc">*</span>xx)<span class="sc">+</span>power<span class="sc">*</span>xx)</span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>    x</span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>}))</span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>guides<span class="sc">$</span>alpha_label <span class="ot">&lt;-</span> <span class="fu">factor</span>(guides<span class="sc">$</span>alpha,<span class="at">levels=</span>settings<span class="sc">$</span>alpha)</span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>p <span class="ot">&lt;-</span> p<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">geom_line</span>(<span class="at">data=</span>guides,ggplot2<span class="sc">::</span><span class="fu">aes</span>(<span class="at">y=</span>guide),<span class="at">linetype=</span><span class="st">&quot;dashed&quot;</span>,<span class="at">alpha=</span><span class="fl">0.6</span>)<span class="sc">+</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">theme_minimal</span>(<span class="at">base_size=</span><span class="dv">12</span>)<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">labs</span>(<span class="at">subtitle=</span><span class="fu">sprintf</span>(<span class="st">&quot;kappa=0; gamma*=%g&quot;</span>,settings<span class="sc">$</span>gamma_star))</span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>pdf_dir <span class="ot">&lt;-</span> <span class="st">&quot;data_files/nonzero_mean_conv_in_tau_mat_publication&quot;</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;figures/nonzero_mean_conv_in_tau_mat_publication&quot;</span></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="fu">dir.create</span>(pdf_dir, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="fu">dir.create</span>(figure_dir, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(<span class="fu">file.path</span>(pdf_dir, <span class="st">&quot;convergence.pdf&quot;</span>), p, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;convergence.png&quot;</span>)</span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, p, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
+<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
+<p><img src="figures/nonzero_mean_conv_in_tau_mat_publication/convergence.png" width="1200" /></p>
 </div>
-<div id="numerical-values-and-reproducibility" class="section level2">
-<h2>Numerical values and reproducibility</h2>
-<pre class="r"><code>settings_table &lt;- data.frame(parameter = names(settings),
-    value = vapply(settings, function(value) paste(value, collapse = &quot;, &quot;), character(1)))
-knitr::kable(settings_table)</code></pre>
+<div id="numerical-values-and-reproducibility" class="section level2"
+number="9">
+<h2><span class="header-section-number">9</span> Numerical values and
+reproducibility</h2>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>settings_table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">parameter =</span> <span class="fu">names</span>(settings),</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>    <span class="at">value =</span> <span class="fu">vapply</span>(settings, <span class="cf">function</span>(value) <span class="fu">paste</span>(value, <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>), <span class="fu">character</span>(<span class="dv">1</span>)))</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(settings_table)</span></code></pre></div>
 <table>
 <colgroup>
 <col width="18%" />
@@ -791,7 +915,7 @@ knitr::kable(settings_table)</code></pre>
 </tr>
 </tbody>
 </table>
-<pre class="r"><code>knitr::kable(result$results,digits=12)</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>results,<span class="at">digits=</span><span class="dv">12</span>)</span></code></pre></div>
 <table>
 <colgroup>
 <col width="4%" />
@@ -1315,8 +1439,8 @@ knitr::kable(settings_table)</code></pre>
 </tr>
 </tbody>
 </table>
-<pre class="r"><code>knitr::kable(data.frame(package=names(result$package_versions),
-                        version=unname(result$package_versions)))</code></pre>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">package=</span><span class="fu">names</span>(result<span class="sc">$</span>package_versions),</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>                        <span class="at">version=</span><span class="fu">unname</span>(result<span class="sc">$</span>package_versions)))</span></code></pre></div>
 <table>
 <thead>
 <tr class="header">
@@ -1347,6 +1471,7 @@ knitr::kable(settings_table)</code></pre>
 versions and computation date.</p>
 </div>
 
+<div id="rmd-source-code">LS0tCnRpdGxlOiAiTm9uemVyby1tZWFuIHplcm8tc2hpZnQgdGVtcG9yYWwgY29udmVyZ2VuY2UiCmRhdGU6ICJMYXN0IG1vZGlmaWVkOiBgciBmb3JtYXQoU3lzLnRpbWUoKSwgJyVkLSVtLSVZLicpYCIKb3V0cHV0OgogIGh0bWxfZG9jdW1lbnQ6CiAgICBtYXRoamF4OiAiaHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9tYXRoamF4QDMvZXM1L3RleC1tbWwtY2h0bWwuanMiCiAgICBoaWdobGlnaHQ6IHB5Z21lbnRzCiAgICB0aGVtZTogZmxhdGx5CiAgICBjb2RlX2ZvbGRpbmc6IHNob3cgIyBjbGFzcy5zb3VyY2UgPSAiZm9sZC1oaWRlIiB0byBoaWRlIGNvZGUgYW5kIGFkZCBhIGJ1dHRvbiB0byBzaG93IGl0CiAgICBkZl9wcmludDogcGFnZWQKICAgIHRvYzogdHJ1ZQogICAgdG9jX2Zsb2F0OgogICAgICBjb2xsYXBzZWQ6IHRydWUKICAgICAgc21vb3RoX3Njcm9sbDogdHJ1ZQogICAgbnVtYmVyX3NlY3Rpb25zOiB0cnVlCiAgICBmaWdfY2FwdGlvbjogdHJ1ZQogICAgY29kZV9kb3dubG9hZDogdHJ1ZQogICAgY3NzOiB2aXN1YWwuY3NzCiAgICBzZWxmX2NvbnRhaW5lZDogdHJ1ZQphbHdheXNfYWxsb3dfaHRtbDogdHJ1ZQotLS0KCltFeHBlcmltZW50IGluZGV4XShpbmRleC5odG1sKSDCtyBbWmVyby1zaGlmdCBmdW5jdGlvbnNdKGthcHBhMGZ1bmMuaHRtbCkgwrcgW21dKG5vbnplcm9fbWVhbl9jb252X2luX21faXNvbGF0ZWQuaHRtbCkgwrcgW3RhdV0obm9uemVyb19tZWFuX2NvbnZfaW5fdGF1X21hdC5odG1sKSDCtyBbaF0obm9uemVyb19tZWFuX2Nvdl9pbl9oX21hdC5odG1sKSDCtyBbU2luZ2xlLW1vZGUgYmVuY2htYXJrXSh0cnVlX2RpZmZfemVyb19zaGlmdF9iZW5jaG1hcmsuaHRtbCkKCiMjIEV4cGVyaW1lbnQgYW5kIGl0cyByZWxhdGlvbiB0byB0aGUgbWVhbi16ZXJvIHN0dWRpZXMKClRoaXMgbm90ZWJvb2sgY29tcHV0ZXMgYSAqKm5vbnplcm8tbWVhbioqIHplcm8tc2hpZnQKZXhwZXJpbWVudC4gSXQgaXMgc2VwYXJhdGUgZnJvbSB0aGUgY29ycmVjdGVkIG1lYW4temVybyBgdHJ1ZV9kaWZmXypgCm5vdGVib29rcyBhbmQgZnJvbSB0aGUgc2luZ2xlLXNpbmUgemVyby1zaGlmdCBiZW5jaG1hcmsuIEl0IHVzZXMgYWxsIG5pbmUKZXhwb25lbnRzICRcYWxwaGE9MC45LFxsZG90cywxLjckIGFuZCB0aGUgc2FtZSBjb25uZWN0ZWQgbGVuZ3RoLSgxLDIpIHRhZHBvbGUuClRoZSBmdWxsIHNwYXJzZSBydW4gaGFzIGl0cyBvd24gZGF0YXNldC4gS25pdHRpbmcgbG9hZHMgdGhlIHNhdmVkIHJlc3VsdC4KCkxldCAkdV97XHJtIHplcm99JCBkZW5vdGUgdGhlIHNvbHV0aW9uIHdpdGggdGhlIG9yaWdpbmFsIHNtb290aCBtZWFuLXplcm8gZGF0YS4KSGVyZSB0aGUgaW5pdGlhbCBjb25kaXRpb24gYW5kIGZvcmNpbmcgYXJlCiQkCiB1XzBee1xybSBhZGRlZH09MStcZnJhY3sxMH17XHNxcnR7MTZ9fVxzdW1fe2pcaW5cbWF0aGNhbCBKfWVfaiwKIFxxcXVhZCBmXntccm0gYWRkZWR9KHMsdCk9MSsxMFxzaW4oXHBpIHQpZV83KHMpLAogXHFxdWFkIFxtYXRoY2FsIEo9XHs1LDYsOCxcbGRvdHMsMjFcfS4KJCQKQXQgJFxrYXBwYT0wJCwgdGhlIEtpcmNoaG9mZiBmcmFjdGlvbmFsIExhcGxhY2lhbiBhbm5paGlsYXRlcyBjb25zdGFudHMsIHNvCiQkCiB1X3tccm0gYWRkZWR9KHMsdCk9dV97XHJtIHplcm99KHMsdCkrMSt0LAogXHFxdWFkIFxiYXIgdSh0KT0xK3QsXHFxdWFkIE0odCk9MygxK3QpLgokJApUaGlzIGlkZW50aXR5IGhvbGRzIGZvciBhbnkgb2YgdGhlIHJlcG9ydGVkIGFscGhhIHZhbHVlcyBhbmQgZGlmZnVzaW9uCmNvZWZmaWNpZW50cy4gSXQgZGVzY3JpYmVzIHRoZSBzYW1lIGNlbnRlcmVkIGRpZmZ1c2lvbiB3aXRoIGFuIGFkZGl0aW9uYWwKdW5pZm9ybSBjb21wb25lbnQgc3VwcGxpZWQgYnkgdGhlIGZvcmNpbmcuIFRoZSBwb3NpdGl2ZS1tb2RlIGluaXRpYWwgbm9ybQppcyAxMDsgdGhlIGZ1bGwgaW5pdGlhbCBub3JtIGlzICRcc3FydHsxMDN9JC4gVGhlIHRvdGFsIG1hc3MgaW5jcmVhc2VzIGJlY2F1c2UKdGhlIGZvcmNpbmcgaGFzIG1lYW4gMS4KCkF0IG1hdGNoaW5nIEZFTSBhbmQgQkUgcGFyYW1ldGVycywgdGhlIG51bWVyaWNhbCBzb2x1dGlvbnMgc2F0aXNmeQokJAogVV97XHJtIGFkZGVkfV5rPVVfe1xybSB6ZXJvfV5rKygxK3RfaylcbWF0aGJmMQokJAppbiBleGFjdCBhcml0aG1ldGljLiBUaGUgc29sdmVyIGhhbmRsZXMgdGhpcyBjb25zdGFudCBjb21wb25lbnQgZXhhY3RseQp0aHJvdWdoIHRoZSBzZXBhcmF0ZSBtZWFuIHJlY3VycmVuY2U7IGl0IGRvZXMgbm90IGFwcHJveGltYXRlIGl0IHVzaW5nIEJSQVNJTC4KCiMjIFJ1bm5pbmcgYW5kIGtuaXR0aW5nCgpFZGl0IHRoZSBwYXJhbWV0ZXJzIGFuZCBydW4gdGhlIHJlY29tcHV0ZSBjaHVuayB0byBvdmVyd3JpdGUgdGhlIHNhdmVkIHJlc3VsdHMuClJ1biB0aGUgcmVtYWluaW5nIGNodW5rcyB0byBsb2FkIGFuZCBwbG90IHRoZW0uIEtuaXR0aW5nIHVzZXMgdGhlIHNhdmVkIHJlc3VsdHMuCgpgYGB7ciBub256ZXJvLW1lYW4tY29udi1pbi10YXUtbWF0LXNldHVwfQprbml0cjo6b3B0c19jaHVuayRzZXQoZW5naW5lID0gIlIiLCBtZXNzYWdlID0gRkFMU0UsIHdhcm5pbmcgPSBUUlVFLAogICAgICAgICAgICAgICAgICAgICAgZXJyb3IgPSBGQUxTRSwgY2FjaGUgPSBGQUxTRSwgZGV2ID0gInBuZyIsIGZpZy53aWR0aCA9IDgsIGZpZy5oZWlnaHQgPSA1KQpzb2x2ZXJfZmlsZSA8LSB0ZW1wZmlsZShmaWxlZXh0ID0gIi5SIikKaW52aXNpYmxlKGtuaXRyOjpwdXJsKCJrYXBwYTBmdW5jLlJtZCIsIG91dHB1dCA9IHNvbHZlcl9maWxlLCBxdWlldCA9IFRSVUUsIGRvY3VtZW50YXRpb24gPSAwTCkpCnN5cy5zb3VyY2Uoc29sdmVyX2ZpbGUsIGVudmlyID0gZW52aXJvbm1lbnQoKSkKdW5saW5rKHNvbHZlcl9maWxlKQpgYGAKCiMjIEV4cGxpY2l0IHBhcmFtZXRlcnMgb2YgdGhlIGZ1bGwgcnVuCgpUaGUgZGlzY3JldGl6YXRpb24gcGFyYW1ldGVycyBiZWxvdyBtYXRjaCB0aGUgcG9zaXRpdmUtc2hpZnQgdGVtcG9yYWwgc3R1ZHkuCmB3b3JrZXJzYCBhZmZlY3RzIGV4ZWN1dGlvbiBvbmx5LiBBbGwgb3V0cHV0cyBoYXZlIGEgZGlzdGluY3QgYG5vbnplcm9fbWVhbl9gIHByZWZpeC4KCmBgYHtyIG5vbnplcm8tbWVhbi1jb252LWluLXRhdS1tYXQtcGFyYW1ldGVyc30KVF9maW5hbCA8LSAxCmdhbW1hX3N0YXIgPC0gMS8zCmFscGhhX3ZlY3RvciA8LSBzZXEoMC45LDEuNywwLjEpCmRpZmZ1c2lvbiA8LSAxZS0zCmhfZml4ZWQgPC0gMWUtMwp0YXVfdmVjdG9yIDwtIFRfZmluYWwvYygyMDBMLDYzTCwyMEwsNkwsMkwpCm1fZml4ZWQgPC0gMTJMCm92ZXJraWxsX2ggPC0gMWUtNQpvdmVya2lsbF90aW1lX3N0ZXAgPC0gMWUtNgp3b3JrZXJzIDwtIDNMCmluaXRpYWxfbW9kZXMgPC0gYyg1TCw2TCw4OjIxKQppbml0aWFsX2FtcGxpdHVkZSA8LSAxMApmb3JjaW5nX2FtcGxpdHVkZSA8LSAxMAppbml0aWFsX21lYW4gPC0gMQpmb3JjaW5nX21lYW4gPC0gMQpBQUEgPC0gMQpPTUVHQSA8LSBwaQpvdXRwdXRfZmlsZSA8LSAiZGF0YV9maWxlcy9ub256ZXJvX21lYW5fY29udl9pbl90YXVfbWF0X3B1YmxpY2F0aW9uLnJkcyIKYGBgCgojIyBSZWZlcmVuY2Ugc29sdXRpb24sIG1lYW4gc3BsaXR0aW5nLCBhbmQgZXJyb3IgaW50ZXJwcmV0YXRpb24KClRoZSBzbW9vdGggY29udGludXVtIHNvbHV0aW9uIGNvbnRhaW5zIHRoZSBvcmlnaW5hbCAxNyBhY3RpdmUgcG9zaXRpdmUgZWlnZW5tb2RlcyBhbmQgYW4KYWRkaXRpb25hbCBiYXNpcyBmdW5jdGlvbiBvbmUgd2l0aCBjb2VmZmljaWVudCAxK3QuIEFuYWx5dGljYWwgc2luZS9jb3NpbmUKaGF0IGludGVncmFscyBhc3NlbWJsZSB0aGUgaW5pdGlhbCBwcm9qZWN0aW9uIGFuZCBzcGF0aWFsIGxvYWRzLiBUaGUKc2luZSBmb3JjaW5nIGlzIGF2ZXJhZ2VkIGV4YWN0bHkgb3ZlciBldmVyeSBCRSBpbnRlcnZhbCwgYW5kIHRoZSBjb25zdGFudApmb3JjaW5nIGNvbnRyaWJ1dGVzIHRoZSBsb2FkIEMqb25lLiBUaGUgZml4ZWQgZ2FwIHNjYWxlIGlzIGdhbW1hKj0xLzMuCkF0IGVhY2ggc3RlcCB0aGUgY29tcGxldGUgbG9hZCBpcyBzcGxpdCBhcwokJAogdj1DVV5rK1x0YXUoRl97XHJtIHNpbmV9XG92ZXJsaW5lIGdfe2srMX0rQ1xtYXRoYmYxKSwKIFxxdWFkIHE9XGZyYWN7XG1hdGhiZjFeVHZ9ezN9LFxxdWFkIGI9di1xQ1xtYXRoYmYxLgokJApUaGUgc2hpZnRlZCBzcGFyc2Ugc29sdmVzIGFjdCBvbiBiOyB0aGUgcmV0dXJuZWQgdmVjdG9yIGlzIHRoZSBjZW50ZXJlZApyZXN1bHQgcGx1cyAkcVxtYXRoYmYxJC4gSGVyZSAkcT0xK3Rfe2srMX0kLCB1cCB0byByb3VuZG9mZi4gVGhlIGFsZ29yaXRobSBhbmQgaXRzCmNvZGUgbWFwcGluZyBhcmUgZG9jdW1lbnRlZCBpbiBga2FwcGEwZnVuYy5SbWRgLCBTZWN0aW9uIDQuMS4KClRoaXMgc3R1ZHkgbWVhc3VyZXMgdGhlIHNhbXBsZWQgY29udGludW91cy1yZWZlcmVuY2Ugc3BhY2UtdGltZSBlcnJvcgp3aXRoIGEgY29uc2lzdGVudCBmaW5lLWdyaWQgbWFzcyBtYXRyaXggYW5kIHJpZ2h0LWNvbnN0YW50IEJFIHJlY29uc3RydWN0aW9uLgpGb3IgdCBpbiAodF8oay0xKSx0X2tdLCB0aGUgYWRkZWQgZGlzY3JldGUgbWVhbiBpcyAxK3RfayB3aGlsZSB0aGUgY29udGludW91cwptZWFuIGlzIDErdC4gVGh1cyB0aGUgYWRkZWQgY29tcG9uZW50IGRvZXMgKipub3QqKiBjYW5jZWwgZnJvbSB0aGlzIGVycm9yLgpBdCBtYXRjaGluZyBwYXJhbWV0ZXJzIGFuZCB3aXRoIHRoZSBleGFjdCBjb250aW51b3VzIG5vcm0sIG9ydGhvZ29uYWxpdHkgb2YKY2VudGVyZWQgYW5kIGNvbnN0YW50IGZ1bmN0aW9ucyBnaXZlcwokJAogRV97XHJtIGFkZGVkfV4yPUVfe1xybSB6ZXJvfV4yKwogfFxHYW1tYXxcc3VtX2tcaW50X3t0X3trLTF9fV57dF9rfSh0X2stdCleMlwsZHQKID1FX3tccm0gemVyb31eMitcZnJhY3t8XEdhbW1hfFRcdGF1XjJ9ezN9LgokJApTaW5jZSB0aGUgZ3JhcGggbGVuZ3RoIGlzIDMsIHRoZSBhZGRpdGlvbmFsIGNvbnRpbnVvdXMgc3F1YXJlZCBlcnJvciBpcwpUKnRhdV4yLiBUaGUgcmVwb3J0ZWQgZXJyb3IgdXNlcyBhICoqc2FtcGxlZCoqIHJlZmVyZW5jZS10aW1lIHN1bSBpbnN0ZWFkOwppdHMgY29uc3RhbnQgY29udHJpYnV0aW9uIGlzCiQkCiAoXG1hdGhiZjFeVENfXHN0YXJcbWF0aGJmMSkKIFxzdW1fXGVsbCB3X1xlbGwodF97ayhcZWxsKX0tdF9cZWxsXlxzdGFyKV4yLgokJApUaGUgY29kZSB1c2VzIHRoYXQgc2FtZSBzYW1wbGVkIG5vcm0gYXMgdGhlIG9yaWdpbmFsIHN0dWRpZXMuIEl0IGRvZXMgbm90CnJlcGxhY2UgaXRzIHF1YWRyYXR1cmUgYnkgdGhlIGNvbnRpbnVvdXMgVCp0YXVeMiBleHByZXNzaW9uLiBBbGwgc29sdmVyCnN0ZXBzIGFyZSBhZHZhbmNlZDsgdGhlIHJlZmVyZW5jZSBlaWdlbmZ1bmN0aW9ucyBldmFsdWF0ZSB0aGUgZXhhY3QKc29sdXRpb24gcmF0aGVyIHRoYW4gZm9ybWluZyBhIHRydW5jYXRlZCBudW1lcmljYWwgZXZvbHV0aW9uIHNjaGVtZS4KClRoZSBleHBlY3RlZCB0ZW1wb3JhbCBzbG9wZSBpcyAxLiBCb3RoIHRoZSBjZW50ZXJlZCBiYWNrd2FyZCBFdWxlciBlcnJvcgphbmQgdGhlIHVuaWZvcm0gbWVhbiByZWNvbnN0cnVjdGlvbiBlcnJvciBjb250cmlidXRlLgoKIyMgQ2hvaWNlIG9mIHNldHRpbmdzIGZvciByZXBvcnRpbmcKClRoZSBzbW9vdGggc3BhdGlhbCBhbmQgdGVtcG9yYWwgc3R1ZGllcyBhdCBib3RoIHNoaWZ0cyB1c2UgYSByZWZlcmVuY2UKc3BhdGlhbCByZXNvbHV0aW9uIG9mIGAxZS01YCBhbmQgYSByZWZlcmVuY2UgdGltZSBzdGVwIG9mIGAxZS02YC4gVGhlIHR3bwp0ZW1wb3JhbCBzdHVkaWVzIHVzZSB0aGUgc2FtZSBzb2x2ZXIgdGltZSBncmlkcyBhbmQgQlJBU0lMIG9yZGVyIGBtPTEyYC4KCiMjIENvbXB1dGF0aW9uCgpgYGB7ciBub256ZXJvLW1lYW4tY29udi1pbi10YXUtbWF0LXJlY29tcHV0ZSwgZXZhbD1GQUxTRX0KaW52aXNpYmxlKGxvYWROYW1lc3BhY2UoInJTUERFIikpCmthcHBhMF9jb21waWxlX3NhbXBsZWRfc29sdmVyKCkKc3RhcnRlZCA8LSBwcm9jLnRpbWUoKVtbImVsYXBzZWQiXV0KcmVmZXJlbmNlX21lc2ggPC0ga2FwcGEwX3RhZHBvbGVfbWVzaChvdmVya2lsbF9oKQpyZWZlcmVuY2VfZ3JpZCA8LSBrYXBwYTBfdGltZV9ncmlkKFRfZmluYWwsIG92ZXJraWxsX3RpbWVfc3RlcCkKCiMgQXNzZW1ibGUgdGhlIHNwYXRpYWwgc3lzdGVtIGFuZCByZWZlcmVuY2UgcHJvamVjdGlvbiBvbmNlLgpkYXRhIDwtIGthcHBhMF9zbW9vdGhfZGF0YShoX2ZpeGVkLCBpbml0aWFsX21vZGVzLCBpbml0aWFsX2FtcGxpdHVkZSwgZm9yY2luZ19hbXBsaXR1ZGUsCiAgICAgICAgICAgICAgICAgICAgICAgICAgaW5pdGlhbF9tZWFuLCBmb3JjaW5nX21lYW4pCnJlZmVyZW5jZSA8LSBrYXBwYTBfc21vb3RoX3JlZmVyZW5jZShyZWZlcmVuY2VfbWVzaCwgZGF0YSwgYWxwaGFfdmVjdG9yWzFMXSwgZGlmZnVzaW9uLCBBQUEsIE9NRUdBKQpQc2kgPC0ga2FwcGEwX2ZlbV9iYXNpcyhkYXRhJG1lc2gsIGthcHBhMF9tZXNoX2xvY2F0aW9ucyhyZWZlcmVuY2VfbWVzaCkpCnByb2plY3Rpb24gPC0ga2FwcGEwX3ByZXBhcmVfcmVmZXJlbmNlX2Vycm9yKFBzaSwgcmVmZXJlbmNlX21lc2gkQywgcmVmZXJlbmNlJGJhc2lzKQoKIyBWYXJ5IHRoZSB0aW1lIHN0ZXAgb24gdGhlIGZpeGVkIG1lc2guCnN3ZWVwIDwtIGxhcHBseSh0YXVfdmVjdG9yLCBmdW5jdGlvbih0YXUpIHsKICAgIGdyaWQgPC0ga2FwcGEwX3RpbWVfZ3JpZChUX2ZpbmFsLCB0YXUpCiAgICBmb3JjaW5nIDwtIGthcHBhMF9hdmVyYWdlX3NpbmVfZm9yY2luZyhncmlkJHRpbWVzLCBBQUEsIE9NRUdBKQogICAgbWVhbl9lcnJvcl9zcXVhcmVkIDwtIGthcHBhMF9zYW1wbGVkX21lYW5fZXJyb3IoZ3JpZCwgcmVmZXJlbmNlX2dyaWQsIGZvcmNpbmdfbWVhbikKICAgIGNhc2VzIDwtIGthcHBhMF9tYXBfY2FzZXMoYWxwaGFfdmVjdG9yLCBmdW5jdGlvbihhbHBoYSkgewogICAgICAgIGV4YWN0IDwtIGthcHBhMF9zbW9vdGhfcmVmZXJlbmNlKHJlZmVyZW5jZV9tZXNoLCBkYXRhLCBhbHBoYSwgZGlmZnVzaW9uLCBBQUEsIE9NRUdBLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGJhc2lzID0gcmVmZXJlbmNlJGJhc2lzKQogICAgICAgIHZhbHVlIDwtIGthcHBhMF9zbW9vdGhfY2FzZShkYXRhLCBncmlkLCBmb3JjaW5nLCByZWZlcmVuY2VfZ3JpZCwgZXhhY3QsIHByb2plY3Rpb24sCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYWxwaGEsIG1fZml4ZWQsIGRpZmZ1c2lvbiwgZ2FtbWFfc3RhcikKICAgICAgICBkYXRhLmZyYW1lKGFscGhhID0gYWxwaGEsIGF4aXMgPSBncmlkJHRpbWVfc3RlcCwgZXJyb3IgPSB2YWx1ZSRlcnJvciwKICAgICAgICAgICAgbWF4X21hc3NfZXJyb3IgPSB2YWx1ZSRtYXhfbWFzc19lcnJvciwgbWF4X2V4YWN0X21hc3NfZXJyb3IgPSB2YWx1ZSRtYXhfZXhhY3RfbWFzc19lcnJvciwKICAgICAgICAgICAgc3RlcHMgPSBncmlkJE4sIHVua25vd25zID0gbnJvdyhkYXRhJEMpLCBtZWFuX2Vycm9yX3NxdWFyZWQgPSBtZWFuX2Vycm9yX3NxdWFyZWQsCiAgICAgICAgICAgIG1lYW5fc3F1YXJlZF9lcnJvcl9mcmFjdGlvbiA9IG1lYW5fZXJyb3Jfc3F1YXJlZCAvIHZhbHVlJGVycm9yXjIpCiAgICB9LCB3b3JrZXJzKQogICAgZG8uY2FsbChyYmluZCwgY2FzZXMpCn0pCnJlc3VsdHMgPC0gZG8uY2FsbChyYmluZCwgc3dlZXApCnJhdGVzIDwtIGRvLmNhbGwocmJpbmQsIGxhcHBseShhbHBoYV92ZWN0b3IsIGZ1bmN0aW9uKGFscGhhKSB7CiAgICBkIDwtIHJlc3VsdHNbcmVzdWx0cyRhbHBoYSA9PSBhbHBoYSwgXQogICAgZGF0YS5mcmFtZShhbHBoYSA9IGFscGhhLCByZWZlcmVuY2UgPSAxLAogICAgICAgIG9ic2VydmVkID0gdW5uYW1lKGNvZWYobG0obG9nKGVycm9yKSB+IGxvZyhheGlzKSwgZGF0YSA9IGQpKVsyTF0pKQp9KSkKCnNldHRpbmdzIDwtIGxpc3Qoc3R1ZHk9InRhdSIsVF9maW5hbD1UX2ZpbmFsLGthcHBhPTAsZ2FtbWFfc3Rhcj1nYW1tYV9zdGFyLAogICAgYWxwaGE9YWxwaGFfdmVjdG9yLGRpZmZ1c2lvbj1kaWZmdXNpb24sd29ya2Vycz13b3JrZXJzLGluaXRpYWxfbW9kZXM9aW5pdGlhbF9tb2RlcywKICAgIGluaXRpYWxfYW1wbGl0dWRlPWluaXRpYWxfYW1wbGl0dWRlLGZvcmNpbmdfYW1wbGl0dWRlPWZvcmNpbmdfYW1wbGl0dWRlLAogICAgaW5pdGlhbF9tZWFuPWluaXRpYWxfbWVhbixmb3JjaW5nX21lYW49Zm9yY2luZ19tZWFuLEE9QUFBLG9tZWdhPU9NRUdBLGg9aF9maXhlZCx0YXU9dGF1X3ZlY3RvcixtPW1fZml4ZWQsCiAgICByZWZlcmVuY2VfaD1vdmVya2lsbF9oLHJlZmVyZW5jZV90YXU9b3ZlcmtpbGxfdGltZV9zdGVwKQpyZXN1bHQgPC0ga2FwcGEwX3N0dWR5X3Jlc3VsdChsaXN0KHJlc3VsdHMgPSByZXN1bHRzLCByYXRlcyA9IHJhdGVzKSwgc2V0dGluZ3MsICJub256ZXJvX21lYW5fY29udl9pbl90YXVfbWF0LlJtZCIsIHN0YXJ0ZWQpCmRpci5jcmVhdGUoZGlybmFtZShvdXRwdXRfZmlsZSksIHJlY3Vyc2l2ZSA9IFRSVUUsIHNob3dXYXJuaW5ncyA9IEZBTFNFKQpzYXZlUkRTKHJlc3VsdCwgb3V0cHV0X2ZpbGUpCmBgYAoKIyMgTG9hZCBzYXZlZCByZXN1bHRzCgpgYGB7ciBub256ZXJvLW1lYW4tY29udi1pbi10YXUtbWF0LWxvYWQtcmVzdWx0c30KcmVzdWx0IDwtIHJlYWRSRFMob3V0cHV0X2ZpbGUpCnNldHRpbmdzIDwtIHJlc3VsdCRwYXJhbWV0ZXJzCmNhdCgiQ29tcHV0YXRpb24gZ2VuZXJhdGVkOiIsCiAgICByZXN1bHQkZ2VuZXJhdGVkX2F0LCJcblNhdmVkIHdvcmtlciBjb3VudDoiLHJlc3VsdCRwYXJhbWV0ZXJzJHdvcmtlcnMsIlxuIikKYGBgCgojIyBSZXN1bHRzIGFuZCBmaXR0ZWQgcmF0ZXMKClRoZSBiZW5jaG1hcmsgc2xvcGVzIGRlc2NyaWJlIHRoZSB0aGVvcmV0aWNhbCByYXRlIHNjYWxlLiBUaGUgb2JzZXJ2ZWQKZml0cyB1c2UgdGhlIGNvbXB1dGVkIGRhdGEgYmVsb3c7IHRoZXkgYXJlIG5vdCByZXBsYWNlZCBieSB0aGUgYmVuY2htYXJrLgpGb3IgdGhlc2UgZGF0YSwgdGhlIGRpcmVjdCBtYXNzLWJhbGFuY2UgZGlhZ25vc3RpYyBpcwokXG1heF97MFxsZXEga1xsZXEgTn18XG1hdGhiZjFeVCBDIFVeay0zKDErdF9rKXwkLgpUaGUgY29sdW1uIGBtYXhfZXhhY3RfbWFzc19lcnJvcmAgcmVjb3JkcyB0aGlzIG1heGltdW0gb3ZlciBldmVyeSBzb2x2ZXIKbm9kZSwgaW5jbHVkaW5nIHRoZSBpbml0aWFsIHByb2plY3Rpb24uIEl0IGNvbXBhcmVzIHdpdGggdGhlIGFuYWx5dGljCm1hc3MgbGF3IGV2YWx1YXRlZCBkaXJlY3RseSwgd2l0aG91dCBhbiBhY2N1bXVsYXRlZCByZWZlcmVuY2UgcmVjdXJyZW5jZS4KVGhlIGNvbHVtbiBgbWF4X21hc3NfZXJyb3JgIHJldGFpbnMgdGhlIG9yaWdpbmFsIHJlY3VycmVuY2UgZGlhZ25vc3RpYwpmb3IgY29tcGFyaXNvbi4gQm90aCBtZWFzdXJlIG1hc3MgYmFsYW5jZSB1bmRlciBmb3JjaW5nLgoKYGBge3Igbm9uemVyby1tZWFuLWNvbnYtaW4tdGF1LW1hdC1yYXRlc30Ka25pdHI6OmthYmxlKHJlc3VsdCRyYXRlcyxkaWdpdHM9NikKYGBgCgpgYGB7ciBub256ZXJvLW1lYW4tY29udi1pbi10YXUtbWF0LXBsb3QtcmVzdWx0c30KZCA8LSByZXN1bHQkcmVzdWx0cwpkJGFscGhhX2xhYmVsIDwtIGZhY3RvcihkJGFscGhhLGxldmVscz1zZXR0aW5ncyRhbHBoYSkKcCA8LSBnZ3Bsb3QyOjpnZ3Bsb3QoZCxnZ3Bsb3QyOjphZXMoYXhpcyxlcnJvcixjb2xvdXI9YWxwaGFfbGFiZWwsZ3JvdXA9YWxwaGFfbGFiZWwpKSsKICAgIGdncGxvdDI6Omdlb21fbGluZSgpK2dncGxvdDI6Omdlb21fcG9pbnQoKStnZ3Bsb3QyOjpzY2FsZV94X2xvZzEwKCkrCiAgICBnZ3Bsb3QyOjpzY2FsZV95X2xvZzEwKCkrZ2dwbG90Mjo6bGFicyh4PSJ0YXUiLAogICAgICAgIHk9IlNhbXBsZWQgc3BhY2UtdGltZSBMMiBlcnJvciIsY29sb3VyPSJhbHBoYSIsdGl0bGU9Ilplcm8tc2hpZnQgY29udmVyZ2VuY2U6IG5vbnplcm8gbWVhbiIpCiMgQW5jaG9yIHRoZSByZWZlcmVuY2Ugc2xvcGUgdG8gdGhlIHBsb3R0ZWQgZXJyb3JzLgpndWlkZXMgPC0gZG8uY2FsbChyYmluZCxsYXBwbHkoc2V0dGluZ3MkYWxwaGEsZnVuY3Rpb24oYSkgewogICAgeCA8LSBkW2QkYWxwaGE9PWEsXQogICAgcG93ZXIgPC0gMQogICAgeHggPC0gbG9nKHgkYXhpcykKICAgIHgkZ3VpZGUgPC0gZXhwKG1lYW4obG9nKHgkZXJyb3IpLXBvd2VyKnh4KStwb3dlcip4eCkKICAgIHgKfSkpCmd1aWRlcyRhbHBoYV9sYWJlbCA8LSBmYWN0b3IoZ3VpZGVzJGFscGhhLGxldmVscz1zZXR0aW5ncyRhbHBoYSkKcCA8LSBwK2dncGxvdDI6Omdlb21fbGluZShkYXRhPWd1aWRlcyxnZ3Bsb3QyOjphZXMoeT1ndWlkZSksbGluZXR5cGU9ImRhc2hlZCIsYWxwaGE9MC42KSsKICAgIGdncGxvdDI6OnRoZW1lX21pbmltYWwoYmFzZV9zaXplPTEyKStnZ3Bsb3QyOjpsYWJzKHN1YnRpdGxlPXNwcmludGYoImthcHBhPTA7IGdhbW1hKj0lZyIsc2V0dGluZ3MkZ2FtbWFfc3RhcikpCnBkZl9kaXIgPC0gImRhdGFfZmlsZXMvbm9uemVyb19tZWFuX2NvbnZfaW5fdGF1X21hdF9wdWJsaWNhdGlvbiIKZmlndXJlX2RpciA8LSAiZmlndXJlcy9ub256ZXJvX21lYW5fY29udl9pbl90YXVfbWF0X3B1YmxpY2F0aW9uIgpkaXIuY3JlYXRlKHBkZl9kaXIsIHJlY3Vyc2l2ZSA9IFRSVUUsIHNob3dXYXJuaW5ncyA9IEZBTFNFKQpkaXIuY3JlYXRlKGZpZ3VyZV9kaXIsIHJlY3Vyc2l2ZSA9IFRSVUUsIHNob3dXYXJuaW5ncyA9IEZBTFNFKQpnZ3Bsb3QyOjpnZ3NhdmUoZmlsZS5wYXRoKHBkZl9kaXIsICJjb252ZXJnZW5jZS5wZGYiKSwgcCwgd2lkdGggPSA4LCBoZWlnaHQgPSA1KQpmaWd1cmVfZmlsZSA8LSBmaWxlLnBhdGgoZmlndXJlX2RpciwgImNvbnZlcmdlbmNlLnBuZyIpCmdncGxvdDI6Omdnc2F2ZShmaWd1cmVfZmlsZSwgcCwgd2lkdGggPSA4LCBoZWlnaHQgPSA1KQpzaG93X3NhdmVkX3BuZyhmaWd1cmVfZmlsZSkKYGBgCgojIyBOdW1lcmljYWwgdmFsdWVzIGFuZCByZXByb2R1Y2liaWxpdHkKCmBgYHtyIG5vbnplcm8tbWVhbi1jb252LWluLXRhdS1tYXQtZXJyb3ItdGFibGV9CnNldHRpbmdzX3RhYmxlIDwtIGRhdGEuZnJhbWUocGFyYW1ldGVyID0gbmFtZXMoc2V0dGluZ3MpLAogICAgdmFsdWUgPSB2YXBwbHkoc2V0dGluZ3MsIGZ1bmN0aW9uKHZhbHVlKSBwYXN0ZSh2YWx1ZSwgY29sbGFwc2UgPSAiLCAiKSwgY2hhcmFjdGVyKDEpKSkKa25pdHI6OmthYmxlKHNldHRpbmdzX3RhYmxlKQprbml0cjo6a2FibGUocmVzdWx0JHJlc3VsdHMsZGlnaXRzPTEyKQprbml0cjo6a2FibGUoZGF0YS5mcmFtZShwYWNrYWdlPW5hbWVzKHJlc3VsdCRwYWNrYWdlX3ZlcnNpb25zKSwKICAgICAgICAgICAgICAgICAgICAgICAgdmVyc2lvbj11bm5hbWUocmVzdWx0JHBhY2thZ2VfdmVyc2lvbnMpKSkKYGBgCgpUaGUgcHJvZHVjdGlvbiBkYXRhc2V0IHJlY29yZHMgaXRzIHNldHRpbmdzLCBzb3VyY2UgaGFzaGVzLCBwYWNrYWdlIHZlcnNpb25zIGFuZCBjb21wdXRhdGlvbiBkYXRlLgo=</div>
 
 
 </div>
@@ -1384,7 +1509,8 @@ $(document).ready(function () {
 <!-- code folding -->
 <script>
 $(document).ready(function () {
-  window.initializeCodeFolding("hide" === "show");
+  window.initializeSourceEmbed("nonzero_mean_conv_in_tau_mat.Rmd");
+  window.initializeCodeFolding("show" === "show");
 });
 </script>
 
@@ -1423,7 +1549,7 @@ $(document).ready(function ()  {
   (function () {
     var script = document.createElement("script");
     script.type = "text/javascript";
-    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    script.src  = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js";
     document.getElementsByTagName("head")[0].appendChild(script);
   })();
 </script>

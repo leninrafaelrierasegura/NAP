@@ -1,13 +1,23 @@
 ---
 title: "Zero-shift benchmark: spectral convergence, BRASIL mass balance, and small shifts"
+date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
-    toc: true
-    toc_float: true
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    highlight: pygments
     theme: flatly
-    code_folding: hide
-    self_contained: true
+    code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
+    df_print: paged
+    toc: true
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    fig_caption: true
+    code_download: true
     css: visual.css
+    self_contained: true
+always_allow_html: true
 ---
 
 [Zero-shift theory](kappa0func.html)
@@ -55,7 +65,8 @@ continuity_tau <- 1e-6
 continuity_m <- 16L
 kappa_vector <- c(1e-2, 1e-4, 0)
 output_file <- "data_files/true_diff_zero_shift_benchmark.rds"
-figure_dir <- "data_files/true_diff_zero_shift_benchmark"
+pdf_dir <- "data_files/true_diff_zero_shift_benchmark"
+figure_dir <- "figures/true_diff_zero_shift_benchmark"
 ```
 
 ## Data, projections, and exact solution
@@ -185,6 +196,7 @@ settings <- result$parameters
 knitr::kable(data.frame(parameter = names(settings),
     value = vapply(settings, function(value) paste(value, collapse = ", "), character(1))))
 cat("Generated:", result$generated_at, "\nComputation seconds:", result$elapsed_seconds, "\n")
+dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 ```
 
@@ -270,9 +282,15 @@ p_time <- ggplot2::ggplot(plot_time,ggplot2::aes(tau,error))+
         subtitle=sprintf("Refined-grid fitted slope %.5f; dashed guides have slope 1",result$temporal_fit$observed),
         caption="Both time sequences are shown in full. Dashed guides use the predicted leading term C_time * tau.")+
     ggplot2::theme_minimal()+ggplot2::theme(plot.caption=ggplot2::element_text(hjust=0))
-print(p_space);print(p_time)
-ggplot2::ggsave(file.path(figure_dir,"spectral_spatial.pdf"),p_space,width=8,height=5)
-ggplot2::ggsave(file.path(figure_dir,"spectral_temporal.pdf"),p_time,width=8,height=5)
+ggplot2::ggsave(file.path(pdf_dir, "spectral_spatial.pdf"), p_space, width = 8, height = 5)
+figure_file <- file.path(figure_dir, "spectral_spatial.png")
+ggplot2::ggsave(figure_file, p_space, width = 8, height = 5)
+show_saved_png(figure_file)
+
+ggplot2::ggsave(file.path(pdf_dir, "spectral_temporal.pdf"), p_time, width = 8, height = 5)
+figure_file <- file.path(figure_dir, "spectral_temporal.png")
+ggplot2::ggsave(figure_file, p_time, width = 8, height = 5)
+show_saved_png(figure_file)
 ```
 
 ## B. BRASIL with the same nonzero-mean data
@@ -382,9 +400,15 @@ p_mass <- ggplot2::ggplot(mass,ggplot2::aes(time,mass,colour=order,group=order))
     ggplot2::geom_line(data=mass[mass$m==selected[1],],ggplot2::aes(y=expected_mass),colour="black",linetype="dashed")+
     ggplot2::labs(x="Time",y="Total mass",colour="m",title="Mass balance: M(t) = 3(1+t)")+
     ggplot2::theme_minimal()
-print(p_rational);print(p_mass)
-ggplot2::ggsave(file.path(figure_dir,"brasil_rational.pdf"),p_rational,width=8,height=5)
-ggplot2::ggsave(file.path(figure_dir,"brasil_mass_balance.pdf"),p_mass,width=8,height=5)
+ggplot2::ggsave(file.path(pdf_dir, "brasil_rational.pdf"), p_rational, width = 8, height = 5)
+figure_file <- file.path(figure_dir, "brasil_rational.png")
+ggplot2::ggsave(figure_file, p_rational, width = 8, height = 5)
+show_saved_png(figure_file)
+
+ggplot2::ggsave(file.path(pdf_dir, "brasil_mass_balance.pdf"), p_mass, width = 8, height = 5)
+figure_file <- file.path(figure_dir, "brasil_mass_balance.png")
+ggplot2::ggsave(figure_file, p_mass, width = 8, height = 5)
+show_saved_png(figure_file)
 ```
 
 ## C. BRASIL as the shift vanishes
