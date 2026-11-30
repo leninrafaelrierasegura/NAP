@@ -11,7 +11,7 @@
 
 
 
-<title>Zero-shift benchmark: spectral convergence, BRASIL mass balance, and small shifts</title>
+<title>Behavior as the shift vanishes</title>
 
 <script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
@@ -503,25 +503,41 @@ div.tocify {
 
 
 
-<h1 class="title toc-ignore">Zero-shift benchmark: spectral convergence,
-BRASIL mass balance, and small shifts</h1>
+<h1 class="title toc-ignore">Behavior as the shift vanishes</h1>
 <h4 class="date">Last modified: 30-11-2026.</h4>
 
 </div>
 
 
-<p><a href="kappa0func.html">Zero-shift theory</a></p>
-<p>The tadpole benchmark uses nonzero-mean data. It reports spectral FEM
-convergence, a zero-shift BRASIL order sweep, and the paper’s final-time
-BRASIL errors at three small shifts.</p>
-<div id="running-and-knitting" class="section level2" number="1">
-<h2><span class="header-section-number">1</span> Running and
-knitting</h2>
-<p>Edit the parameters and run the recompute chunk to overwrite the
-saved results. Run the remaining chunks to load and plot them. Knitting
-uses the saved results.</p>
+<p><a href="kappa0func.html">Theory and functions</a></p>
+<p>This notebook reproduces Section 7.4, <strong>Behavior as the shift
+vanishes</strong>, of <code>kappa0case.tex</code>. It measures the
+final-time error of the rational discrete scheme at three shifts with
+the mesh, time step, and BRASIL order fixed.</p>
+<div id="data-and-exact-solution" class="section level2" number="1">
+<h2><span class="header-section-number">1</span> Data and exact
+solution</h2>
+<p>On the tadpole graph, take <span
+class="math inline">\(u_0=f=1+\phi_1\)</span>, where <span
+class="math inline">\(\phi_1\)</span> vanishes on the stem and equals
+<span class="math inline">\(\sin(2\pi x)\)</span> on the loop. The
+constant mode and <span class="math inline">\(\phi_1\)</span> have decay
+rates <span class="math display">\[
+d_\kappa=\nu\kappa^\alpha,\qquad
+a_\kappa=\nu\bigl(\kappa^2+(2\pi)^2\bigr)^{\alpha/2}.
+\]</span> Writing <span
+class="math inline">\(g_t(a)=(1-e^{-at})/a\)</span> for <span
+class="math inline">\(a&gt;0\)</span> and <span
+class="math inline">\(g_t(0)=t\)</span>, the reference solution is <span
+class="math display">\[
+u_\kappa(s,t)=e^{-d_\kappa t}+g_t(d_\kappa)
+   +\bigl(e^{-a_\kappa t}+g_t(a_\kappa)\bigr)\phi_1(s).
+\]</span> As <span class="math inline">\(\kappa\)</span> tends to zero,
+the mean tends to <span class="math inline">\(1+t\)</span> and <span
+class="math inline">\(a_\kappa\)</span> tends to <span
+class="math inline">\(\nu(2\pi)^\alpha\)</span>.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>knitr<span class="sc">::</span>opts_chunk<span class="sc">$</span><span class="fu">set</span>(<span class="at">engine =</span> <span class="st">&quot;R&quot;</span>, <span class="at">message =</span> <span class="cn">FALSE</span>, <span class="at">warning =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>                      <span class="at">error =</span> <span class="cn">FALSE</span>, <span class="at">cache =</span> <span class="cn">FALSE</span>, <span class="at">dev =</span> <span class="st">&quot;png&quot;</span>, <span class="at">fig.width =</span> <span class="dv">8</span>, <span class="at">fig.height =</span> <span class="dv">5</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>                      <span class="at">error =</span> <span class="cn">FALSE</span>, <span class="at">cache =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>solver_file <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.R&quot;</span>)</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">invisible</span>(knitr<span class="sc">::</span><span class="fu">purl</span>(<span class="st">&quot;kappa0func.Rmd&quot;</span>, <span class="at">output =</span> solver_file, <span class="at">quiet =</span> <span class="cn">TRUE</span>, <span class="at">documentation =</span> <span class="dv">0</span><span class="dt">L</span>))</span>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">sys.source</span>(solver_file, <span class="at">envir =</span> <span class="fu">environment</span>())</span>
@@ -529,1057 +545,63 @@ uses the saved results.</p>
 </div>
 <div id="parameters" class="section level2" number="2">
 <h2><span class="header-section-number">2</span> Parameters</h2>
-<p>All physical and numerical settings are explicit. Unlike the four
-mean-zero convergence studies, this benchmark intentionally uses
-<code>u0 = f = 1 + phi</code>. The forcing is constant in time and has
-spatial mean 1.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>alpha <span class="ot">&lt;-</span> <span class="fl">1.2</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>T_final <span class="ot">&lt;-</span> <span class="fl">0.5</span></span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>diffusion <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>gamma_star <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>spatial_h <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="fu">c</span>(<span class="dv">8</span>,<span class="dv">16</span>,<span class="dv">32</span>,<span class="dv">64</span>)</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>spatial_tau <span class="ot">&lt;-</span> <span class="fl">1e-6</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>temporal_h <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">32</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>temporal_paper_N <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span><span class="dt">L</span>,<span class="dv">10</span><span class="dt">L</span>,<span class="dv">20</span><span class="dt">L</span>,<span class="dv">40</span><span class="dt">L</span>,<span class="dv">80</span><span class="dt">L</span>,<span class="dv">160</span><span class="dt">L</span>)</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co"># Refined sequence for the first-order asymptotic regime (same PDE and h).</span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>temporal_N <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="dv">80</span><span class="dt">L</span><span class="sc">*</span><span class="dv">2</span><span class="sc">^</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">7</span>))</span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>rational_h <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">32</span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>rational_tau <span class="ot">&lt;-</span> <span class="fl">0.01</span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>m_vector <span class="ot">&lt;-</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">16</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>continuity_h <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">32</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>continuity_tau <span class="ot">&lt;-</span> <span class="fl">1e-6</span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>continuity_m <span class="ot">&lt;-</span> <span class="dv">16</span><span class="dt">L</span></span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>kappa_vector <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1e-2</span>, <span class="fl">1e-4</span>, <span class="dv">0</span>)</span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="st">&quot;data_files/true_diff_zero_shift_benchmark.rds&quot;</span></span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>pdf_dir <span class="ot">&lt;-</span> <span class="st">&quot;data_files/true_diff_zero_shift_benchmark&quot;</span></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;figures/true_diff_zero_shift_benchmark&quot;</span></span></code></pre></div>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="dv">2</span><span class="sc">^-</span><span class="dv">5</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>tau <span class="ot">&lt;-</span> <span class="fl">1e-6</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="dv">16</span><span class="dt">L</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>gamma_star <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>kappa_vector <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1e-2</span>, <span class="fl">1e-4</span>, <span class="dv">0</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="st">&quot;data_files/true_diff_zero_shift_benchmark.rds&quot;</span></span></code></pre></div>
+<p>For these three shifts, <span
+class="math inline">\(\gamma_\kappa=\max(\kappa^2,\gamma_*)=1/3\)</span>.
+The centered component uses the BRASIL shifted sparse solves. The
+constant mode follows scalar backward Euler, and the full solution is
+reconstructed at <span class="math inline">\(T\)</span>. The error in
+<span class="math inline">\(L_2(\Gamma)\)</span> is evaluated against
+<span class="math inline">\(u_\kappa(\cdot,T)\)</span> by ten-point
+Gauss–Legendre quadrature on every element.</p>
 </div>
-<div id="data-projections-and-exact-solution" class="section level2"
-number="3">
-<h2><span class="header-section-number">3</span> Data, projections, and
-exact solution</h2>
-<p>The connected tadpole has a stem of length 1 and a loop parameterized
-by <span class="math inline">\(x\in[0,2]\)</span>. Let <span
-class="math inline">\(\phi=0\)</span> on the stem and <span
-class="math inline">\(\phi(x)=\sin(2\pi x)\)</span> on the loop. Then
-<span class="math inline">\(\int_\Gamma\phi=0\)</span>, <span
-class="math inline">\(\|\phi\|_{L_2}=1\)</span>, and <span
-class="math inline">\(-\Delta_\Gamma\phi=(2\pi)^2\phi\)</span>. With
-<span class="math inline">\(u_0=f=1+\phi\)</span> and zero shift, <span
-class="math display">\[
-u(s,t)=1+t+\left(e^{-at}+\frac{1-e^{-at}}a\right)\phi(s),
-\qquad a=\nu(2\pi)^\alpha,\qquad M(t)=3(1+t).
-\]</span> Consistent P1 mass and stiffness matrices are assembled with
-both loop endpoints identified at the junction. Initial and forcing data
-use <span class="math inline">\(L_2\)</span> projection; ten-point
-Gauss–Legendre quadrature on every interval assembles the smooth loads
-and evaluates the continuous final-time error. The known zero integral
-of the phi load is enforced only at quadrature roundoff. No continuous
-eigenpair is used to advance the numerical solution.</p>
+<div id="computation" class="section level2" number="3">
+<h2><span class="header-section-number">3</span> Computation</h2>
+<p>Run the recompute chunk manually to overwrite the saved results.
+Knitting reads the saved table.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_tadpole_data</span>(h)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>quadrature <span class="ot">&lt;-</span> <span class="fu">kappa0_gauss</span>(<span class="dv">10</span><span class="dt">L</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(kappa_vector, <span class="cf">function</span>(kappa) {</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    solution <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_shifted_final</span>(data, grid, alpha, diffusion,</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>                                               kappa, gamma_star, m)</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>    exact <span class="ot">&lt;-</span> <span class="cf">function</span>(edge, x) <span class="fu">kappa0_benchmark_exact</span>(edge, x, T_final,</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>                                                     alpha, diffusion, kappa)</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>    error <span class="ot">&lt;-</span> <span class="fu">kappa0_final_error</span>(data<span class="sc">$</span>mesh, solution<span class="sc">$</span>final, exact, quadrature)</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">kappa =</span> kappa, <span class="at">error =</span> error)</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>}))</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>parameters <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">alpha =</span> alpha, <span class="at">T_final =</span> T_final, <span class="at">diffusion =</span> diffusion,</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    <span class="at">h =</span> h, <span class="at">tau =</span> grid<span class="sc">$</span>time_step, <span class="at">m =</span> m, <span class="at">gamma_star =</span> gamma_star, <span class="at">kappa_vector =</span> kappa_vector)</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(output_file), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">parameters =</span> parameters, <span class="at">continuity =</span> continuity), output_file)</span></code></pre></div>
 </div>
-<div id="computation" class="section level2" number="4">
-<h2><span class="header-section-number">4</span> Computation</h2>
-<p>This manual chunk is the only action that computes or overwrites the
-benchmark result. It does not run the separate internal test suite.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>started <span class="ot">&lt;-</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>notebook_file <span class="ot">&lt;-</span> <span class="st">&quot;true_diff_zero_shift_benchmark.Rmd&quot;</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>mesh_sizes <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">c</span>(spatial_h, temporal_h, rational_h))</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>meshes <span class="ot">&lt;-</span> <span class="fu">lapply</span>(mesh_sizes, <span class="cf">function</span>(h) {</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>    data <span class="ot">&lt;-</span> <span class="fu">kappa0_tadpole_data</span>(h)</span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">data =</span> data, <span class="at">spectrum =</span> <span class="fu">kappa0_discrete_spectrum</span>(data<span class="sc">$</span>C, data<span class="sc">$</span>G))</span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>})</span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>mesh_at <span class="ot">&lt;-</span> <span class="cf">function</span>(h) meshes[[<span class="fu">match</span>(h, mesh_sizes)]]</span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>exact_zero <span class="ot">&lt;-</span> <span class="cf">function</span>(edge, x) <span class="fu">kappa0_benchmark_exact</span>(edge, x, T_final, alpha, diffusion)</span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co"># A. Spectral FEM convergence in space and time at zero shift.</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>space_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, spatial_tau)</span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>spatial <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(spatial_h, <span class="cf">function</span>(h) {</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>    mesh <span class="ot">&lt;-</span> <span class="fu">mesh_at</span>(h)</span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>    data <span class="ot">&lt;-</span> mesh<span class="sc">$</span>data</span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    u <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_spectral</span>(data, mesh<span class="sc">$</span>spectrum, alpha, T_final, diffusion, <span class="at">N =</span> space_grid<span class="sc">$</span>N)</span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">h =</span> data<span class="sc">$</span>mesh<span class="sc">$</span>h, <span class="at">error =</span> <span class="fu">kappa0_final_error</span>(data<span class="sc">$</span>mesh, u, exact_zero),</span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>        <span class="at">mass_error =</span> <span class="fu">abs</span>(<span class="fu">sum</span>(data<span class="sc">$</span>C <span class="sc">%*%</span> u) <span class="sc">-</span> <span class="dv">3</span> <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> T_final)), <span class="at">tau =</span> space_grid<span class="sc">$</span>time_step)</span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>}))</span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>local_rates <span class="ot">&lt;-</span> <span class="cf">function</span>(error, axis) {</span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>    <span class="fu">c</span>(<span class="cn">NA_real_</span>, <span class="fu">log</span>(<span class="fu">head</span>(error, <span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>) <span class="sc">/</span> <span class="fu">tail</span>(error, <span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>)) <span class="sc">/</span> <span class="fu">log</span>(<span class="fu">head</span>(axis, <span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>) <span class="sc">/</span> <span class="fu">tail</span>(axis, <span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>)))</span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>}</span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>spatial<span class="sc">$</span>rate <span class="ot">&lt;-</span> <span class="fu">local_rates</span>(spatial<span class="sc">$</span>error, spatial<span class="sc">$</span>h)</span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a></span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>mesh <span class="ot">&lt;-</span> <span class="fu">mesh_at</span>(temporal_h)</span>
-<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>data <span class="ot">&lt;-</span> mesh<span class="sc">$</span>data</span>
-<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>semidiscrete <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_spectral</span>(data, mesh<span class="sc">$</span>spectrum, alpha, T_final, diffusion)</span>
-<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a>temporal_table <span class="ot">&lt;-</span> <span class="cf">function</span>(step_counts) {</span>
-<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a>    table <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(step_counts, <span class="cf">function</span>(N) {</span>
-<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a>        u <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_spectral</span>(data, mesh<span class="sc">$</span>spectrum, alpha, T_final, diffusion, <span class="at">N =</span> N)</span>
-<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a>        <span class="fu">data.frame</span>(<span class="at">tau =</span> T_final <span class="sc">/</span> N, <span class="at">N =</span> N, <span class="at">error =</span> <span class="fu">kappa0_l2_norm</span>(data<span class="sc">$</span>C, u <span class="sc">-</span> semidiscrete),</span>
-<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a>            <span class="at">mass_error =</span> <span class="fu">abs</span>(<span class="fu">sum</span>(data<span class="sc">$</span>C <span class="sc">%*%</span> u) <span class="sc">-</span> <span class="dv">3</span> <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> T_final)))</span>
-<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a>    }))</span>
-<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a>    table<span class="sc">$</span>rate <span class="ot">&lt;-</span> <span class="fu">local_rates</span>(table<span class="sc">$</span>error, table<span class="sc">$</span>tau)</span>
-<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a>    table<span class="sc">$</span>error_per_tau <span class="ot">&lt;-</span> table<span class="sc">$</span>error <span class="sc">/</span> table<span class="sc">$</span>tau</span>
-<span id="cb3-36"><a href="#cb3-36" tabindex="-1"></a>    table</span>
-<span id="cb3-37"><a href="#cb3-37" tabindex="-1"></a>}</span>
-<span id="cb3-38"><a href="#cb3-38" tabindex="-1"></a>temporal <span class="ot">&lt;-</span> <span class="fu">temporal_table</span>(temporal_N)</span>
-<span id="cb3-39"><a href="#cb3-39" tabindex="-1"></a>temporal_paper <span class="ot">&lt;-</span> <span class="fu">temporal_table</span>(temporal_paper_N)</span>
-<span id="cb3-40"><a href="#cb3-40" tabindex="-1"></a>temporal_fit <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">reference =</span> <span class="dv">1</span>, <span class="at">observed =</span> <span class="fu">unname</span>(<span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log</span>(error) <span class="sc">~</span> <span class="fu">log</span>(tau), <span class="at">data =</span> temporal))[<span class="dv">2</span><span class="dt">L</span>]),</span>
-<span id="cb3-41"><a href="#cb3-41" tabindex="-1"></a>    <span class="at">N_min =</span> <span class="fu">min</span>(temporal<span class="sc">$</span>N), <span class="at">N_max =</span> <span class="fu">max</span>(temporal<span class="sc">$</span>N))</span>
-<span id="cb3-42"><a href="#cb3-42" tabindex="-1"></a></span>
-<span id="cb3-43"><a href="#cb3-43" tabindex="-1"></a>positive <span class="ot">&lt;-</span> <span class="fu">seq.int</span>(<span class="dv">2</span><span class="dt">L</span>, <span class="fu">nrow</span>(data<span class="sc">$</span>C))</span>
-<span id="cb3-44"><a href="#cb3-44" tabindex="-1"></a>rates <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> mesh<span class="sc">$</span>spectrum<span class="sc">$</span>values[positive]<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>)</span>
-<span id="cb3-45"><a href="#cb3-45" tabindex="-1"></a>V <span class="ot">&lt;-</span> mesh<span class="sc">$</span>spectrum<span class="sc">$</span>vectors</span>
-<span id="cb3-46"><a href="#cb3-46" tabindex="-1"></a>initial <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(Matrix<span class="sc">::</span><span class="fu">crossprod</span>(V, data<span class="sc">$</span>C <span class="sc">%*%</span> data<span class="sc">$</span>initial))[positive]</span>
-<span id="cb3-47"><a href="#cb3-47" tabindex="-1"></a>load <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(Matrix<span class="sc">::</span><span class="fu">crossprod</span>(V, data<span class="sc">$</span>spatial_load))[positive]</span>
-<span id="cb3-48"><a href="#cb3-48" tabindex="-1"></a>temporal_fit<span class="sc">$</span>asymptotic_error_constant <span class="ot">&lt;-</span> T_final <span class="sc">/</span> <span class="dv">2</span> <span class="sc">*</span></span>
-<span id="cb3-49"><a href="#cb3-49" tabindex="-1"></a>    <span class="fu">sqrt</span>(<span class="fu">sum</span>(((initial <span class="sc">-</span> load <span class="sc">/</span> rates) <span class="sc">*</span> rates<span class="sc">^</span><span class="dv">2</span> <span class="sc">*</span> <span class="fu">exp</span>(<span class="sc">-</span>T_final <span class="sc">*</span> rates))<span class="sc">^</span><span class="dv">2</span>))</span>
-<span id="cb3-50"><a href="#cb3-50" tabindex="-1"></a>temporal_fit<span class="sc">$</span>finest_error_per_tau <span class="ot">&lt;-</span> <span class="fu">tail</span>(temporal<span class="sc">$</span>error_per_tau, <span class="dv">1</span><span class="dt">L</span>)</span>
-<span id="cb3-51"><a href="#cb3-51" tabindex="-1"></a>temporal_fit<span class="sc">$</span>finest_ratio_relative_gap <span class="ot">&lt;-</span> <span class="fu">abs</span>(temporal_fit<span class="sc">$</span>finest_error_per_tau <span class="sc">/</span></span>
-<span id="cb3-52"><a href="#cb3-52" tabindex="-1"></a>    temporal_fit<span class="sc">$</span>asymptotic_error_constant <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb3-53"><a href="#cb3-53" tabindex="-1"></a></span>
-<span id="cb3-54"><a href="#cb3-54" tabindex="-1"></a><span class="co"># B. Compare each BRASIL order with exact-discrete backward Euler at zero shift.</span></span>
-<span id="cb3-55"><a href="#cb3-55" tabindex="-1"></a>mesh <span class="ot">&lt;-</span> <span class="fu">mesh_at</span>(rational_h)</span>
-<span id="cb3-56"><a href="#cb3-56" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, rational_tau)</span>
-<span id="cb3-57"><a href="#cb3-57" tabindex="-1"></a>reference <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_rational_reference</span>(mesh<span class="sc">$</span>data, mesh<span class="sc">$</span>spectrum, grid,</span>
-<span id="cb3-58"><a href="#cb3-58" tabindex="-1"></a>                                                alpha, diffusion, gamma_star)</span>
-<span id="cb3-59"><a href="#cb3-59" tabindex="-1"></a>orders <span class="ot">&lt;-</span> <span class="fu">lapply</span>(m_vector, <span class="cf">function</span>(m) {</span>
-<span id="cb3-60"><a href="#cb3-60" tabindex="-1"></a>    <span class="fu">kappa0_benchmark_rational_case</span>(mesh<span class="sc">$</span>data, grid, reference, alpha, diffusion, gamma_star, m)</span>
-<span id="cb3-61"><a href="#cb3-61" tabindex="-1"></a>})</span>
-<span id="cb3-62"><a href="#cb3-62" tabindex="-1"></a>rational <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(orders, <span class="st">`</span><span class="at">[[</span><span class="st">`</span>, <span class="st">&quot;error&quot;</span>))</span>
-<span id="cb3-63"><a href="#cb3-63" tabindex="-1"></a>rational_mass <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(orders, <span class="st">`</span><span class="at">[[</span><span class="st">`</span>, <span class="st">&quot;mass&quot;</span>))</span>
-<span id="cb3-64"><a href="#cb3-64" tabindex="-1"></a></span>
-<span id="cb3-65"><a href="#cb3-65" tabindex="-1"></a><span class="co"># C. Hold the rational order and discretization fixed and vary the shift.</span></span>
-<span id="cb3-66"><a href="#cb3-66" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
-<span id="cb3-67"><a href="#cb3-67" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_tadpole_data</span>(continuity_h)</span>
-<span id="cb3-68"><a href="#cb3-68" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, continuity_tau)</span>
-<span id="cb3-69"><a href="#cb3-69" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(kappa_vector, <span class="cf">function</span>(kappa) {</span>
-<span id="cb3-70"><a href="#cb3-70" tabindex="-1"></a>    solution <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_shifted_final</span>(data, grid, alpha, diffusion, kappa, gamma_star, continuity_m)</span>
-<span id="cb3-71"><a href="#cb3-71" tabindex="-1"></a>    exact <span class="ot">&lt;-</span> <span class="cf">function</span>(edge, x) <span class="fu">kappa0_benchmark_exact</span>(edge, x, T_final, alpha, diffusion, kappa)</span>
-<span id="cb3-72"><a href="#cb3-72" tabindex="-1"></a>    mass <span class="ot">&lt;-</span> <span class="fu">sum</span>(data<span class="sc">$</span>C <span class="sc">%*%</span> solution<span class="sc">$</span>final)</span>
-<span id="cb3-73"><a href="#cb3-73" tabindex="-1"></a>    exact_mean <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_scalar</span>(diffusion <span class="sc">*</span> kappa<span class="sc">^</span>alpha, T_final)</span>
-<span id="cb3-74"><a href="#cb3-74" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">kappa =</span> kappa, <span class="at">error =</span> <span class="fu">kappa0_final_error</span>(data<span class="sc">$</span>mesh, solution<span class="sc">$</span>final, exact),</span>
-<span id="cb3-75"><a href="#cb3-75" tabindex="-1"></a>        <span class="at">discrete_mass_error =</span> <span class="fu">abs</span>(mass <span class="sc">-</span> data<span class="sc">$</span>mesh<span class="sc">$</span>volume <span class="sc">*</span> solution<span class="sc">$</span>mean),</span>
-<span id="cb3-76"><a href="#cb3-76" tabindex="-1"></a>        <span class="at">continuous_mass_difference =</span> <span class="fu">abs</span>(mass <span class="sc">-</span> data<span class="sc">$</span>mesh<span class="sc">$</span>volume <span class="sc">*</span> exact_mean))</span>
-<span id="cb3-77"><a href="#cb3-77" tabindex="-1"></a>}))</span>
-<span id="cb3-78"><a href="#cb3-78" tabindex="-1"></a></span>
-<span id="cb3-79"><a href="#cb3-79" tabindex="-1"></a>settings <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">alpha=</span>alpha,<span class="at">T_final=</span>T_final,<span class="at">diffusion=</span>diffusion,<span class="at">kappa=</span><span class="dv">0</span>,</span>
-<span id="cb3-80"><a href="#cb3-80" tabindex="-1"></a>    <span class="at">gamma_star=</span>gamma_star,<span class="at">spatial_h=</span>spatial_h,<span class="at">spatial_tau=</span>spatial_tau,</span>
-<span id="cb3-81"><a href="#cb3-81" tabindex="-1"></a>    <span class="at">temporal_h=</span>temporal_h,<span class="at">temporal_N=</span>temporal_N,<span class="at">temporal_paper_N=</span>temporal_paper_N,</span>
-<span id="cb3-82"><a href="#cb3-82" tabindex="-1"></a>    <span class="at">rational_h=</span>rational_h,</span>
-<span id="cb3-83"><a href="#cb3-83" tabindex="-1"></a>    <span class="at">rational_tau=</span>rational_tau,<span class="at">m_vector=</span>m_vector,<span class="at">continuity_h=</span>continuity_h,</span>
-<span id="cb3-84"><a href="#cb3-84" tabindex="-1"></a>    <span class="at">continuity_tau=</span>continuity_tau,<span class="at">continuity_m=</span>continuity_m,<span class="at">kappa_vector=</span>kappa_vector)</span>
-<span id="cb3-85"><a href="#cb3-85" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">parameters =</span> settings, <span class="at">spatial =</span> spatial, <span class="at">temporal =</span> temporal, <span class="at">temporal_paper =</span> temporal_paper,</span>
-<span id="cb3-86"><a href="#cb3-86" tabindex="-1"></a>    <span class="at">temporal_fit =</span> temporal_fit, <span class="at">rational =</span> rational, <span class="at">rational_spectrum =</span> reference<span class="sc">$</span>spectrum,</span>
-<span id="cb3-87"><a href="#cb3-87" tabindex="-1"></a>    <span class="at">projected_phi_norm =</span> reference<span class="sc">$</span>projected_phi_norm, <span class="at">rational_mass =</span> rational_mass, <span class="at">continuity =</span> continuity,</span>
-<span id="cb3-88"><a href="#cb3-88" tabindex="-1"></a>    <span class="at">source_hashes =</span> tools<span class="sc">::</span><span class="fu">md5sum</span>(<span class="fu">c</span>(<span class="st">&quot;kappa0func.Rmd&quot;</span>, notebook_file)),</span>
-<span id="cb3-89"><a href="#cb3-89" tabindex="-1"></a>    <span class="at">package_versions =</span> <span class="fu">vapply</span>(<span class="fu">c</span>(<span class="st">&quot;Matrix&quot;</span>, <span class="st">&quot;rSPDE&quot;</span>, <span class="st">&quot;Rcpp&quot;</span>, <span class="st">&quot;RcppEigen&quot;</span>), <span class="cf">function</span>(package)</span>
-<span id="cb3-90"><a href="#cb3-90" tabindex="-1"></a>        <span class="fu">as.character</span>(utils<span class="sc">::</span><span class="fu">packageVersion</span>(package)), <span class="fu">character</span>(<span class="dv">1</span>)),</span>
-<span id="cb3-91"><a href="#cb3-91" tabindex="-1"></a>    <span class="at">elapsed_seconds =</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]] <span class="sc">-</span> started,</span>
-<span id="cb3-92"><a href="#cb3-92" tabindex="-1"></a>    <span class="at">generated_at =</span> <span class="fu">format</span>(<span class="fu">Sys.time</span>(), <span class="st">&quot;%Y-%m-%d %H:%M:%S %Z&quot;</span>, <span class="at">tz =</span> <span class="st">&quot;Asia/Riyadh&quot;</span>))</span>
-<span id="cb3-93"><a href="#cb3-93" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(output_file), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-94"><a href="#cb3-94" tabindex="-1"></a><span class="fu">saveRDS</span>(result, output_file)</span></code></pre></div>
-</div>
-<div id="load-saved-results" class="section level2" number="5">
-<h2><span class="header-section-number">5</span> Load saved results</h2>
+<div id="behavior-as-the-shift-vanishes" class="section level2"
+number="4">
+<h2><span class="header-section-number">4</span> Results</h2>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(output_file)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>settings <span class="ot">&lt;-</span> result<span class="sc">$</span>parameters</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">parameter =</span> <span class="fu">names</span>(settings),</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>    <span class="at">value =</span> <span class="fu">vapply</span>(settings, <span class="cf">function</span>(value) <span class="fu">paste</span>(value, <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>), <span class="fu">character</span>(<span class="dv">1</span>))))</span></code></pre></div>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> result<span class="sc">$</span>continuity</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">kappa =</span> <span class="fu">format</span>(continuity<span class="sc">$</span>kappa, <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">trim =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>               <span class="at">error =</span> <span class="fu">formatC</span>(continuity<span class="sc">$</span>error, <span class="at">format =</span> <span class="st">&quot;e&quot;</span>, <span class="at">digits =</span> <span class="dv">5</span>)),</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Shift&quot;</span>, <span class="st">&quot;Final-time L2 error&quot;</span>),</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">&quot;Final-time error of the rational discrete scheme as the shift vanishes&quot;</span>)</span></code></pre></div>
 <table>
-<colgroup>
-<col width="20%" />
-<col width="20%" />
-<col width="60%" />
-</colgroup>
+<caption>Final-time error of the rational discrete scheme as the shift
+vanishes</caption>
 <thead>
 <tr class="header">
-<th align="left"></th>
-<th align="left">parameter</th>
-<th align="left">value</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="left">alpha</td>
-<td align="left">alpha</td>
-<td align="left">1.2</td>
-</tr>
-<tr class="even">
-<td align="left">T_final</td>
-<td align="left">T_final</td>
-<td align="left">0.5</td>
-</tr>
-<tr class="odd">
-<td align="left">diffusion</td>
-<td align="left">diffusion</td>
-<td align="left">1</td>
-</tr>
-<tr class="even">
-<td align="left">kappa</td>
-<td align="left">kappa</td>
-<td align="left">0</td>
-</tr>
-<tr class="odd">
-<td align="left">gamma_star</td>
-<td align="left">gamma_star</td>
-<td align="left">0.333333333333333</td>
-</tr>
-<tr class="even">
-<td align="left">spatial_h</td>
-<td align="left">spatial_h</td>
-<td align="left">0.125, 0.0625, 0.03125, 0.015625</td>
-</tr>
-<tr class="odd">
-<td align="left">spatial_tau</td>
-<td align="left">spatial_tau</td>
-<td align="left">1e-06</td>
-</tr>
-<tr class="even">
-<td align="left">temporal_h</td>
-<td align="left">temporal_h</td>
-<td align="left">0.03125</td>
-</tr>
-<tr class="odd">
-<td align="left">temporal_N</td>
-<td align="left">temporal_N</td>
-<td align="left">80, 160, 320, 640, 1280, 2560, 5120, 10240</td>
-</tr>
-<tr class="even">
-<td align="left">temporal_paper_N</td>
-<td align="left">temporal_paper_N</td>
-<td align="left">5, 10, 20, 40, 80, 160</td>
-</tr>
-<tr class="odd">
-<td align="left">rational_h</td>
-<td align="left">rational_h</td>
-<td align="left">0.03125</td>
-</tr>
-<tr class="even">
-<td align="left">rational_tau</td>
-<td align="left">rational_tau</td>
-<td align="left">0.01</td>
-</tr>
-<tr class="odd">
-<td align="left">m_vector</td>
-<td align="left">m_vector</td>
-<td align="left">2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16</td>
-</tr>
-<tr class="even">
-<td align="left">continuity_h</td>
-<td align="left">continuity_h</td>
-<td align="left">0.03125</td>
-</tr>
-<tr class="odd">
-<td align="left">continuity_tau</td>
-<td align="left">continuity_tau</td>
-<td align="left">1e-06</td>
-</tr>
-<tr class="even">
-<td align="left">continuity_m</td>
-<td align="left">continuity_m</td>
-<td align="left">16</td>
-</tr>
-<tr class="odd">
-<td align="left">kappa_vector</td>
-<td align="left">kappa_vector</td>
-<td align="left">0.01, 1e-04, 0</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Generated:&quot;</span>, result<span class="sc">$</span>generated_at, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Computation seconds:&quot;</span>, result<span class="sc">$</span>elapsed_seconds, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
-<pre><code>## Generated: 2026-11-30 12:23:16 +03 
-## Computation seconds: 40.071</code></pre>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">dir.create</span>(pdf_dir, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">dir.create</span>(figure_dir, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
-</div>
-<div id="a.-reproduce-the-manuscripts-spectral-fem-benchmark"
-class="section level2" number="6">
-<h2><span class="header-section-number">6</span> A. Reproduce the
-manuscript’s spectral FEM benchmark</h2>
-<p>Use the complete generalized eigensystem <span
-class="math inline">\(GV=CV\Lambda\)</span>, <span
-class="math inline">\(V^TCV=I\)</span>, with the known constant vector
-and exactly zero constant eigenvalue. All positive discrete eigenpairs
-are retained. The fractional power is <strong>exact in this discrete
-spectrum</strong>, with no rational approximation.</p>
-<p>For autonomous forcing, the mode with decay rate <span
-class="math inline">\(d\)</span> has the BE value <span
-class="math display">\[
-y^N=(1+\tau d)^{-N}y^0+
-       \frac{1-(1+\tau d)^{-N}}d\,g.
-\]</span> At <span class="math inline">\(d=0\)</span>, the forcing
-multiplier is <span class="math inline">\(T=N\tau\)</span>. Evaluating
-this closed recurrence gives the same BE solution as repeating every
-step, and makes the manuscript’s <span
-class="math inline">\(\tau=10^{-6}\)</span> affordable without dense
-time marching. <code>log1p</code> and <code>expm1</code> avoid
-cancellation near zero.</p>
-<p>Spatial errors below compare with the continuous exact solution at
-<span class="math inline">\(T\)</span>. Temporal errors compare with
-exact <strong>semidiscrete</strong> evolution at the same <span
-class="math inline">\(h\)</span>, separating time error from spatial
-error. The manuscript’s six time steps are retained in a separate table.
-The temporal plot separates the original and refined ranges. The fitted
-slope uses the explicit refined sequence N=80,…,10240: the coarse
-original sequence started at tau=0.1, where the excited mode’s decay
-rate times tau is about 0.91, outside the small-step asymptotic regime.
-The local rates approach one under refinement, and
-<code>error_per_tau</code> approaches a constant. No points are deleted
-from the original reproduction table. Refining time against a continuous
-reference instead would eventually reveal spatial error; that is
-deliberately excluded from this isolated temporal comparison. The
-expected limiting rates are two and one, respectively. The absolute mass
-error at zero shift is measured against <span
-class="math inline">\(3(1+T)\)</span>.</p>
-<p>For an autonomous positive mode with rate a_j, initial coefficient
-c_j and forcing coefficient g_j, the final-time temporal difference is
-<span class="math display">\[
-(c_j-g_j/a_j)\left[(1+\tau a_j)^{-T/\tau}-e^{-Ta_j}\right].
-\]</span> Its leading term is proportional to tau. Mass-orthonormality
-therefore predicts the constant in E_tau ~ C_time*tau: <span
-class="math display">\[
-C_{\rm time}=\frac T2\left(\sum_{j\ge2}
-|(c_j-g_j/a_j)a_j^2e^{-Ta_j}|^2\right)^{1/2}.
-\]</span> The dashed temporal guide uses this computed analytical
-constant, not a fit to the error values. The table also compares
-E_tau/tau with C_time. The zero mode is exact and has no contribution to
-this temporal difference.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>spatial,<span class="at">digits=</span><span class="dv">12</span>,<span class="at">caption=</span><span class="st">&quot;Spectral FEM spatial convergence; no rational error&quot;</span>)</span></code></pre></div>
-<table>
-<caption>Spectral FEM spatial convergence; no rational error</caption>
-<thead>
-<tr class="header">
-<th align="right">h</th>
-<th align="right">error</th>
-<th align="right">mass_error</th>
-<th align="right">tau</th>
-<th align="right">rate</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">0.125000</td>
-<td align="right">5.423418e-03</td>
-<td align="right">0</td>
-<td align="right">1e-06</td>
-<td align="right">NA</td>
-</tr>
-<tr class="even">
-<td align="right">0.062500</td>
-<td align="right">1.359144e-03</td>
-<td align="right">0</td>
-<td align="right">1e-06</td>
-<td align="right">1.996504</td>
-</tr>
-<tr class="odd">
-<td align="right">0.031250</td>
-<td align="right">3.399033e-04</td>
-<td align="right">0</td>
-<td align="right">1e-06</td>
-<td align="right">1.999502</td>
-</tr>
-<tr class="even">
-<td align="right">0.015625</td>
-<td align="right">8.486474e-05</td>
-<td align="right">0</td>
-<td align="right">1e-06</td>
-<td align="right">2.001887</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>temporal_paper[,<span class="fu">c</span>(<span class="st">&quot;tau&quot;</span>,<span class="st">&quot;N&quot;</span>,<span class="st">&quot;error&quot;</span>,<span class="st">&quot;mass_error&quot;</span>,<span class="st">&quot;rate&quot;</span>)],<span class="at">digits=</span><span class="dv">12</span>,</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>             <span class="at">caption=</span><span class="st">&quot;Original manuscript time sequence, retained for comparison&quot;</span>)</span></code></pre></div>
-<table>
-<caption>Original manuscript time sequence, retained for
-comparison</caption>
-<thead>
-<tr class="header">
-<th align="right">tau</th>
-<th align="right">N</th>
-<th align="right">error</th>
-<th align="right">mass_error</th>
-<th align="right">rate</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">0.100000</td>
-<td align="right">5</td>
-<td align="right">0.0256443445</td>
-<td align="right">0</td>
-<td align="right">NA</td>
-</tr>
-<tr class="even">
-<td align="right">0.050000</td>
-<td align="right">10</td>
-<td align="right">0.0115451640</td>
-<td align="right">0</td>
-<td align="right">1.151352</td>
-</tr>
-<tr class="odd">
-<td align="right">0.025000</td>
-<td align="right">20</td>
-<td align="right">0.0053616127</td>
-<td align="right">0</td>
-<td align="right">1.106550</td>
-</tr>
-<tr class="even">
-<td align="right">0.012500</td>
-<td align="right">40</td>
-<td align="right">0.0025648013</td>
-<td align="right">0</td>
-<td align="right">1.063820</td>
-</tr>
-<tr class="odd">
-<td align="right">0.006250</td>
-<td align="right">80</td>
-<td align="right">0.0012516435</td>
-<td align="right">0</td>
-<td align="right">1.035023</td>
-</tr>
-<tr class="even">
-<td align="right">0.003125</td>
-<td align="right">160</td>
-<td align="right">0.0006179081</td>
-<td align="right">0</td>
-<td align="right">1.018359</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>temporal,<span class="at">digits=</span><span class="dv">12</span>,</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>             <span class="at">caption=</span><span class="st">&quot;Refined isolated temporal convergence: asymptotic first-order regime&quot;</span>)</span></code></pre></div>
-<table>
-<caption>Refined isolated temporal convergence: asymptotic first-order
-regime</caption>
-<colgroup>
-<col width="19%" />
-<col width="9%" />
-<col width="19%" />
-<col width="16%" />
-<col width="13%" />
-<col width="21%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="right">tau</th>
-<th align="right">N</th>
-<th align="right">error</th>
-<th align="right">mass_error</th>
-<th align="right">rate</th>
-<th align="right">error_per_tau</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">6.250000e-03</td>
-<td align="right">80</td>
-<td align="right">1.251643e-03</td>
-<td align="right">0</td>
-<td align="right">NA</td>
-<td align="right">0.2002630</td>
-</tr>
-<tr class="even">
-<td align="right">3.125000e-03</td>
-<td align="right">160</td>
-<td align="right">6.179081e-04</td>
-<td align="right">0</td>
-<td align="right">1.018359</td>
-<td align="right">0.1977306</td>
-</tr>
-<tr class="odd">
-<td align="right">1.562500e-03</td>
-<td align="right">320</td>
-<td align="right">3.069474e-04</td>
-<td align="right">0</td>
-<td align="right">1.009401</td>
-<td align="right">0.1964463</td>
-</tr>
-<tr class="even">
-<td align="right">7.812500e-04</td>
-<td align="right">640</td>
-<td align="right">1.529685e-04</td>
-<td align="right">0</td>
-<td align="right">1.004757</td>
-<td align="right">0.1957996</td>
-</tr>
-<tr class="odd">
-<td align="right">3.906250e-04</td>
-<td align="right">1280</td>
-<td align="right">7.635748e-05</td>
-<td align="right">0</td>
-<td align="right">1.002393</td>
-<td align="right">0.1954751</td>
-</tr>
-<tr class="even">
-<td align="right">1.953125e-04</td>
-<td align="right">2560</td>
-<td align="right">3.814700e-05</td>
-<td align="right">0</td>
-<td align="right">1.001200</td>
-<td align="right">0.1953126</td>
-</tr>
-<tr class="odd">
-<td align="right">9.765625e-05</td>
-<td align="right">5120</td>
-<td align="right">1.906555e-05</td>
-<td align="right">0</td>
-<td align="right">1.000601</td>
-<td align="right">0.1952313</td>
-</tr>
-<tr class="even">
-<td align="right">4.882813e-05</td>
-<td align="right">10240</td>
-<td align="right">9.530791e-06</td>
-<td align="right">0</td>
-<td align="right">1.000301</td>
-<td align="right">0.1951906</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>temporal_fit,<span class="at">digits=</span><span class="dv">8</span>,<span class="at">caption=</span><span class="st">&quot;Fit over all refined temporal points&quot;</span>)</span></code></pre></div>
-<table>
-<caption>Fit over all refined temporal points</caption>
-<colgroup>
-<col width="9%" />
-<col width="8%" />
-<col width="5%" />
-<col width="5%" />
-<col width="25%" />
-<col width="20%" />
-<col width="25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="right">reference</th>
-<th align="right">observed</th>
-<th align="right">N_min</th>
-<th align="right">N_max</th>
-<th align="right">asymptotic_error_constant</th>
-<th align="right">finest_error_per_tau</th>
-<th align="right">finest_ratio_relative_gap</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">1</td>
-<td align="right">1.004503</td>
-<td align="right">80</td>
-<td align="right">10240</td>
-<td align="right">0.1951499</td>
-<td align="right">0.1951906</td>
-<td align="right">0.00020854</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>space <span class="ot">&lt;-</span> result<span class="sc">$</span>spatial</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>space<span class="sc">$</span>guide <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fu">mean</span>(<span class="fu">log</span>(space<span class="sc">$</span>error)<span class="sc">-</span><span class="dv">2</span><span class="sc">*</span><span class="fu">log</span>(space<span class="sc">$</span>h)))<span class="sc">*</span>space<span class="sc">$</span>h<span class="sc">^</span><span class="dv">2</span></span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>p_space <span class="ot">&lt;-</span> ggplot2<span class="sc">::</span><span class="fu">ggplot</span>(space,ggplot2<span class="sc">::</span><span class="fu">aes</span>(h,error))<span class="sc">+</span></span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">geom_line</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">geom_point</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">geom_line</span>(ggplot2<span class="sc">::</span><span class="fu">aes</span>(<span class="at">y=</span>guide),<span class="at">linetype=</span><span class="st">&quot;dashed&quot;</span>)<span class="sc">+</span></span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">scale_x_log10</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">scale_y_log10</span>()<span class="sc">+</span></span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">labs</span>(<span class="at">x=</span><span class="st">&quot;h&quot;</span>,<span class="at">y=</span><span class="st">&quot;Final-time L2 error&quot;</span>,<span class="at">title=</span><span class="st">&quot;Spectral FEM: spatial convergence&quot;</span>)<span class="sc">+</span></span>
-<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">theme_minimal</span>()</span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>time <span class="ot">&lt;-</span> result<span class="sc">$</span>temporal</span>
-<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>time<span class="sc">$</span>guide <span class="ot">&lt;-</span> result<span class="sc">$</span>temporal_fit<span class="sc">$</span>asymptotic_error_constant<span class="sc">*</span>time<span class="sc">$</span>tau</span>
-<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>paper_time <span class="ot">&lt;-</span> result<span class="sc">$</span>temporal_paper</span>
-<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>paper_time<span class="sc">$</span>guide <span class="ot">&lt;-</span> result<span class="sc">$</span>temporal_fit<span class="sc">$</span>asymptotic_error_constant<span class="sc">*</span>paper_time<span class="sc">$</span>tau</span>
-<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>paper_time<span class="sc">$</span>sequence <span class="ot">&lt;-</span> <span class="st">&quot;Original manuscript sequence&quot;</span></span>
-<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>time<span class="sc">$</span>sequence <span class="ot">&lt;-</span> <span class="st">&quot;Refined asymptotic sequence&quot;</span></span>
-<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a>plot_time <span class="ot">&lt;-</span> <span class="fu">rbind</span>(paper_time,time)</span>
-<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a>plot_time<span class="sc">$</span>sequence <span class="ot">&lt;-</span> <span class="fu">factor</span>(plot_time<span class="sc">$</span>sequence,</span>
-<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a>    <span class="at">levels=</span><span class="fu">c</span>(<span class="st">&quot;Original manuscript sequence&quot;</span>,<span class="st">&quot;Refined asymptotic sequence&quot;</span>))</span>
-<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a>p_time <span class="ot">&lt;-</span> ggplot2<span class="sc">::</span><span class="fu">ggplot</span>(plot_time,ggplot2<span class="sc">::</span><span class="fu">aes</span>(tau,error))<span class="sc">+</span></span>
-<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">geom_line</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">geom_point</span>()<span class="sc">+</span></span>
-<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">geom_line</span>(ggplot2<span class="sc">::</span><span class="fu">aes</span>(<span class="at">y=</span>guide),<span class="at">linetype=</span><span class="st">&quot;dashed&quot;</span>,<span class="at">colour=</span><span class="st">&quot;#2166ac&quot;</span>)<span class="sc">+</span></span>
-<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">facet_wrap</span>(<span class="sc">~</span>sequence,<span class="at">scales=</span><span class="st">&quot;free&quot;</span>,<span class="at">nrow=</span><span class="dv">1</span>)<span class="sc">+</span></span>
-<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">scale_x_log10</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">scale_y_log10</span>()<span class="sc">+</span></span>
-<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">labs</span>(<span class="at">x=</span><span class="st">&quot;tau&quot;</span>,<span class="at">y=</span><span class="st">&quot;Final-time semidiscrete L2 difference&quot;</span>,</span>
-<span id="cb12-23"><a href="#cb12-23" tabindex="-1"></a>        <span class="at">title=</span><span class="st">&quot;Spectral FEM: temporal convergence&quot;</span>,</span>
-<span id="cb12-24"><a href="#cb12-24" tabindex="-1"></a>        <span class="at">subtitle=</span><span class="fu">sprintf</span>(<span class="st">&quot;Refined-grid fitted slope %.5f; dashed guides have slope 1&quot;</span>,result<span class="sc">$</span>temporal_fit<span class="sc">$</span>observed),</span>
-<span id="cb12-25"><a href="#cb12-25" tabindex="-1"></a>        <span class="at">caption=</span><span class="st">&quot;Both time sequences are shown in full. Dashed guides use the predicted leading term C_time * tau.&quot;</span>)<span class="sc">+</span></span>
-<span id="cb12-26"><a href="#cb12-26" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">theme_minimal</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">theme</span>(<span class="at">plot.caption=</span>ggplot2<span class="sc">::</span><span class="fu">element_text</span>(<span class="at">hjust=</span><span class="dv">0</span>))</span>
-<span id="cb12-27"><a href="#cb12-27" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(<span class="fu">file.path</span>(pdf_dir, <span class="st">&quot;spectral_spatial.pdf&quot;</span>), p_space, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb12-28"><a href="#cb12-28" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;spectral_spatial.png&quot;</span>)</span>
-<span id="cb12-29"><a href="#cb12-29" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, p_space, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb12-30"><a href="#cb12-30" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/true_diff_zero_shift_benchmark/spectral_spatial.png" width="1200" /></p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(<span class="fu">file.path</span>(pdf_dir, <span class="st">&quot;spectral_temporal.pdf&quot;</span>), p_time, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;spectral_temporal.png&quot;</span>)</span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, p_time, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/true_diff_zero_shift_benchmark/spectral_temporal.png" width="1200" /></p>
-</div>
-<div id="b.-brasil-with-the-same-nonzero-mean-data"
-class="section level2" number="7">
-<h2><span class="header-section-number">7</span> B. BRASIL with the same
-nonzero-mean data</h2>
-<p>This is an additional experiment beyond the manuscript’s spectral
-table. At fixed h and tau, advance each BRASIL trajectory through every
-backward Euler step and compare it with exact-discrete BE using the
-<strong>same</strong> initial projection, load, mesh, and time grid. The
-reported rational error is <span class="math display">\[
-E_m^2=\tau\sum_{k=1}^N
-(U_h^k-U_{h,m}^k)^TC(U_h^k-U_{h,m}^k).
-\]</span> It includes neither continuous spatial nor temporal
-discretization error. The final-time discrete difference is reported
-separately. The constant mode is restored using its exact discrete mean
-recurrence, so at every node the mass should be <span
-class="math inline">\(3(1+t_k)\)</span>, independently of m. Here mass
-grows because of the forcing; the quantity being verified is
-<strong>mass balance</strong>.</p>
-<p>The dedicated <a
-href="nonzero_mean_conv_in_m_isolated.html">isolated-m convergence
-study</a> uses the richer 16-mode initial data and remains the main
-solution-level rational convergence experiment. This single-mode
-benchmark verifies its particular evolution and mass balance; the
-additional spectral bound below measures approximation quality over the
-wider discrete spectrum.</p>
-<div id="diagnosis-of-the-single-mode-rational-curve"
-class="section level3" number="7.1">
-<h3><span class="header-section-number">7.1</span> Diagnosis of the
-single-mode rational curve</h3>
-<p>On this aligned uniform mesh, the projected sine excites one positive
-<strong>eigenvalue</strong>, possibly represented by two rotated
-eigenvectors in its repeated eigenspace. Thus the rational solution
-error probes the BRASIL approximation at essentially one argument <span
-class="math inline">\(x_\phi=\gamma_*/\lambda_{\phi,h}\approx0.008416\)</span>.
-As m changes, the approximant’s error extrema and zeros change around
-this fixed spectral sampling point. Its pointwise error can increase at
-an individual order even though the overall approximation improves. The
-original sparse trajectory and the independent full-modal calculation
-agree at about <span class="math inline">\(3\times10^{-14}\)</span> in
-the diagnosed run: the wiggles are not a failure of the sparse stepping
-or mass split.</p>
-<p>We retain all solution-error points and gamma*=1/3. An internal sweep
-of admissible scales 1/3, 1, and pi^2/4 confirmed that a tighter scale
-does not remove single-point oscillations or improve every individual
-order. The physical benchmark data are unchanged. The following spectral
-diagnostic makes the broader rational convergence visible without
-changing the data or filtering orders.</p>
-<p>For each positive FEM eigenvalue, write <span class="math display">\[
-a_j=\nu\lambda_{j,h}^{\alpha/2},\quad
-\widehat a_{j,m}=\frac{\nu\gamma_*^{\alpha/2}}
-                         {S_m(\lambda_{j,h}/\gamma_*)},\quad
-q_j=(1+\tau a_j)^{-1},\quad H_{j,m}=(1+\tau\widehat a_{j,m})^{-1}.
-\]</span> For the fixed-mesh family with initial coefficients g and
-autonomous forcing coefficients g, define the unit modal responses <span
-class="math display">\[
-z_j^k=q_j^k+\frac{1-q_j^k}{a_j},\qquad
-\widehat z_{j,m}^k=H_{j,m}^k+
-                         \frac{1-H_{j,m}^k}{\widehat a_{j,m}}.
-\]</span> Mass-orthonormality gives the exact finite-dimensional induced
-norm <span class="math display">\[
-B_m=\max_{j\ge2}\left(\tau\sum_{k=1}^N
-                |z_j^k-\widehat z_{j,m}^k|^2\right)^{1/2}.
-\]</span> It examines <strong>all</strong> positive discrete modes
-instead of the single excited eigenvalue. In exact arithmetic the
-physical benchmark satisfies <span
-class="math inline">\(E_m\le\|P_h\phi\|_C B_m\)</span>. This is a bound
-for this discrete initial/forcing family, not for arbitrary
-time-dependent forcing or the continuum error. The constant component is
-exact and contributes zero to both differences.</p>
-<p><code>modal_error</code> uses the actual projected initial and
-forcing coefficients; it is an independent evaluation of the same E_m as
-the sparse trajectory. <code>sampled_source_uniform_error</code> is a
-sampled maximum of <span
-class="math inline">\(|r_m(x)-x^{\alpha/2}|\)</span> on [0,1], including
-zero. It is an approximation diagnostic, not a certified continuous
-supremum. Monotonicity of B_m is an observation for these parameters,
-not an imposed constraint or theorem.</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>rational[,<span class="fu">c</span>(<span class="st">&quot;m&quot;</span>,<span class="st">&quot;error&quot;</span>,<span class="st">&quot;modal_error&quot;</span>,<span class="st">&quot;sparse_modal_disagreement&quot;</span>,</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>    <span class="st">&quot;final_error&quot;</span>,<span class="st">&quot;max_mass_error&quot;</span>,<span class="st">&quot;resolved&quot;</span>)],<span class="at">digits=</span><span class="dv">14</span>,</span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>    <span class="at">caption=</span><span class="st">&quot;All single-mode solution errors and their independent modal verification&quot;</span>)</span></code></pre></div>
-<table>
-<caption>All single-mode solution errors and their independent modal
-verification</caption>
-<colgroup>
-<col width="3%" />
-<col width="14%" />
-<col width="14%" />
-<col width="28%" />
-<col width="14%" />
-<col width="16%" />
-<col width="9%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="right">m</th>
-<th align="right">error</th>
-<th align="right">modal_error</th>
-<th align="right">sparse_modal_disagreement</th>
-<th align="right">final_error</th>
-<th align="right">max_mass_error</th>
-<th align="left">resolved</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">2</td>
-<td align="right">1.079675e-02</td>
-<td align="right">1.079675e-02</td>
-<td align="right">1e-14</td>
-<td align="right">8.254827e-03</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="right">3</td>
-<td align="right">2.073225e-03</td>
-<td align="right">2.073225e-03</td>
-<td align="right">1e-14</td>
-<td align="right">1.640099e-03</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="right">4</td>
-<td align="right">2.562169e-04</td>
-<td align="right">2.562169e-04</td>
-<td align="right">1e-14</td>
-<td align="right">2.014475e-04</td>
-<td align="right">2e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="right">5</td>
-<td align="right">9.346546e-05</td>
-<td align="right">9.346546e-05</td>
-<td align="right">1e-14</td>
-<td align="right">7.351771e-05</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="right">6</td>
-<td align="right">7.449943e-05</td>
-<td align="right">7.449943e-05</td>
-<td align="right">1e-14</td>
-<td align="right">5.862548e-05</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="right">7</td>
-<td align="right">1.033636e-05</td>
-<td align="right">1.033636e-05</td>
-<td align="right">1e-14</td>
-<td align="right">8.132117e-06</td>
-<td align="right">2e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="right">8</td>
-<td align="right">1.023493e-05</td>
-<td align="right">1.023493e-05</td>
-<td align="right">1e-14</td>
-<td align="right">8.052322e-06</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="right">9</td>
-<td align="right">2.742322e-06</td>
-<td align="right">2.742322e-06</td>
-<td align="right">1e-14</td>
-<td align="right">2.157593e-06</td>
-<td align="right">2e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="right">10</td>
-<td align="right">2.177432e-06</td>
-<td align="right">2.177432e-06</td>
-<td align="right">1e-14</td>
-<td align="right">1.713149e-06</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="right">11</td>
-<td align="right">3.574048e-07</td>
-<td align="right">3.574048e-07</td>
-<td align="right">0e+00</td>
-<td align="right">2.811953e-07</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="right">12</td>
-<td align="right">6.056139e-07</td>
-<td align="right">6.056139e-07</td>
-<td align="right">2e-14</td>
-<td align="right">4.764783e-07</td>
-<td align="right">2e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="right">13</td>
-<td align="right">7.753968e-08</td>
-<td align="right">7.753968e-08</td>
-<td align="right">1e-14</td>
-<td align="right">6.100591e-08</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="right">14</td>
-<td align="right">1.409871e-07</td>
-<td align="right">1.409871e-07</td>
-<td align="right">1e-14</td>
-<td align="right">1.109245e-07</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="right">15</td>
-<td align="right">8.076374e-08</td>
-<td align="right">8.076377e-08</td>
-<td align="right">2e-14</td>
-<td align="right">6.354253e-08</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="right">16</td>
-<td align="right">5.498170e-09</td>
-<td align="right">5.498170e-09</td>
-<td align="right">1e-14</td>
-<td align="right">4.325800e-09</td>
-<td align="right">3e-14</td>
-<td align="left">TRUE</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>rational[,<span class="fu">c</span>(<span class="st">&quot;m&quot;</span>,<span class="st">&quot;operator_error&quot;</span>,<span class="st">&quot;resolvent_error&quot;</span>,</span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>    <span class="st">&quot;source_point_error&quot;</span>,<span class="st">&quot;sampled_source_uniform_error&quot;</span>)],<span class="at">digits=</span><span class="dv">14</span>,</span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>    <span class="at">caption=</span><span class="st">&quot;All-positive-mode and source-approximation diagnostics&quot;</span>)</span></code></pre></div>
-<table>
-<caption>All-positive-mode and source-approximation
-diagnostics</caption>
-<colgroup>
-<col width="3%" />
-<col width="18%" />
-<col width="19%" />
-<col width="23%" />
-<col width="35%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="right">m</th>
-<th align="right">operator_error</th>
-<th align="right">resolvent_error</th>
-<th align="right">source_point_error</th>
-<th align="right">sampled_source_uniform_error</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">2</td>
-<td align="right">6.819506e-02</td>
-<td align="right">3.981922e-01</td>
-<td align="right">3.054131e-03</td>
-<td align="right">9.801928e-03</td>
-</tr>
-<tr class="even">
-<td align="right">3</td>
-<td align="right">2.121007e-02</td>
-<td align="right">1.615431e-01</td>
-<td align="right">5.947739e-04</td>
-<td align="right">3.396664e-03</td>
-</tr>
-<tr class="odd">
-<td align="right">4</td>
-<td align="right">3.208953e-03</td>
-<td align="right">2.688228e-02</td>
-<td align="right">7.331598e-05</td>
-<td align="right">1.370201e-03</td>
-</tr>
-<tr class="even">
-<td align="right">5</td>
-<td align="right">7.325633e-04</td>
-<td align="right">6.065812e-03</td>
-<td align="right">2.674976e-05</td>
-<td align="right">5.970973e-04</td>
-</tr>
-<tr class="odd">
-<td align="right">6</td>
-<td align="right">2.349057e-04</td>
-<td align="right">1.816261e-03</td>
-<td align="right">2.132563e-05</td>
-<td align="right">2.723385e-04</td>
-</tr>
-<tr class="even">
-<td align="right">7</td>
-<td align="right">8.777184e-05</td>
-<td align="right">6.601874e-04</td>
-<td align="right">2.958530e-06</td>
-<td align="right">1.279908e-04</td>
-</tr>
-<tr class="odd">
-<td align="right">8</td>
-<td align="right">3.640601e-05</td>
-<td align="right">2.732913e-04</td>
-<td align="right">2.929499e-06</td>
-<td align="right">6.143459e-05</td>
-</tr>
-<tr class="even">
-<td align="right">9</td>
-<td align="right">1.635461e-05</td>
-<td align="right">1.255917e-04</td>
-<td align="right">7.849339e-07</td>
-<td align="right">2.995531e-05</td>
-</tr>
-<tr class="odd">
-<td align="right">10</td>
-<td align="right">7.874186e-06</td>
-<td align="right">6.173884e-05</td>
-<td align="right">6.232454e-07</td>
-<td align="right">1.478560e-05</td>
-</tr>
-<tr class="even">
-<td align="right">11</td>
-<td align="right">3.970155e-06</td>
-<td align="right">3.219423e-05</td>
-<td align="right">1.022995e-07</td>
-<td align="right">7.370488e-06</td>
-</tr>
-<tr class="odd">
-<td align="right">12</td>
-<td align="right">2.091513e-06</td>
-<td align="right">1.745518e-05</td>
-<td align="right">1.733440e-07</td>
-<td align="right">3.704044e-06</td>
-</tr>
-<tr class="even">
-<td align="right">13</td>
-<td align="right">1.125220e-06</td>
-<td align="right">9.576322e-06</td>
-<td align="right">2.219409e-08</td>
-<td align="right">1.874368e-06</td>
-</tr>
-<tr class="odd">
-<td align="right">14</td>
-<td align="right">5.477122e-07</td>
-<td align="right">4.251767e-06</td>
-<td align="right">4.035459e-08</td>
-<td align="right">9.543671e-07</td>
-</tr>
-<tr class="even">
-<td align="right">15</td>
-<td align="right">3.178560e-07</td>
-<td align="right">2.577454e-06</td>
-<td align="right">2.311692e-08</td>
-<td align="right">4.895825e-07</td>
-</tr>
-<tr class="odd">
-<td align="right">16</td>
-<td align="right">1.879062e-07</td>
-<td align="right">1.585472e-06</td>
-<td align="right">1.573740e-09</td>
-<td align="right">2.520489e-07</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">subset</span>(result<span class="sc">$</span>rational_spectrum,excited),<span class="at">digits=</span><span class="dv">12</span>,</span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>    <span class="at">caption=</span><span class="st">&quot;Excited positive modes; a repeated eigenvalue is one spectral sampling point&quot;</span>)</span></code></pre></div>
-<table>
-<caption>Excited positive modes; a repeated eigenvalue is one spectral
-sampling point</caption>
-<colgroup>
-<col width="3%" />
-<col width="5%" />
-<col width="13%" />
-<col width="20%" />
-<col width="23%" />
-<col width="23%" />
-<col width="9%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="left"></th>
-<th align="right">mode</th>
-<th align="right">eigenvalue</th>
-<th align="right">inverse_argument</th>
-<th align="right">initial_coefficient</th>
-<th align="right">forcing_coefficient</th>
-<th align="left">excited</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="left">5</td>
-<td align="right">6</td>
-<td align="right">39.60541</td>
-<td align="right">0.008416358</td>
-<td align="right">0.9775207</td>
-<td align="right">0.9775207</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="left">6</td>
-<td align="right">7</td>
-<td align="right">39.60541</td>
-<td align="right">0.008416358</td>
-<td align="right">-0.2108344</td>
-<td align="right">-0.2108344</td>
-<td align="left">TRUE</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>physical <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">m=</span>result<span class="sc">$</span>rational<span class="sc">$</span>m,<span class="at">error=</span>result<span class="sc">$</span>rational<span class="sc">$</span>error,</span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>                       <span class="at">quantity=</span><span class="st">&quot;Single-mode solution error&quot;</span>)</span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>bound <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">m=</span>result<span class="sc">$</span>rational<span class="sc">$</span>m,<span class="at">error=</span>result<span class="sc">$</span>rational<span class="sc">$</span>operator_bound_for_phi,</span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>                    <span class="at">quantity=</span><span class="st">&quot;All-positive-mode spectral bound&quot;</span>)</span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>curves <span class="ot">&lt;-</span> <span class="fu">rbind</span>(physical,bound)</span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>p_rational <span class="ot">&lt;-</span> ggplot2<span class="sc">::</span><span class="fu">ggplot</span>(curves,ggplot2<span class="sc">::</span><span class="fu">aes</span>(<span class="fu">sqrt</span>(m),error,<span class="at">colour=</span>quantity,<span class="at">shape=</span>quantity))<span class="sc">+</span></span>
-<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">geom_line</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">geom_point</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">scale_y_log10</span>()<span class="sc">+</span></span>
-<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">labs</span>(<span class="at">x=</span><span class="st">&quot;sqrt(m)&quot;</span>,<span class="at">y=</span><span class="st">&quot;Space-time L2 difference / spectral bound&quot;</span>,<span class="at">colour=</span><span class="cn">NULL</span>,<span class="at">shape=</span><span class="cn">NULL</span>,</span>
-<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>        <span class="at">title=</span><span class="st">&quot;BRASIL: single-mode error and full-spectrum convergence&quot;</span>,</span>
-<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>        <span class="at">caption=</span><span class="st">&quot;All orders are retained. The bound applies to the fixed-mesh family u0=g, f=g.&quot;</span>)<span class="sc">+</span></span>
-<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">theme_minimal</span>()<span class="sc">+</span>ggplot2<span class="sc">::</span><span class="fu">theme</span>(<span class="at">legend.position=</span><span class="st">&quot;bottom&quot;</span>)</span>
-<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>orders <span class="ot">&lt;-</span> result<span class="sc">$</span>rational<span class="sc">$</span>m</span>
-<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>selected <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">c</span>(<span class="fu">min</span>(orders), orders[<span class="fu">ceiling</span>(<span class="fu">length</span>(orders) <span class="sc">/</span> <span class="dv">2</span>)], <span class="fu">max</span>(orders)))</span>
-<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>mass <span class="ot">&lt;-</span> result<span class="sc">$</span>rational_mass[result<span class="sc">$</span>rational_mass<span class="sc">$</span>m <span class="sc">%in%</span> selected,]</span>
-<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a>mass<span class="sc">$</span>order <span class="ot">&lt;-</span> <span class="fu">factor</span>(mass<span class="sc">$</span>m)</span>
-<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a>p_mass <span class="ot">&lt;-</span> ggplot2<span class="sc">::</span><span class="fu">ggplot</span>(mass,ggplot2<span class="sc">::</span><span class="fu">aes</span>(time,mass,<span class="at">colour=</span>order,<span class="at">group=</span>order))<span class="sc">+</span></span>
-<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">geom_line</span>()<span class="sc">+</span></span>
-<span id="cb17-18"><a href="#cb17-18" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">geom_line</span>(<span class="at">data=</span>mass[mass<span class="sc">$</span>m<span class="sc">==</span>selected[<span class="dv">1</span>],],ggplot2<span class="sc">::</span><span class="fu">aes</span>(<span class="at">y=</span>expected_mass),<span class="at">colour=</span><span class="st">&quot;black&quot;</span>,<span class="at">linetype=</span><span class="st">&quot;dashed&quot;</span>)<span class="sc">+</span></span>
-<span id="cb17-19"><a href="#cb17-19" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">labs</span>(<span class="at">x=</span><span class="st">&quot;Time&quot;</span>,<span class="at">y=</span><span class="st">&quot;Total mass&quot;</span>,<span class="at">colour=</span><span class="st">&quot;m&quot;</span>,<span class="at">title=</span><span class="st">&quot;Mass balance: M(t) = 3(1+t)&quot;</span>)<span class="sc">+</span></span>
-<span id="cb17-20"><a href="#cb17-20" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">theme_minimal</span>()</span>
-<span id="cb17-21"><a href="#cb17-21" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(<span class="fu">file.path</span>(pdf_dir, <span class="st">&quot;brasil_rational.pdf&quot;</span>), p_rational, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb17-22"><a href="#cb17-22" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;brasil_rational.png&quot;</span>)</span>
-<span id="cb17-23"><a href="#cb17-23" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, p_rational, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb17-24"><a href="#cb17-24" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/true_diff_zero_shift_benchmark/brasil_rational.png" width="1200" /></p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(<span class="fu">file.path</span>(pdf_dir, <span class="st">&quot;brasil_mass_balance.pdf&quot;</span>), p_mass, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;brasil_mass_balance.png&quot;</span>)</span>
-<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, p_mass, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
-<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/true_diff_zero_shift_benchmark/brasil_mass_balance.png" width="1200" /></p>
-</div>
-</div>
-<div id="c.-brasil-as-the-shift-vanishes" class="section level2"
-number="8">
-<h2><span class="header-section-number">8</span> C. BRASIL as the shift
-vanishes</h2>
-<p>For each shift, the centered trajectory uses BRASIL with the shifted
-stiffness matrix <span class="math inline">\(G+\kappa^2C\)</span> and
-scale <span
-class="math inline">\(\gamma_\kappa=\max(\kappa^2,\gamma_*)\)</span>.
-The constant mode follows scalar backward Euler with decay rate <span
-class="math inline">\(\nu\kappa^\alpha\)</span> and forcing mean one.
-With constant forcing, its terminal value is evaluated directly from the
-recurrence.</p>
-<p>The final-time <span class="math inline">\(L_2\)</span> error
-compares the reconstructed solution with the continuous exact solution
-using ten-point Gauss–Legendre quadrature on each element. The main
-table uses the paper’s precision. The mass table measures agreement with
-both the discrete recurrence and the continuous mean.</p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> result<span class="sc">$</span>continuity</span>
-<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">kappa =</span> <span class="fu">format</span>(continuity<span class="sc">$</span>kappa, <span class="at">trim =</span> <span class="cn">TRUE</span>, <span class="at">scientific =</span> <span class="cn">TRUE</span>),</span>
-<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>    <span class="at">error =</span> <span class="fu">formatC</span>(continuity<span class="sc">$</span>error, <span class="at">digits =</span> <span class="dv">5</span>, <span class="at">format =</span> <span class="st">&quot;e&quot;</span>)),</span>
-<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;kappa&quot;</span>, <span class="st">&quot;Final-time L2 error&quot;</span>), <span class="at">caption =</span> <span class="st">&quot;BRASIL error as the shift vanishes&quot;</span>)</span></code></pre></div>
-<table>
-<caption>BRASIL error as the shift vanishes</caption>
-<thead>
-<tr class="header">
-<th align="left">kappa</th>
+<th align="left">Shift</th>
 <th align="left">Final-time L2 error</th>
 </tr>
 </thead>
@@ -1598,50 +620,16 @@ both the discrete recurrence and the continuous mean.</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(continuity[<span class="fu">c</span>(<span class="st">&quot;kappa&quot;</span>, <span class="st">&quot;discrete_mass_error&quot;</span>, <span class="st">&quot;continuous_mass_difference&quot;</span>)],</span>
-<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>    <span class="at">format.args =</span> <span class="fu">list</span>(<span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">5</span>), <span class="at">caption =</span> <span class="st">&quot;Final-time mass diagnostics&quot;</span>)</span></code></pre></div>
-<table>
-<caption>Final-time mass diagnostics</caption>
-<thead>
-<tr class="header">
-<th align="right">kappa</th>
-<th align="right">discrete_mass_error</th>
-<th align="right">continuous_mass_difference</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">1e-02</td>
-<td align="right">0e+00</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="even">
-<td align="right">1e-04</td>
-<td align="right">0e+00</td>
-<td align="right">0e+00</td>
-</tr>
-<tr class="odd">
-<td align="right">0e+00</td>
-<td align="right">0e+00</td>
-<td align="right">0e+00</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div id="reproducibility" class="section level2" number="9">
-<h2><span class="header-section-number">9</span> Reproducibility</h2>
-<p>All settings, numerical tables, mass trajectories, source hashes,
-package versions, and generation time are stored in the benchmark’s own
-RDS file. PDF figures have a separate benchmark directory. The original
-manuscript time sequence remains available alongside the refined
-sequence. The modal and spectral comparisons above are explicit
-experiment measurements. The standalone internal test suite and
-parameter sweeps are stored in
-<code>DOCS/NAP/true_diff_internal/benchmark_diagnosis_2026-11-22</code>
-and are not executed when knitting this report.</p>
+<p>For the paper settings, the error changes by about <span
+class="math inline">\(1.44\times10^{-9}\)</span> from <span
+class="math inline">\(\kappa=10^{-2}\)</span> to zero. The errors at
+<span class="math inline">\(\kappa=10^{-4}\)</span> and <span
+class="math inline">\(\kappa=0\)</span> agree at the displayed
+precision. This is consistent with the paper’s uniform space–time error
+bound.</p>
 </div>
 
-<div id="rmd-source-code">LS0tCnRpdGxlOiAiWmVyby1zaGlmdCBiZW5jaG1hcms6IHNwZWN0cmFsIGNvbnZlcmdlbmNlLCBCUkFTSUwgbWFzcyBiYWxhbmNlLCBhbmQgc21hbGwgc2hpZnRzIgpkYXRlOiAiTGFzdCBtb2RpZmllZDogYHIgZm9ybWF0KFN5cy50aW1lKCksICclZC0lbS0lWS4nKWAiCm91dHB1dDoKICBodG1sX2RvY3VtZW50OgogICAgbWF0aGpheDogImh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vbWF0aGpheEAzL2VzNS90ZXgtbW1sLWNodG1sLmpzIgogICAgaGlnaGxpZ2h0OiBweWdtZW50cwogICAgdGhlbWU6IGZsYXRseQogICAgY29kZV9mb2xkaW5nOiBzaG93ICMgY2xhc3Muc291cmNlID0gImZvbGQtaGlkZSIgdG8gaGlkZSBjb2RlIGFuZCBhZGQgYSBidXR0b24gdG8gc2hvdyBpdAogICAgZGZfcHJpbnQ6IHBhZ2VkCiAgICB0b2M6IHRydWUKICAgIHRvY19mbG9hdDoKICAgICAgY29sbGFwc2VkOiB0cnVlCiAgICAgIHNtb290aF9zY3JvbGw6IHRydWUKICAgIG51bWJlcl9zZWN0aW9uczogdHJ1ZQogICAgZmlnX2NhcHRpb246IHRydWUKICAgIGNvZGVfZG93bmxvYWQ6IHRydWUKICAgIGNzczogdmlzdWFsLmNzcwogICAgc2VsZl9jb250YWluZWQ6IHRydWUKYWx3YXlzX2FsbG93X2h0bWw6IHRydWUKLS0tCgpbWmVyby1zaGlmdCB0aGVvcnldKGthcHBhMGZ1bmMuaHRtbCkKClRoZSB0YWRwb2xlIGJlbmNobWFyayB1c2VzIG5vbnplcm8tbWVhbiBkYXRhLiBJdCByZXBvcnRzIHNwZWN0cmFsIEZFTQpjb252ZXJnZW5jZSwgYSB6ZXJvLXNoaWZ0IEJSQVNJTCBvcmRlciBzd2VlcCwgYW5kIHRoZSBwYXBlcidzIGZpbmFsLXRpbWUKQlJBU0lMIGVycm9ycyBhdCB0aHJlZSBzbWFsbCBzaGlmdHMuCgojIyBSdW5uaW5nIGFuZCBrbml0dGluZwoKRWRpdCB0aGUgcGFyYW1ldGVycyBhbmQgcnVuIHRoZSByZWNvbXB1dGUgY2h1bmsgdG8gb3ZlcndyaXRlIHRoZSBzYXZlZCByZXN1bHRzLgpSdW4gdGhlIHJlbWFpbmluZyBjaHVua3MgdG8gbG9hZCBhbmQgcGxvdCB0aGVtLiBLbml0dGluZyB1c2VzIHRoZSBzYXZlZCByZXN1bHRzLgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1zZXR1cH0Ka25pdHI6Om9wdHNfY2h1bmskc2V0KGVuZ2luZSA9ICJSIiwgbWVzc2FnZSA9IEZBTFNFLCB3YXJuaW5nID0gVFJVRSwKICAgICAgICAgICAgICAgICAgICAgIGVycm9yID0gRkFMU0UsIGNhY2hlID0gRkFMU0UsIGRldiA9ICJwbmciLCBmaWcud2lkdGggPSA4LCBmaWcuaGVpZ2h0ID0gNSkKc29sdmVyX2ZpbGUgPC0gdGVtcGZpbGUoZmlsZWV4dCA9ICIuUiIpCmludmlzaWJsZShrbml0cjo6cHVybCgia2FwcGEwZnVuYy5SbWQiLCBvdXRwdXQgPSBzb2x2ZXJfZmlsZSwgcXVpZXQgPSBUUlVFLCBkb2N1bWVudGF0aW9uID0gMEwpKQpzeXMuc291cmNlKHNvbHZlcl9maWxlLCBlbnZpciA9IGVudmlyb25tZW50KCkpCnVubGluayhzb2x2ZXJfZmlsZSkKYGBgCgojIyBQYXJhbWV0ZXJzCgpBbGwgcGh5c2ljYWwgYW5kIG51bWVyaWNhbCBzZXR0aW5ncyBhcmUgZXhwbGljaXQuIFVubGlrZSB0aGUgZm91cgptZWFuLXplcm8gY29udmVyZ2VuY2Ugc3R1ZGllcywgdGhpcyBiZW5jaG1hcmsgaW50ZW50aW9uYWxseSB1c2VzCmB1MCA9IGYgPSAxICsgcGhpYC4gVGhlIGZvcmNpbmcgaXMgY29uc3RhbnQgaW4gdGltZSBhbmQgaGFzIHNwYXRpYWwgbWVhbiAxLgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1wYXJhbWV0ZXJzfQphbHBoYSA8LSAxLjIKVF9maW5hbCA8LSAwLjUKZGlmZnVzaW9uIDwtIDEKZ2FtbWFfc3RhciA8LSAxLzMKc3BhdGlhbF9oIDwtIDEvYyg4LDE2LDMyLDY0KQpzcGF0aWFsX3RhdSA8LSAxZS02CnRlbXBvcmFsX2ggPC0gMS8zMgp0ZW1wb3JhbF9wYXBlcl9OIDwtIGMoNUwsMTBMLDIwTCw0MEwsODBMLDE2MEwpCiMgUmVmaW5lZCBzZXF1ZW5jZSBmb3IgdGhlIGZpcnN0LW9yZGVyIGFzeW1wdG90aWMgcmVnaW1lIChzYW1lIFBERSBhbmQgaCkuCnRlbXBvcmFsX04gPC0gYXMuaW50ZWdlcig4MEwqMl4oMDo3KSkKcmF0aW9uYWxfaCA8LSAxLzMyCnJhdGlvbmFsX3RhdSA8LSAwLjAxCm1fdmVjdG9yIDwtIDI6MTYKY29udGludWl0eV9oIDwtIDEvMzIKY29udGludWl0eV90YXUgPC0gMWUtNgpjb250aW51aXR5X20gPC0gMTZMCmthcHBhX3ZlY3RvciA8LSBjKDFlLTIsIDFlLTQsIDApCm91dHB1dF9maWxlIDwtICJkYXRhX2ZpbGVzL3RydWVfZGlmZl96ZXJvX3NoaWZ0X2JlbmNobWFyay5yZHMiCnBkZl9kaXIgPC0gImRhdGFfZmlsZXMvdHJ1ZV9kaWZmX3plcm9fc2hpZnRfYmVuY2htYXJrIgpmaWd1cmVfZGlyIDwtICJmaWd1cmVzL3RydWVfZGlmZl96ZXJvX3NoaWZ0X2JlbmNobWFyayIKYGBgCgojIyBEYXRhLCBwcm9qZWN0aW9ucywgYW5kIGV4YWN0IHNvbHV0aW9uCgpUaGUgY29ubmVjdGVkIHRhZHBvbGUgaGFzIGEgc3RlbSBvZiBsZW5ndGggMSBhbmQgYSBsb29wIHBhcmFtZXRlcml6ZWQgYnkKJHhcaW5bMCwyXSQuIExldCAkXHBoaT0wJCBvbiB0aGUgc3RlbSBhbmQgJFxwaGkoeCk9XHNpbigyXHBpIHgpJCBvbgp0aGUgbG9vcC4gVGhlbiAkXGludF9cR2FtbWFccGhpPTAkLCAkXHxccGhpXHxfe0xfMn09MSQsIGFuZAokLVxEZWx0YV9cR2FtbWFccGhpPSgyXHBpKV4yXHBoaSQuIFdpdGggJHVfMD1mPTErXHBoaSQgYW5kIHplcm8gc2hpZnQsCiQkCiB1KHMsdCk9MSt0K1xsZWZ0KGVeey1hdH0rXGZyYWN7MS1lXnstYXR9fWFccmlnaHQpXHBoaShzKSwKIFxxcXVhZCBhPVxudSgyXHBpKV5cYWxwaGEsXHFxdWFkIE0odCk9MygxK3QpLgokJApDb25zaXN0ZW50IFAxIG1hc3MgYW5kIHN0aWZmbmVzcyBtYXRyaWNlcyBhcmUgYXNzZW1ibGVkIHdpdGggYm90aCBsb29wCmVuZHBvaW50cyBpZGVudGlmaWVkIGF0IHRoZSBqdW5jdGlvbi4gSW5pdGlhbCBhbmQgZm9yY2luZyBkYXRhIHVzZQokTF8yJCBwcm9qZWN0aW9uOyB0ZW4tcG9pbnQgR2F1c3MtLUxlZ2VuZHJlIHF1YWRyYXR1cmUgb24gZXZlcnkgaW50ZXJ2YWwKYXNzZW1ibGVzIHRoZSBzbW9vdGggbG9hZHMgYW5kIGV2YWx1YXRlcyB0aGUgY29udGludW91cyBmaW5hbC10aW1lIGVycm9yLgpUaGUga25vd24gemVybyBpbnRlZ3JhbCBvZiB0aGUgcGhpIGxvYWQgaXMgZW5mb3JjZWQgb25seSBhdCBxdWFkcmF0dXJlCnJvdW5kb2ZmLiBObyBjb250aW51b3VzIGVpZ2VucGFpciBpcyB1c2VkIHRvIGFkdmFuY2UgdGhlIG51bWVyaWNhbCBzb2x1dGlvbi4KCiMjIENvbXB1dGF0aW9uCgpUaGlzIG1hbnVhbCBjaHVuayBpcyB0aGUgb25seSBhY3Rpb24gdGhhdCBjb21wdXRlcyBvciBvdmVyd3JpdGVzIHRoZQpiZW5jaG1hcmsgcmVzdWx0LiBJdCBkb2VzIG5vdCBydW4gdGhlIHNlcGFyYXRlIGludGVybmFsIHRlc3Qgc3VpdGUuCgpgYGB7ciB0cnVlLWRpZmYtYmVuY2htYXJrLXJlY29tcHV0ZSwgZXZhbD1GQUxTRX0Kc3RhcnRlZCA8LSBwcm9jLnRpbWUoKVtbImVsYXBzZWQiXV0Kbm90ZWJvb2tfZmlsZSA8LSAidHJ1ZV9kaWZmX3plcm9fc2hpZnRfYmVuY2htYXJrLlJtZCIKbWVzaF9zaXplcyA8LSB1bmlxdWUoYyhzcGF0aWFsX2gsIHRlbXBvcmFsX2gsIHJhdGlvbmFsX2gpKQptZXNoZXMgPC0gbGFwcGx5KG1lc2hfc2l6ZXMsIGZ1bmN0aW9uKGgpIHsKICAgIGRhdGEgPC0ga2FwcGEwX3RhZHBvbGVfZGF0YShoKQogICAgbGlzdChkYXRhID0gZGF0YSwgc3BlY3RydW0gPSBrYXBwYTBfZGlzY3JldGVfc3BlY3RydW0oZGF0YSRDLCBkYXRhJEcpKQp9KQptZXNoX2F0IDwtIGZ1bmN0aW9uKGgpIG1lc2hlc1tbbWF0Y2goaCwgbWVzaF9zaXplcyldXQpleGFjdF96ZXJvIDwtIGZ1bmN0aW9uKGVkZ2UsIHgpIGthcHBhMF9iZW5jaG1hcmtfZXhhY3QoZWRnZSwgeCwgVF9maW5hbCwgYWxwaGEsIGRpZmZ1c2lvbikKCiMgQS4gU3BlY3RyYWwgRkVNIGNvbnZlcmdlbmNlIGluIHNwYWNlIGFuZCB0aW1lIGF0IHplcm8gc2hpZnQuCnNwYWNlX2dyaWQgPC0ga2FwcGEwX3RpbWVfZ3JpZChUX2ZpbmFsLCBzcGF0aWFsX3RhdSkKc3BhdGlhbCA8LSBkby5jYWxsKHJiaW5kLCBsYXBwbHkoc3BhdGlhbF9oLCBmdW5jdGlvbihoKSB7CiAgICBtZXNoIDwtIG1lc2hfYXQoaCkKICAgIGRhdGEgPC0gbWVzaCRkYXRhCiAgICB1IDwtIGthcHBhMF9iZW5jaG1hcmtfc3BlY3RyYWwoZGF0YSwgbWVzaCRzcGVjdHJ1bSwgYWxwaGEsIFRfZmluYWwsIGRpZmZ1c2lvbiwgTiA9IHNwYWNlX2dyaWQkTikKICAgIGRhdGEuZnJhbWUoaCA9IGRhdGEkbWVzaCRoLCBlcnJvciA9IGthcHBhMF9maW5hbF9lcnJvcihkYXRhJG1lc2gsIHUsIGV4YWN0X3plcm8pLAogICAgICAgIG1hc3NfZXJyb3IgPSBhYnMoc3VtKGRhdGEkQyAlKiUgdSkgLSAzICogKDEgKyBUX2ZpbmFsKSksIHRhdSA9IHNwYWNlX2dyaWQkdGltZV9zdGVwKQp9KSkKbG9jYWxfcmF0ZXMgPC0gZnVuY3Rpb24oZXJyb3IsIGF4aXMpIHsKICAgIGMoTkFfcmVhbF8sIGxvZyhoZWFkKGVycm9yLCAtMUwpIC8gdGFpbChlcnJvciwgLTFMKSkgLyBsb2coaGVhZChheGlzLCAtMUwpIC8gdGFpbChheGlzLCAtMUwpKSkKfQpzcGF0aWFsJHJhdGUgPC0gbG9jYWxfcmF0ZXMoc3BhdGlhbCRlcnJvciwgc3BhdGlhbCRoKQoKbWVzaCA8LSBtZXNoX2F0KHRlbXBvcmFsX2gpCmRhdGEgPC0gbWVzaCRkYXRhCnNlbWlkaXNjcmV0ZSA8LSBrYXBwYTBfYmVuY2htYXJrX3NwZWN0cmFsKGRhdGEsIG1lc2gkc3BlY3RydW0sIGFscGhhLCBUX2ZpbmFsLCBkaWZmdXNpb24pCnRlbXBvcmFsX3RhYmxlIDwtIGZ1bmN0aW9uKHN0ZXBfY291bnRzKSB7CiAgICB0YWJsZSA8LSBkby5jYWxsKHJiaW5kLCBsYXBwbHkoc3RlcF9jb3VudHMsIGZ1bmN0aW9uKE4pIHsKICAgICAgICB1IDwtIGthcHBhMF9iZW5jaG1hcmtfc3BlY3RyYWwoZGF0YSwgbWVzaCRzcGVjdHJ1bSwgYWxwaGEsIFRfZmluYWwsIGRpZmZ1c2lvbiwgTiA9IE4pCiAgICAgICAgZGF0YS5mcmFtZSh0YXUgPSBUX2ZpbmFsIC8gTiwgTiA9IE4sIGVycm9yID0ga2FwcGEwX2wyX25vcm0oZGF0YSRDLCB1IC0gc2VtaWRpc2NyZXRlKSwKICAgICAgICAgICAgbWFzc19lcnJvciA9IGFicyhzdW0oZGF0YSRDICUqJSB1KSAtIDMgKiAoMSArIFRfZmluYWwpKSkKICAgIH0pKQogICAgdGFibGUkcmF0ZSA8LSBsb2NhbF9yYXRlcyh0YWJsZSRlcnJvciwgdGFibGUkdGF1KQogICAgdGFibGUkZXJyb3JfcGVyX3RhdSA8LSB0YWJsZSRlcnJvciAvIHRhYmxlJHRhdQogICAgdGFibGUKfQp0ZW1wb3JhbCA8LSB0ZW1wb3JhbF90YWJsZSh0ZW1wb3JhbF9OKQp0ZW1wb3JhbF9wYXBlciA8LSB0ZW1wb3JhbF90YWJsZSh0ZW1wb3JhbF9wYXBlcl9OKQp0ZW1wb3JhbF9maXQgPC0gZGF0YS5mcmFtZShyZWZlcmVuY2UgPSAxLCBvYnNlcnZlZCA9IHVubmFtZShjb2VmKGxtKGxvZyhlcnJvcikgfiBsb2codGF1KSwgZGF0YSA9IHRlbXBvcmFsKSlbMkxdKSwKICAgIE5fbWluID0gbWluKHRlbXBvcmFsJE4pLCBOX21heCA9IG1heCh0ZW1wb3JhbCROKSkKCnBvc2l0aXZlIDwtIHNlcS5pbnQoMkwsIG5yb3coZGF0YSRDKSkKcmF0ZXMgPC0gZGlmZnVzaW9uICogbWVzaCRzcGVjdHJ1bSR2YWx1ZXNbcG9zaXRpdmVdXihhbHBoYSAvIDIpClYgPC0gbWVzaCRzcGVjdHJ1bSR2ZWN0b3JzCmluaXRpYWwgPC0gYXMubnVtZXJpYyhNYXRyaXg6OmNyb3NzcHJvZChWLCBkYXRhJEMgJSolIGRhdGEkaW5pdGlhbCkpW3Bvc2l0aXZlXQpsb2FkIDwtIGFzLm51bWVyaWMoTWF0cml4Ojpjcm9zc3Byb2QoViwgZGF0YSRzcGF0aWFsX2xvYWQpKVtwb3NpdGl2ZV0KdGVtcG9yYWxfZml0JGFzeW1wdG90aWNfZXJyb3JfY29uc3RhbnQgPC0gVF9maW5hbCAvIDIgKgogICAgc3FydChzdW0oKChpbml0aWFsIC0gbG9hZCAvIHJhdGVzKSAqIHJhdGVzXjIgKiBleHAoLVRfZmluYWwgKiByYXRlcykpXjIpKQp0ZW1wb3JhbF9maXQkZmluZXN0X2Vycm9yX3Blcl90YXUgPC0gdGFpbCh0ZW1wb3JhbCRlcnJvcl9wZXJfdGF1LCAxTCkKdGVtcG9yYWxfZml0JGZpbmVzdF9yYXRpb19yZWxhdGl2ZV9nYXAgPC0gYWJzKHRlbXBvcmFsX2ZpdCRmaW5lc3RfZXJyb3JfcGVyX3RhdSAvCiAgICB0ZW1wb3JhbF9maXQkYXN5bXB0b3RpY19lcnJvcl9jb25zdGFudCAtIDEpCgojIEIuIENvbXBhcmUgZWFjaCBCUkFTSUwgb3JkZXIgd2l0aCBleGFjdC1kaXNjcmV0ZSBiYWNrd2FyZCBFdWxlciBhdCB6ZXJvIHNoaWZ0LgptZXNoIDwtIG1lc2hfYXQocmF0aW9uYWxfaCkKZ3JpZCA8LSBrYXBwYTBfdGltZV9ncmlkKFRfZmluYWwsIHJhdGlvbmFsX3RhdSkKcmVmZXJlbmNlIDwtIGthcHBhMF9iZW5jaG1hcmtfcmF0aW9uYWxfcmVmZXJlbmNlKG1lc2gkZGF0YSwgbWVzaCRzcGVjdHJ1bSwgZ3JpZCwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYWxwaGEsIGRpZmZ1c2lvbiwgZ2FtbWFfc3RhcikKb3JkZXJzIDwtIGxhcHBseShtX3ZlY3RvciwgZnVuY3Rpb24obSkgewogICAga2FwcGEwX2JlbmNobWFya19yYXRpb25hbF9jYXNlKG1lc2gkZGF0YSwgZ3JpZCwgcmVmZXJlbmNlLCBhbHBoYSwgZGlmZnVzaW9uLCBnYW1tYV9zdGFyLCBtKQp9KQpyYXRpb25hbCA8LSBkby5jYWxsKHJiaW5kLCBsYXBwbHkob3JkZXJzLCBgW1tgLCAiZXJyb3IiKSkKcmF0aW9uYWxfbWFzcyA8LSBkby5jYWxsKHJiaW5kLCBsYXBwbHkob3JkZXJzLCBgW1tgLCAibWFzcyIpKQoKIyBDLiBIb2xkIHRoZSByYXRpb25hbCBvcmRlciBhbmQgZGlzY3JldGl6YXRpb24gZml4ZWQgYW5kIHZhcnkgdGhlIHNoaWZ0LgprYXBwYTBfY29tcGlsZV9zYW1wbGVkX3NvbHZlcigpCmRhdGEgPC0ga2FwcGEwX3RhZHBvbGVfZGF0YShjb250aW51aXR5X2gpCmdyaWQgPC0ga2FwcGEwX3RpbWVfZ3JpZChUX2ZpbmFsLCBjb250aW51aXR5X3RhdSkKY29udGludWl0eSA8LSBkby5jYWxsKHJiaW5kLCBsYXBwbHkoa2FwcGFfdmVjdG9yLCBmdW5jdGlvbihrYXBwYSkgewogICAgc29sdXRpb24gPC0ga2FwcGEwX2JlbmNobWFya19zaGlmdGVkX2ZpbmFsKGRhdGEsIGdyaWQsIGFscGhhLCBkaWZmdXNpb24sIGthcHBhLCBnYW1tYV9zdGFyLCBjb250aW51aXR5X20pCiAgICBleGFjdCA8LSBmdW5jdGlvbihlZGdlLCB4KSBrYXBwYTBfYmVuY2htYXJrX2V4YWN0KGVkZ2UsIHgsIFRfZmluYWwsIGFscGhhLCBkaWZmdXNpb24sIGthcHBhKQogICAgbWFzcyA8LSBzdW0oZGF0YSRDICUqJSBzb2x1dGlvbiRmaW5hbCkKICAgIGV4YWN0X21lYW4gPC0ga2FwcGEwX2JlbmNobWFya19zY2FsYXIoZGlmZnVzaW9uICoga2FwcGFeYWxwaGEsIFRfZmluYWwpCiAgICBkYXRhLmZyYW1lKGthcHBhID0ga2FwcGEsIGVycm9yID0ga2FwcGEwX2ZpbmFsX2Vycm9yKGRhdGEkbWVzaCwgc29sdXRpb24kZmluYWwsIGV4YWN0KSwKICAgICAgICBkaXNjcmV0ZV9tYXNzX2Vycm9yID0gYWJzKG1hc3MgLSBkYXRhJG1lc2gkdm9sdW1lICogc29sdXRpb24kbWVhbiksCiAgICAgICAgY29udGludW91c19tYXNzX2RpZmZlcmVuY2UgPSBhYnMobWFzcyAtIGRhdGEkbWVzaCR2b2x1bWUgKiBleGFjdF9tZWFuKSkKfSkpCgpzZXR0aW5ncyA8LSBsaXN0KGFscGhhPWFscGhhLFRfZmluYWw9VF9maW5hbCxkaWZmdXNpb249ZGlmZnVzaW9uLGthcHBhPTAsCiAgICBnYW1tYV9zdGFyPWdhbW1hX3N0YXIsc3BhdGlhbF9oPXNwYXRpYWxfaCxzcGF0aWFsX3RhdT1zcGF0aWFsX3RhdSwKICAgIHRlbXBvcmFsX2g9dGVtcG9yYWxfaCx0ZW1wb3JhbF9OPXRlbXBvcmFsX04sdGVtcG9yYWxfcGFwZXJfTj10ZW1wb3JhbF9wYXBlcl9OLAogICAgcmF0aW9uYWxfaD1yYXRpb25hbF9oLAogICAgcmF0aW9uYWxfdGF1PXJhdGlvbmFsX3RhdSxtX3ZlY3Rvcj1tX3ZlY3Rvcixjb250aW51aXR5X2g9Y29udGludWl0eV9oLAogICAgY29udGludWl0eV90YXU9Y29udGludWl0eV90YXUsY29udGludWl0eV9tPWNvbnRpbnVpdHlfbSxrYXBwYV92ZWN0b3I9a2FwcGFfdmVjdG9yKQpyZXN1bHQgPC0gbGlzdChwYXJhbWV0ZXJzID0gc2V0dGluZ3MsIHNwYXRpYWwgPSBzcGF0aWFsLCB0ZW1wb3JhbCA9IHRlbXBvcmFsLCB0ZW1wb3JhbF9wYXBlciA9IHRlbXBvcmFsX3BhcGVyLAogICAgdGVtcG9yYWxfZml0ID0gdGVtcG9yYWxfZml0LCByYXRpb25hbCA9IHJhdGlvbmFsLCByYXRpb25hbF9zcGVjdHJ1bSA9IHJlZmVyZW5jZSRzcGVjdHJ1bSwKICAgIHByb2plY3RlZF9waGlfbm9ybSA9IHJlZmVyZW5jZSRwcm9qZWN0ZWRfcGhpX25vcm0sIHJhdGlvbmFsX21hc3MgPSByYXRpb25hbF9tYXNzLCBjb250aW51aXR5ID0gY29udGludWl0eSwKICAgIHNvdXJjZV9oYXNoZXMgPSB0b29sczo6bWQ1c3VtKGMoImthcHBhMGZ1bmMuUm1kIiwgbm90ZWJvb2tfZmlsZSkpLAogICAgcGFja2FnZV92ZXJzaW9ucyA9IHZhcHBseShjKCJNYXRyaXgiLCAiclNQREUiLCAiUmNwcCIsICJSY3BwRWlnZW4iKSwgZnVuY3Rpb24ocGFja2FnZSkKICAgICAgICBhcy5jaGFyYWN0ZXIodXRpbHM6OnBhY2thZ2VWZXJzaW9uKHBhY2thZ2UpKSwgY2hhcmFjdGVyKDEpKSwKICAgIGVsYXBzZWRfc2Vjb25kcyA9IHByb2MudGltZSgpW1siZWxhcHNlZCJdXSAtIHN0YXJ0ZWQsCiAgICBnZW5lcmF0ZWRfYXQgPSBmb3JtYXQoU3lzLnRpbWUoKSwgIiVZLSVtLSVkICVIOiVNOiVTICVaIiwgdHogPSAiQXNpYS9SaXlhZGgiKSkKZGlyLmNyZWF0ZShkaXJuYW1lKG91dHB1dF9maWxlKSwgcmVjdXJzaXZlID0gVFJVRSwgc2hvd1dhcm5pbmdzID0gRkFMU0UpCnNhdmVSRFMocmVzdWx0LCBvdXRwdXRfZmlsZSkKYGBgCgojIyBMb2FkIHNhdmVkIHJlc3VsdHMKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstbG9hZC1yZXN1bHRzfQpyZXN1bHQgPC0gcmVhZFJEUyhvdXRwdXRfZmlsZSkKc2V0dGluZ3MgPC0gcmVzdWx0JHBhcmFtZXRlcnMKa25pdHI6OmthYmxlKGRhdGEuZnJhbWUocGFyYW1ldGVyID0gbmFtZXMoc2V0dGluZ3MpLAogICAgdmFsdWUgPSB2YXBwbHkoc2V0dGluZ3MsIGZ1bmN0aW9uKHZhbHVlKSBwYXN0ZSh2YWx1ZSwgY29sbGFwc2UgPSAiLCAiKSwgY2hhcmFjdGVyKDEpKSkpCmNhdCgiR2VuZXJhdGVkOiIsIHJlc3VsdCRnZW5lcmF0ZWRfYXQsICJcbkNvbXB1dGF0aW9uIHNlY29uZHM6IiwgcmVzdWx0JGVsYXBzZWRfc2Vjb25kcywgIlxuIikKZGlyLmNyZWF0ZShwZGZfZGlyLCByZWN1cnNpdmUgPSBUUlVFLCBzaG93V2FybmluZ3MgPSBGQUxTRSkKZGlyLmNyZWF0ZShmaWd1cmVfZGlyLCByZWN1cnNpdmUgPSBUUlVFLCBzaG93V2FybmluZ3MgPSBGQUxTRSkKYGBgCgojIyBBLiBSZXByb2R1Y2UgdGhlIG1hbnVzY3JpcHQncyBzcGVjdHJhbCBGRU0gYmVuY2htYXJrCgpVc2UgdGhlIGNvbXBsZXRlIGdlbmVyYWxpemVkIGVpZ2Vuc3lzdGVtICRHVj1DVlxMYW1iZGEkLCAkVl5UQ1Y9SSQsCndpdGggdGhlIGtub3duIGNvbnN0YW50IHZlY3RvciBhbmQgZXhhY3RseSB6ZXJvIGNvbnN0YW50IGVpZ2VudmFsdWUuCkFsbCBwb3NpdGl2ZSBkaXNjcmV0ZSBlaWdlbnBhaXJzIGFyZSByZXRhaW5lZC4gVGhlIGZyYWN0aW9uYWwgcG93ZXIgaXMKKipleGFjdCBpbiB0aGlzIGRpc2NyZXRlIHNwZWN0cnVtKiosIHdpdGggbm8gcmF0aW9uYWwgYXBwcm94aW1hdGlvbi4KCkZvciBhdXRvbm9tb3VzIGZvcmNpbmcsIHRoZSBtb2RlIHdpdGggZGVjYXkgcmF0ZSAkZCQgaGFzIHRoZSBCRSB2YWx1ZQokJAogeV5OPSgxK1x0YXUgZCleey1OfXleMCsKICAgICAgIFxmcmFjezEtKDErXHRhdSBkKV57LU59fWRcLGcuCiQkCkF0ICRkPTAkLCB0aGUgZm9yY2luZyBtdWx0aXBsaWVyIGlzICRUPU5cdGF1JC4gRXZhbHVhdGluZyB0aGlzIGNsb3NlZApyZWN1cnJlbmNlIGdpdmVzIHRoZSBzYW1lIEJFIHNvbHV0aW9uIGFzIHJlcGVhdGluZyBldmVyeSBzdGVwLCBhbmQgbWFrZXMKdGhlIG1hbnVzY3JpcHQncyAkXHRhdT0xMF57LTZ9JCBhZmZvcmRhYmxlIHdpdGhvdXQgZGVuc2UgdGltZSBtYXJjaGluZy4KYGxvZzFwYCBhbmQgYGV4cG0xYCBhdm9pZCBjYW5jZWxsYXRpb24gbmVhciB6ZXJvLgoKU3BhdGlhbCBlcnJvcnMgYmVsb3cgY29tcGFyZSB3aXRoIHRoZSBjb250aW51b3VzIGV4YWN0IHNvbHV0aW9uIGF0ICRUJC4KVGVtcG9yYWwgZXJyb3JzIGNvbXBhcmUgd2l0aCBleGFjdCAqKnNlbWlkaXNjcmV0ZSoqIGV2b2x1dGlvbiBhdCB0aGUgc2FtZQokaCQsIHNlcGFyYXRpbmcgdGltZSBlcnJvciBmcm9tIHNwYXRpYWwgZXJyb3IuIFRoZSBtYW51c2NyaXB0J3Mgc2l4IHRpbWUKc3RlcHMgYXJlIHJldGFpbmVkIGluIGEgc2VwYXJhdGUgdGFibGUuIFRoZSB0ZW1wb3JhbCBwbG90IHNlcGFyYXRlcyB0aGUgb3JpZ2luYWwgYW5kIHJlZmluZWQgcmFuZ2VzLiBUaGUgZml0dGVkCnNsb3BlIHVzZXMgdGhlIGV4cGxpY2l0IHJlZmluZWQgc2VxdWVuY2UgTj04MCwuLi4sMTAyNDA6IHRoZSBjb2Fyc2Ugb3JpZ2luYWwgc2VxdWVuY2UKc3RhcnRlZCBhdCB0YXU9MC4xLCB3aGVyZSB0aGUgZXhjaXRlZCBtb2RlJ3MgZGVjYXkgcmF0ZSB0aW1lcyB0YXUgaXMgYWJvdXQKMC45MSwgb3V0c2lkZSB0aGUgc21hbGwtc3RlcCBhc3ltcHRvdGljIHJlZ2ltZS4gVGhlIGxvY2FsIHJhdGVzIGFwcHJvYWNoCm9uZSB1bmRlciByZWZpbmVtZW50LCBhbmQgYGVycm9yX3Blcl90YXVgIGFwcHJvYWNoZXMgYSBjb25zdGFudC4gTm8gcG9pbnRzCmFyZSBkZWxldGVkIGZyb20gdGhlIG9yaWdpbmFsIHJlcHJvZHVjdGlvbiB0YWJsZS4gUmVmaW5pbmcgdGltZSBhZ2FpbnN0IGEKY29udGludW91cyByZWZlcmVuY2UgaW5zdGVhZCB3b3VsZCBldmVudHVhbGx5IHJldmVhbCBzcGF0aWFsIGVycm9yOyB0aGF0CmlzIGRlbGliZXJhdGVseSBleGNsdWRlZCBmcm9tIHRoaXMgaXNvbGF0ZWQgdGVtcG9yYWwgY29tcGFyaXNvbi4gVGhlIGV4cGVjdGVkIGxpbWl0aW5nIHJhdGVzCmFyZSB0d28gYW5kIG9uZSwgcmVzcGVjdGl2ZWx5LiBUaGUgYWJzb2x1dGUgbWFzcyBlcnJvciBhdCB6ZXJvIHNoaWZ0IGlzCm1lYXN1cmVkIGFnYWluc3QgJDMoMStUKSQuCgpGb3IgYW4gYXV0b25vbW91cyBwb3NpdGl2ZSBtb2RlIHdpdGggcmF0ZSBhX2osIGluaXRpYWwgY29lZmZpY2llbnQKY19qIGFuZCBmb3JjaW5nIGNvZWZmaWNpZW50IGdfaiwgdGhlIGZpbmFsLXRpbWUgdGVtcG9yYWwgZGlmZmVyZW5jZSBpcwokJAogKGNfai1nX2ovYV9qKVxsZWZ0WygxK1x0YXUgYV9qKV57LVQvXHRhdX0tZV57LVRhX2p9XHJpZ2h0XS4KJCQKSXRzIGxlYWRpbmcgdGVybSBpcyBwcm9wb3J0aW9uYWwgdG8gdGF1LiBNYXNzLW9ydGhvbm9ybWFsaXR5IHRoZXJlZm9yZQpwcmVkaWN0cyB0aGUgY29uc3RhbnQgaW4gRV90YXUgfiBDX3RpbWUqdGF1OgokJAogQ197XHJtIHRpbWV9PVxmcmFjIFQyXGxlZnQoXHN1bV97alxnZTJ9CiB8KGNfai1nX2ovYV9qKWFfal4yZV57LVRhX2p9fF4yXHJpZ2h0KV57MS8yfS4KJCQKVGhlIGRhc2hlZCB0ZW1wb3JhbCBndWlkZSB1c2VzIHRoaXMgY29tcHV0ZWQgYW5hbHl0aWNhbCBjb25zdGFudCwgbm90IGEKZml0IHRvIHRoZSBlcnJvciB2YWx1ZXMuIFRoZSB0YWJsZSBhbHNvIGNvbXBhcmVzIEVfdGF1L3RhdSB3aXRoIENfdGltZS4KVGhlIHplcm8gbW9kZSBpcyBleGFjdCBhbmQgaGFzIG5vIGNvbnRyaWJ1dGlvbiB0byB0aGlzIHRlbXBvcmFsIGRpZmZlcmVuY2UuCgpgYGB7ciB0cnVlLWRpZmYtYmVuY2htYXJrLXNwZWN0cmFsLXRhYmxlc30Ka25pdHI6OmthYmxlKHJlc3VsdCRzcGF0aWFsLGRpZ2l0cz0xMixjYXB0aW9uPSJTcGVjdHJhbCBGRU0gc3BhdGlhbCBjb252ZXJnZW5jZTsgbm8gcmF0aW9uYWwgZXJyb3IiKQprbml0cjo6a2FibGUocmVzdWx0JHRlbXBvcmFsX3BhcGVyWyxjKCJ0YXUiLCJOIiwiZXJyb3IiLCJtYXNzX2Vycm9yIiwicmF0ZSIpXSxkaWdpdHM9MTIsCiAgICAgICAgICAgICBjYXB0aW9uPSJPcmlnaW5hbCBtYW51c2NyaXB0IHRpbWUgc2VxdWVuY2UsIHJldGFpbmVkIGZvciBjb21wYXJpc29uIikKa25pdHI6OmthYmxlKHJlc3VsdCR0ZW1wb3JhbCxkaWdpdHM9MTIsCiAgICAgICAgICAgICBjYXB0aW9uPSJSZWZpbmVkIGlzb2xhdGVkIHRlbXBvcmFsIGNvbnZlcmdlbmNlOiBhc3ltcHRvdGljIGZpcnN0LW9yZGVyIHJlZ2ltZSIpCmtuaXRyOjprYWJsZShyZXN1bHQkdGVtcG9yYWxfZml0LGRpZ2l0cz04LGNhcHRpb249IkZpdCBvdmVyIGFsbCByZWZpbmVkIHRlbXBvcmFsIHBvaW50cyIpCmBgYAoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1zcGVjdHJhbC1wbG90c30Kc3BhY2UgPC0gcmVzdWx0JHNwYXRpYWwKc3BhY2UkZ3VpZGUgPC0gZXhwKG1lYW4obG9nKHNwYWNlJGVycm9yKS0yKmxvZyhzcGFjZSRoKSkpKnNwYWNlJGheMgpwX3NwYWNlIDwtIGdncGxvdDI6OmdncGxvdChzcGFjZSxnZ3Bsb3QyOjphZXMoaCxlcnJvcikpKwogICAgZ2dwbG90Mjo6Z2VvbV9saW5lKCkrZ2dwbG90Mjo6Z2VvbV9wb2ludCgpK2dncGxvdDI6Omdlb21fbGluZShnZ3Bsb3QyOjphZXMoeT1ndWlkZSksbGluZXR5cGU9ImRhc2hlZCIpKwogICAgZ2dwbG90Mjo6c2NhbGVfeF9sb2cxMCgpK2dncGxvdDI6OnNjYWxlX3lfbG9nMTAoKSsKICAgIGdncGxvdDI6OmxhYnMoeD0iaCIseT0iRmluYWwtdGltZSBMMiBlcnJvciIsdGl0bGU9IlNwZWN0cmFsIEZFTTogc3BhdGlhbCBjb252ZXJnZW5jZSIpKwogICAgZ2dwbG90Mjo6dGhlbWVfbWluaW1hbCgpCnRpbWUgPC0gcmVzdWx0JHRlbXBvcmFsCnRpbWUkZ3VpZGUgPC0gcmVzdWx0JHRlbXBvcmFsX2ZpdCRhc3ltcHRvdGljX2Vycm9yX2NvbnN0YW50KnRpbWUkdGF1CnBhcGVyX3RpbWUgPC0gcmVzdWx0JHRlbXBvcmFsX3BhcGVyCnBhcGVyX3RpbWUkZ3VpZGUgPC0gcmVzdWx0JHRlbXBvcmFsX2ZpdCRhc3ltcHRvdGljX2Vycm9yX2NvbnN0YW50KnBhcGVyX3RpbWUkdGF1CnBhcGVyX3RpbWUkc2VxdWVuY2UgPC0gIk9yaWdpbmFsIG1hbnVzY3JpcHQgc2VxdWVuY2UiCnRpbWUkc2VxdWVuY2UgPC0gIlJlZmluZWQgYXN5bXB0b3RpYyBzZXF1ZW5jZSIKcGxvdF90aW1lIDwtIHJiaW5kKHBhcGVyX3RpbWUsdGltZSkKcGxvdF90aW1lJHNlcXVlbmNlIDwtIGZhY3RvcihwbG90X3RpbWUkc2VxdWVuY2UsCiAgICBsZXZlbHM9YygiT3JpZ2luYWwgbWFudXNjcmlwdCBzZXF1ZW5jZSIsIlJlZmluZWQgYXN5bXB0b3RpYyBzZXF1ZW5jZSIpKQpwX3RpbWUgPC0gZ2dwbG90Mjo6Z2dwbG90KHBsb3RfdGltZSxnZ3Bsb3QyOjphZXModGF1LGVycm9yKSkrCiAgICBnZ3Bsb3QyOjpnZW9tX2xpbmUoKStnZ3Bsb3QyOjpnZW9tX3BvaW50KCkrCiAgICBnZ3Bsb3QyOjpnZW9tX2xpbmUoZ2dwbG90Mjo6YWVzKHk9Z3VpZGUpLGxpbmV0eXBlPSJkYXNoZWQiLGNvbG91cj0iIzIxNjZhYyIpKwogICAgZ2dwbG90Mjo6ZmFjZXRfd3JhcCh+c2VxdWVuY2Usc2NhbGVzPSJmcmVlIixucm93PTEpKwogICAgZ2dwbG90Mjo6c2NhbGVfeF9sb2cxMCgpK2dncGxvdDI6OnNjYWxlX3lfbG9nMTAoKSsKICAgIGdncGxvdDI6OmxhYnMoeD0idGF1Iix5PSJGaW5hbC10aW1lIHNlbWlkaXNjcmV0ZSBMMiBkaWZmZXJlbmNlIiwKICAgICAgICB0aXRsZT0iU3BlY3RyYWwgRkVNOiB0ZW1wb3JhbCBjb252ZXJnZW5jZSIsCiAgICAgICAgc3VidGl0bGU9c3ByaW50ZigiUmVmaW5lZC1ncmlkIGZpdHRlZCBzbG9wZSAlLjVmOyBkYXNoZWQgZ3VpZGVzIGhhdmUgc2xvcGUgMSIscmVzdWx0JHRlbXBvcmFsX2ZpdCRvYnNlcnZlZCksCiAgICAgICAgY2FwdGlvbj0iQm90aCB0aW1lIHNlcXVlbmNlcyBhcmUgc2hvd24gaW4gZnVsbC4gRGFzaGVkIGd1aWRlcyB1c2UgdGhlIHByZWRpY3RlZCBsZWFkaW5nIHRlcm0gQ190aW1lICogdGF1LiIpKwogICAgZ2dwbG90Mjo6dGhlbWVfbWluaW1hbCgpK2dncGxvdDI6OnRoZW1lKHBsb3QuY2FwdGlvbj1nZ3Bsb3QyOjplbGVtZW50X3RleHQoaGp1c3Q9MCkpCmdncGxvdDI6Omdnc2F2ZShmaWxlLnBhdGgocGRmX2RpciwgInNwZWN0cmFsX3NwYXRpYWwucGRmIiksIHBfc3BhY2UsIHdpZHRoID0gOCwgaGVpZ2h0ID0gNSkKZmlndXJlX2ZpbGUgPC0gZmlsZS5wYXRoKGZpZ3VyZV9kaXIsICJzcGVjdHJhbF9zcGF0aWFsLnBuZyIpCmdncGxvdDI6Omdnc2F2ZShmaWd1cmVfZmlsZSwgcF9zcGFjZSwgd2lkdGggPSA4LCBoZWlnaHQgPSA1KQpzaG93X3NhdmVkX3BuZyhmaWd1cmVfZmlsZSkKCmdncGxvdDI6Omdnc2F2ZShmaWxlLnBhdGgocGRmX2RpciwgInNwZWN0cmFsX3RlbXBvcmFsLnBkZiIpLCBwX3RpbWUsIHdpZHRoID0gOCwgaGVpZ2h0ID0gNSkKZmlndXJlX2ZpbGUgPC0gZmlsZS5wYXRoKGZpZ3VyZV9kaXIsICJzcGVjdHJhbF90ZW1wb3JhbC5wbmciKQpnZ3Bsb3QyOjpnZ3NhdmUoZmlndXJlX2ZpbGUsIHBfdGltZSwgd2lkdGggPSA4LCBoZWlnaHQgPSA1KQpzaG93X3NhdmVkX3BuZyhmaWd1cmVfZmlsZSkKYGBgCgojIyBCLiBCUkFTSUwgd2l0aCB0aGUgc2FtZSBub256ZXJvLW1lYW4gZGF0YQoKVGhpcyBpcyBhbiBhZGRpdGlvbmFsIGV4cGVyaW1lbnQgYmV5b25kIHRoZSBtYW51c2NyaXB0J3Mgc3BlY3RyYWwgdGFibGUuCkF0IGZpeGVkIGggYW5kIHRhdSwgYWR2YW5jZSBlYWNoIEJSQVNJTCB0cmFqZWN0b3J5IHRocm91Z2ggZXZlcnkgYmFja3dhcmQKRXVsZXIgc3RlcCBhbmQgY29tcGFyZSBpdCB3aXRoIGV4YWN0LWRpc2NyZXRlIEJFIHVzaW5nIHRoZSAqKnNhbWUqKiBpbml0aWFsCnByb2plY3Rpb24sIGxvYWQsIG1lc2gsIGFuZCB0aW1lIGdyaWQuIFRoZSByZXBvcnRlZCByYXRpb25hbCBlcnJvciBpcwokJAogRV9tXjI9XHRhdVxzdW1fe2s9MX1eTgogKFVfaF5rLVVfe2gsbX1eayleVEMoVV9oXmstVV97aCxtfV5rKS4KJCQKSXQgaW5jbHVkZXMgbmVpdGhlciBjb250aW51b3VzIHNwYXRpYWwgbm9yIHRlbXBvcmFsIGRpc2NyZXRpemF0aW9uIGVycm9yLgpUaGUgZmluYWwtdGltZSBkaXNjcmV0ZSBkaWZmZXJlbmNlIGlzIHJlcG9ydGVkIHNlcGFyYXRlbHkuIFRoZSBjb25zdGFudAptb2RlIGlzIHJlc3RvcmVkIHVzaW5nIGl0cyBleGFjdCBkaXNjcmV0ZSBtZWFuIHJlY3VycmVuY2UsIHNvIGF0IGV2ZXJ5Cm5vZGUgdGhlIG1hc3Mgc2hvdWxkIGJlICQzKDErdF9rKSQsIGluZGVwZW5kZW50bHkgb2YgbS4gSGVyZSBtYXNzIGdyb3dzCmJlY2F1c2Ugb2YgdGhlIGZvcmNpbmc7IHRoZSBxdWFudGl0eSBiZWluZyB2ZXJpZmllZCBpcyAqKm1hc3MgYmFsYW5jZSoqLgoKVGhlIGRlZGljYXRlZCBbaXNvbGF0ZWQtbSBjb252ZXJnZW5jZSBzdHVkeV0obm9uemVyb19tZWFuX2NvbnZfaW5fbV9pc29sYXRlZC5odG1sKQp1c2VzIHRoZSByaWNoZXIgMTYtbW9kZSBpbml0aWFsIGRhdGEgYW5kIHJlbWFpbnMgdGhlIG1haW4gc29sdXRpb24tbGV2ZWwKcmF0aW9uYWwgY29udmVyZ2VuY2UgZXhwZXJpbWVudC4gVGhpcyBzaW5nbGUtbW9kZSBiZW5jaG1hcmsgdmVyaWZpZXMgaXRzCnBhcnRpY3VsYXIgZXZvbHV0aW9uIGFuZCBtYXNzIGJhbGFuY2U7IHRoZSBhZGRpdGlvbmFsIHNwZWN0cmFsIGJvdW5kIGJlbG93Cm1lYXN1cmVzIGFwcHJveGltYXRpb24gcXVhbGl0eSBvdmVyIHRoZSB3aWRlciBkaXNjcmV0ZSBzcGVjdHJ1bS4KCiMjIyBEaWFnbm9zaXMgb2YgdGhlIHNpbmdsZS1tb2RlIHJhdGlvbmFsIGN1cnZlCgpPbiB0aGlzIGFsaWduZWQgdW5pZm9ybSBtZXNoLCB0aGUgcHJvamVjdGVkIHNpbmUgZXhjaXRlcyBvbmUgcG9zaXRpdmUKKiplaWdlbnZhbHVlKiosIHBvc3NpYmx5IHJlcHJlc2VudGVkIGJ5IHR3byByb3RhdGVkIGVpZ2VudmVjdG9ycyBpbiBpdHMKcmVwZWF0ZWQgZWlnZW5zcGFjZS4gVGh1cyB0aGUgcmF0aW9uYWwgc29sdXRpb24gZXJyb3IgcHJvYmVzIHRoZSBCUkFTSUwKYXBwcm94aW1hdGlvbiBhdCBlc3NlbnRpYWxseSBvbmUgYXJndW1lbnQKJHhfXHBoaT1cZ2FtbWFfKi9cbGFtYmRhX3tccGhpLGh9XGFwcHJveDAuMDA4NDE2JC4KQXMgbSBjaGFuZ2VzLCB0aGUgYXBwcm94aW1hbnQncyBlcnJvciBleHRyZW1hIGFuZCB6ZXJvcyBjaGFuZ2UgYXJvdW5kCnRoaXMgZml4ZWQgc3BlY3RyYWwgc2FtcGxpbmcgcG9pbnQuIEl0cyBwb2ludHdpc2UgZXJyb3IgY2FuIGluY3JlYXNlIGF0IGFuIGluZGl2aWR1YWwKb3JkZXIgZXZlbiB0aG91Z2ggdGhlIG92ZXJhbGwgYXBwcm94aW1hdGlvbiBpbXByb3Zlcy4gVGhlIG9yaWdpbmFsIHNwYXJzZQp0cmFqZWN0b3J5IGFuZCB0aGUgaW5kZXBlbmRlbnQgZnVsbC1tb2RhbCBjYWxjdWxhdGlvbiBhZ3JlZSBhdCBhYm91dAokM1x0aW1lczEwXnstMTR9JCBpbiB0aGUgZGlhZ25vc2VkIHJ1bjogdGhlIHdpZ2dsZXMgYXJlIG5vdCBhIGZhaWx1cmUgb2YKdGhlIHNwYXJzZSBzdGVwcGluZyBvciBtYXNzIHNwbGl0LgoKV2UgcmV0YWluIGFsbCBzb2x1dGlvbi1lcnJvciBwb2ludHMgYW5kIGdhbW1hKj0xLzMuIEFuIGludGVybmFsIHN3ZWVwIG9mCmFkbWlzc2libGUgc2NhbGVzIDEvMywgMSwgYW5kIHBpXjIvNCBjb25maXJtZWQgdGhhdCBhIHRpZ2h0ZXIgc2NhbGUgZG9lcyBub3QKcmVtb3ZlIHNpbmdsZS1wb2ludCBvc2NpbGxhdGlvbnMgb3IgaW1wcm92ZSBldmVyeSBpbmRpdmlkdWFsIG9yZGVyLiBUaGUKcGh5c2ljYWwgYmVuY2htYXJrIGRhdGEgYXJlIHVuY2hhbmdlZC4gVGhlIGZvbGxvd2luZyBzcGVjdHJhbCBkaWFnbm9zdGljCm1ha2VzIHRoZSBicm9hZGVyIHJhdGlvbmFsIGNvbnZlcmdlbmNlIHZpc2libGUgd2l0aG91dCBjaGFuZ2luZyB0aGUgZGF0YQpvciBmaWx0ZXJpbmcgb3JkZXJzLgoKRm9yIGVhY2ggcG9zaXRpdmUgRkVNIGVpZ2VudmFsdWUsIHdyaXRlCiQkCiBhX2o9XG51XGxhbWJkYV97aixofV57XGFscGhhLzJ9LFxxdWFkCiBcd2lkZWhhdCBhX3tqLG19PVxmcmFje1xudVxnYW1tYV8qXntcYWxwaGEvMn19CiAgICAgICAgICAgICAgICAgICAgICAgICB7U19tKFxsYW1iZGFfe2osaH0vXGdhbW1hXyopfSxccXVhZAogcV9qPSgxK1x0YXUgYV9qKV57LTF9LFxxdWFkIEhfe2osbX09KDErXHRhdVx3aWRlaGF0IGFfe2osbX0pXnstMX0uCiQkCkZvciB0aGUgZml4ZWQtbWVzaCBmYW1pbHkgd2l0aCBpbml0aWFsIGNvZWZmaWNpZW50cyBnIGFuZCBhdXRvbm9tb3VzCmZvcmNpbmcgY29lZmZpY2llbnRzIGcsIGRlZmluZSB0aGUgdW5pdCBtb2RhbCByZXNwb25zZXMKJCQKIHpfal5rPXFfal5rK1xmcmFjezEtcV9qXmt9e2Ffan0sXHFxdWFkCiBcd2lkZWhhdCB6X3tqLG19Xms9SF97aixtfV5rKwogICAgICAgICAgICAgICAgICAgICAgICAgXGZyYWN7MS1IX3tqLG19Xmt9e1x3aWRlaGF0IGFfe2osbX19LgokJApNYXNzLW9ydGhvbm9ybWFsaXR5IGdpdmVzIHRoZSBleGFjdCBmaW5pdGUtZGltZW5zaW9uYWwgaW5kdWNlZCBub3JtCiQkCiBCX209XG1heF97alxnZTJ9XGxlZnQoXHRhdVxzdW1fe2s9MX1eTgogICAgICAgICAgICAgICAgfHpfal5rLVx3aWRlaGF0IHpfe2osbX1ea3xeMlxyaWdodCleezEvMn0uCiQkCkl0IGV4YW1pbmVzICoqYWxsKiogcG9zaXRpdmUgZGlzY3JldGUgbW9kZXMgaW5zdGVhZCBvZiB0aGUgc2luZ2xlIGV4Y2l0ZWQKZWlnZW52YWx1ZS4gSW4gZXhhY3QgYXJpdGhtZXRpYyB0aGUgcGh5c2ljYWwgYmVuY2htYXJrIHNhdGlzZmllcwokRV9tXGxlXHxQX2hccGhpXHxfQyBCX20kLiBUaGlzIGlzIGEgYm91bmQgZm9yIHRoaXMgZGlzY3JldGUgaW5pdGlhbC9mb3JjaW5nCmZhbWlseSwgbm90IGZvciBhcmJpdHJhcnkgdGltZS1kZXBlbmRlbnQgZm9yY2luZyBvciB0aGUgY29udGludXVtIGVycm9yLgpUaGUgY29uc3RhbnQgY29tcG9uZW50IGlzIGV4YWN0IGFuZCBjb250cmlidXRlcyB6ZXJvIHRvIGJvdGggZGlmZmVyZW5jZXMuCgpgbW9kYWxfZXJyb3JgIHVzZXMgdGhlIGFjdHVhbCBwcm9qZWN0ZWQgaW5pdGlhbCBhbmQgZm9yY2luZyBjb2VmZmljaWVudHM7Cml0IGlzIGFuIGluZGVwZW5kZW50IGV2YWx1YXRpb24gb2YgdGhlIHNhbWUgRV9tIGFzIHRoZSBzcGFyc2UgdHJhamVjdG9yeS4KYHNhbXBsZWRfc291cmNlX3VuaWZvcm1fZXJyb3JgIGlzIGEgc2FtcGxlZCBtYXhpbXVtIG9mCiR8cl9tKHgpLXhee1xhbHBoYS8yfXwkIG9uIFswLDFdLCBpbmNsdWRpbmcgemVyby4gSXQgaXMgYW4gYXBwcm94aW1hdGlvbgpkaWFnbm9zdGljLCBub3QgYSBjZXJ0aWZpZWQgY29udGludW91cyBzdXByZW11bS4gTW9ub3RvbmljaXR5IG9mIEJfbSBpcwphbiBvYnNlcnZhdGlvbiBmb3IgdGhlc2UgcGFyYW1ldGVycywgbm90IGFuIGltcG9zZWQgY29uc3RyYWludCBvciB0aGVvcmVtLgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1yYXRpb25hbC10YWJsZX0Ka25pdHI6OmthYmxlKHJlc3VsdCRyYXRpb25hbFssYygibSIsImVycm9yIiwibW9kYWxfZXJyb3IiLCJzcGFyc2VfbW9kYWxfZGlzYWdyZWVtZW50IiwKICAgICJmaW5hbF9lcnJvciIsIm1heF9tYXNzX2Vycm9yIiwicmVzb2x2ZWQiKV0sZGlnaXRzPTE0LAogICAgY2FwdGlvbj0iQWxsIHNpbmdsZS1tb2RlIHNvbHV0aW9uIGVycm9ycyBhbmQgdGhlaXIgaW5kZXBlbmRlbnQgbW9kYWwgdmVyaWZpY2F0aW9uIikKa25pdHI6OmthYmxlKHJlc3VsdCRyYXRpb25hbFssYygibSIsIm9wZXJhdG9yX2Vycm9yIiwicmVzb2x2ZW50X2Vycm9yIiwKICAgICJzb3VyY2VfcG9pbnRfZXJyb3IiLCJzYW1wbGVkX3NvdXJjZV91bmlmb3JtX2Vycm9yIildLGRpZ2l0cz0xNCwKICAgIGNhcHRpb249IkFsbC1wb3NpdGl2ZS1tb2RlIGFuZCBzb3VyY2UtYXBwcm94aW1hdGlvbiBkaWFnbm9zdGljcyIpCmtuaXRyOjprYWJsZShzdWJzZXQocmVzdWx0JHJhdGlvbmFsX3NwZWN0cnVtLGV4Y2l0ZWQpLGRpZ2l0cz0xMiwKICAgIGNhcHRpb249IkV4Y2l0ZWQgcG9zaXRpdmUgbW9kZXM7IGEgcmVwZWF0ZWQgZWlnZW52YWx1ZSBpcyBvbmUgc3BlY3RyYWwgc2FtcGxpbmcgcG9pbnQiKQpgYGAKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstcmF0aW9uYWwtcGxvdHN9CnBoeXNpY2FsIDwtIGRhdGEuZnJhbWUobT1yZXN1bHQkcmF0aW9uYWwkbSxlcnJvcj1yZXN1bHQkcmF0aW9uYWwkZXJyb3IsCiAgICAgICAgICAgICAgICAgICAgICAgcXVhbnRpdHk9IlNpbmdsZS1tb2RlIHNvbHV0aW9uIGVycm9yIikKYm91bmQgPC0gZGF0YS5mcmFtZShtPXJlc3VsdCRyYXRpb25hbCRtLGVycm9yPXJlc3VsdCRyYXRpb25hbCRvcGVyYXRvcl9ib3VuZF9mb3JfcGhpLAogICAgICAgICAgICAgICAgICAgIHF1YW50aXR5PSJBbGwtcG9zaXRpdmUtbW9kZSBzcGVjdHJhbCBib3VuZCIpCmN1cnZlcyA8LSByYmluZChwaHlzaWNhbCxib3VuZCkKcF9yYXRpb25hbCA8LSBnZ3Bsb3QyOjpnZ3Bsb3QoY3VydmVzLGdncGxvdDI6OmFlcyhzcXJ0KG0pLGVycm9yLGNvbG91cj1xdWFudGl0eSxzaGFwZT1xdWFudGl0eSkpKwogICAgZ2dwbG90Mjo6Z2VvbV9saW5lKCkrZ2dwbG90Mjo6Z2VvbV9wb2ludCgpK2dncGxvdDI6OnNjYWxlX3lfbG9nMTAoKSsKICAgIGdncGxvdDI6OmxhYnMoeD0ic3FydChtKSIseT0iU3BhY2UtdGltZSBMMiBkaWZmZXJlbmNlIC8gc3BlY3RyYWwgYm91bmQiLGNvbG91cj1OVUxMLHNoYXBlPU5VTEwsCiAgICAgICAgdGl0bGU9IkJSQVNJTDogc2luZ2xlLW1vZGUgZXJyb3IgYW5kIGZ1bGwtc3BlY3RydW0gY29udmVyZ2VuY2UiLAogICAgICAgIGNhcHRpb249IkFsbCBvcmRlcnMgYXJlIHJldGFpbmVkLiBUaGUgYm91bmQgYXBwbGllcyB0byB0aGUgZml4ZWQtbWVzaCBmYW1pbHkgdTA9ZywgZj1nLiIpKwogICAgZ2dwbG90Mjo6dGhlbWVfbWluaW1hbCgpK2dncGxvdDI6OnRoZW1lKGxlZ2VuZC5wb3NpdGlvbj0iYm90dG9tIikKb3JkZXJzIDwtIHJlc3VsdCRyYXRpb25hbCRtCnNlbGVjdGVkIDwtIHVuaXF1ZShjKG1pbihvcmRlcnMpLCBvcmRlcnNbY2VpbGluZyhsZW5ndGgob3JkZXJzKSAvIDIpXSwgbWF4KG9yZGVycykpKQptYXNzIDwtIHJlc3VsdCRyYXRpb25hbF9tYXNzW3Jlc3VsdCRyYXRpb25hbF9tYXNzJG0gJWluJSBzZWxlY3RlZCxdCm1hc3Mkb3JkZXIgPC0gZmFjdG9yKG1hc3MkbSkKcF9tYXNzIDwtIGdncGxvdDI6OmdncGxvdChtYXNzLGdncGxvdDI6OmFlcyh0aW1lLG1hc3MsY29sb3VyPW9yZGVyLGdyb3VwPW9yZGVyKSkrCiAgICBnZ3Bsb3QyOjpnZW9tX2xpbmUoKSsKICAgIGdncGxvdDI6Omdlb21fbGluZShkYXRhPW1hc3NbbWFzcyRtPT1zZWxlY3RlZFsxXSxdLGdncGxvdDI6OmFlcyh5PWV4cGVjdGVkX21hc3MpLGNvbG91cj0iYmxhY2siLGxpbmV0eXBlPSJkYXNoZWQiKSsKICAgIGdncGxvdDI6OmxhYnMoeD0iVGltZSIseT0iVG90YWwgbWFzcyIsY29sb3VyPSJtIix0aXRsZT0iTWFzcyBiYWxhbmNlOiBNKHQpID0gMygxK3QpIikrCiAgICBnZ3Bsb3QyOjp0aGVtZV9taW5pbWFsKCkKZ2dwbG90Mjo6Z2dzYXZlKGZpbGUucGF0aChwZGZfZGlyLCAiYnJhc2lsX3JhdGlvbmFsLnBkZiIpLCBwX3JhdGlvbmFsLCB3aWR0aCA9IDgsIGhlaWdodCA9IDUpCmZpZ3VyZV9maWxlIDwtIGZpbGUucGF0aChmaWd1cmVfZGlyLCAiYnJhc2lsX3JhdGlvbmFsLnBuZyIpCmdncGxvdDI6Omdnc2F2ZShmaWd1cmVfZmlsZSwgcF9yYXRpb25hbCwgd2lkdGggPSA4LCBoZWlnaHQgPSA1KQpzaG93X3NhdmVkX3BuZyhmaWd1cmVfZmlsZSkKCmdncGxvdDI6Omdnc2F2ZShmaWxlLnBhdGgocGRmX2RpciwgImJyYXNpbF9tYXNzX2JhbGFuY2UucGRmIiksIHBfbWFzcywgd2lkdGggPSA4LCBoZWlnaHQgPSA1KQpmaWd1cmVfZmlsZSA8LSBmaWxlLnBhdGgoZmlndXJlX2RpciwgImJyYXNpbF9tYXNzX2JhbGFuY2UucG5nIikKZ2dwbG90Mjo6Z2dzYXZlKGZpZ3VyZV9maWxlLCBwX21hc3MsIHdpZHRoID0gOCwgaGVpZ2h0ID0gNSkKc2hvd19zYXZlZF9wbmcoZmlndXJlX2ZpbGUpCmBgYAoKIyMgQy4gQlJBU0lMIGFzIHRoZSBzaGlmdCB2YW5pc2hlcwoKRm9yIGVhY2ggc2hpZnQsIHRoZSBjZW50ZXJlZCB0cmFqZWN0b3J5IHVzZXMgQlJBU0lMIHdpdGggdGhlIHNoaWZ0ZWQKc3RpZmZuZXNzIG1hdHJpeCAkRytca2FwcGFeMkMkIGFuZCBzY2FsZSAkXGdhbW1hX1xrYXBwYT1cbWF4KFxrYXBwYV4yLFxnYW1tYV8qKSQuClRoZSBjb25zdGFudCBtb2RlIGZvbGxvd3Mgc2NhbGFyIGJhY2t3YXJkIEV1bGVyIHdpdGggZGVjYXkgcmF0ZQokXG51XGthcHBhXlxhbHBoYSQgYW5kIGZvcmNpbmcgbWVhbiBvbmUuIFdpdGggY29uc3RhbnQgZm9yY2luZywgaXRzCnRlcm1pbmFsIHZhbHVlIGlzIGV2YWx1YXRlZCBkaXJlY3RseSBmcm9tIHRoZSByZWN1cnJlbmNlLgoKVGhlIGZpbmFsLXRpbWUgJExfMiQgZXJyb3IgY29tcGFyZXMgdGhlIHJlY29uc3RydWN0ZWQgc29sdXRpb24gd2l0aCB0aGUKY29udGludW91cyBleGFjdCBzb2x1dGlvbiB1c2luZyB0ZW4tcG9pbnQgR2F1c3PigJNMZWdlbmRyZSBxdWFkcmF0dXJlIG9uIGVhY2gKZWxlbWVudC4gVGhlIG1haW4gdGFibGUgdXNlcyB0aGUgcGFwZXIncyBwcmVjaXNpb24uIFRoZSBtYXNzIHRhYmxlIG1lYXN1cmVzCmFncmVlbWVudCB3aXRoIGJvdGggdGhlIGRpc2NyZXRlIHJlY3VycmVuY2UgYW5kIHRoZSBjb250aW51b3VzIG1lYW4uCgpgYGB7ciB0cnVlLWRpZmYtYmVuY2htYXJrLXNtYWxsLXNoaWZ0fQpjb250aW51aXR5IDwtIHJlc3VsdCRjb250aW51aXR5CmtuaXRyOjprYWJsZShkYXRhLmZyYW1lKGthcHBhID0gZm9ybWF0KGNvbnRpbnVpdHkka2FwcGEsIHRyaW0gPSBUUlVFLCBzY2llbnRpZmljID0gVFJVRSksCiAgICBlcnJvciA9IGZvcm1hdEMoY29udGludWl0eSRlcnJvciwgZGlnaXRzID0gNSwgZm9ybWF0ID0gImUiKSksCiAgICBjb2wubmFtZXMgPSBjKCJrYXBwYSIsICJGaW5hbC10aW1lIEwyIGVycm9yIiksIGNhcHRpb24gPSAiQlJBU0lMIGVycm9yIGFzIHRoZSBzaGlmdCB2YW5pc2hlcyIpCmtuaXRyOjprYWJsZShjb250aW51aXR5W2MoImthcHBhIiwgImRpc2NyZXRlX21hc3NfZXJyb3IiLCAiY29udGludW91c19tYXNzX2RpZmZlcmVuY2UiKV0sCiAgICBmb3JtYXQuYXJncyA9IGxpc3Qoc2NpZW50aWZpYyA9IFRSVUUsIGRpZ2l0cyA9IDUpLCBjYXB0aW9uID0gIkZpbmFsLXRpbWUgbWFzcyBkaWFnbm9zdGljcyIpCmBgYAoKIyMgUmVwcm9kdWNpYmlsaXR5CgpBbGwgc2V0dGluZ3MsIG51bWVyaWNhbCB0YWJsZXMsIG1hc3MgdHJhamVjdG9yaWVzLCBzb3VyY2UgaGFzaGVzLCBwYWNrYWdlCnZlcnNpb25zLCBhbmQgZ2VuZXJhdGlvbiB0aW1lIGFyZSBzdG9yZWQgaW4gdGhlIGJlbmNobWFyaydzIG93biBSRFMgZmlsZS4KUERGIGZpZ3VyZXMgaGF2ZSBhIHNlcGFyYXRlIGJlbmNobWFyayBkaXJlY3RvcnkuIFRoZSBvcmlnaW5hbCBtYW51c2NyaXB0CnRpbWUgc2VxdWVuY2UgcmVtYWlucyBhdmFpbGFibGUgYWxvbmdzaWRlIHRoZSByZWZpbmVkIHNlcXVlbmNlLiBUaGUgbW9kYWwKYW5kIHNwZWN0cmFsIGNvbXBhcmlzb25zIGFib3ZlIGFyZSBleHBsaWNpdCBleHBlcmltZW50IG1lYXN1cmVtZW50cy4KVGhlIHN0YW5kYWxvbmUgaW50ZXJuYWwgdGVzdCBzdWl0ZSBhbmQgcGFyYW1ldGVyIHN3ZWVwcyBhcmUgc3RvcmVkIGluCmBET0NTL05BUC90cnVlX2RpZmZfaW50ZXJuYWwvYmVuY2htYXJrX2RpYWdub3Npc18yMDI2LTExLTIyYCBhbmQgYXJlIG5vdApleGVjdXRlZCB3aGVuIGtuaXR0aW5nIHRoaXMgcmVwb3J0Lgo=</div>
+<div id="rmd-source-code">LS0tCnRpdGxlOiAiQmVoYXZpb3IgYXMgdGhlIHNoaWZ0IHZhbmlzaGVzIgpkYXRlOiAiTGFzdCBtb2RpZmllZDogYHIgZm9ybWF0KFN5cy50aW1lKCksICclZC0lbS0lWS4nKWAiCm91dHB1dDoKICBodG1sX2RvY3VtZW50OgogICAgbWF0aGpheDogImh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vbWF0aGpheEAzL2VzNS90ZXgtbW1sLWNodG1sLmpzIgogICAgaGlnaGxpZ2h0OiBweWdtZW50cwogICAgdGhlbWU6IGZsYXRseQogICAgY29kZV9mb2xkaW5nOiBzaG93ICMgY2xhc3Muc291cmNlID0gImZvbGQtaGlkZSIgdG8gaGlkZSBjb2RlIGFuZCBhZGQgYSBidXR0b24gdG8gc2hvdyBpdAogICAgZGZfcHJpbnQ6IHBhZ2VkCiAgICB0b2M6IHRydWUKICAgIHRvY19mbG9hdDoKICAgICAgY29sbGFwc2VkOiB0cnVlCiAgICAgIHNtb290aF9zY3JvbGw6IHRydWUKICAgIG51bWJlcl9zZWN0aW9uczogdHJ1ZQogICAgZmlnX2NhcHRpb246IHRydWUKICAgIGNvZGVfZG93bmxvYWQ6IHRydWUKICAgIGNzczogdmlzdWFsLmNzcwogICAgc2VsZl9jb250YWluZWQ6IHRydWUKYWx3YXlzX2FsbG93X2h0bWw6IHRydWUKLS0tCgpbVGhlb3J5IGFuZCBmdW5jdGlvbnNdKGthcHBhMGZ1bmMuaHRtbCkKClRoaXMgbm90ZWJvb2sgcmVwcm9kdWNlcyBTZWN0aW9uIDcuNCwgKipCZWhhdmlvciBhcyB0aGUgc2hpZnQgdmFuaXNoZXMqKiwKb2YgYGthcHBhMGNhc2UudGV4YC4gSXQgbWVhc3VyZXMgdGhlIGZpbmFsLXRpbWUgZXJyb3Igb2YgdGhlIHJhdGlvbmFsCmRpc2NyZXRlIHNjaGVtZSBhdCB0aHJlZSBzaGlmdHMgd2l0aCB0aGUgbWVzaCwgdGltZSBzdGVwLCBhbmQgQlJBU0lMIG9yZGVyIGZpeGVkLgoKIyMgRGF0YSBhbmQgZXhhY3Qgc29sdXRpb24KCk9uIHRoZSB0YWRwb2xlIGdyYXBoLCB0YWtlIFwodV8wPWY9MStccGhpXzFcKSwgd2hlcmUgXChccGhpXzFcKSB2YW5pc2hlcyBvbgp0aGUgc3RlbSBhbmQgZXF1YWxzIFwoXHNpbigyXHBpIHgpXCkgb24gdGhlIGxvb3AuIFRoZSBjb25zdGFudCBtb2RlIGFuZApcKFxwaGlfMVwpIGhhdmUgZGVjYXkgcmF0ZXMKXFsKIGRfXGthcHBhPVxudVxrYXBwYV5cYWxwaGEsXHFxdWFkCiBhX1xrYXBwYT1cbnVcYmlnbChca2FwcGFeMisoMlxwaSleMlxiaWdyKV57XGFscGhhLzJ9LgpcXQpXcml0aW5nIFwoZ190KGEpPSgxLWVeey1hdH0pL2FcKSBmb3IgXChhPjBcKSBhbmQgXChnX3QoMCk9dFwpLCB0aGUKcmVmZXJlbmNlIHNvbHV0aW9uIGlzClxbCiB1X1xrYXBwYShzLHQpPWVeey1kX1xrYXBwYSB0fStnX3QoZF9ca2FwcGEpCiAgICtcYmlnbChlXnstYV9ca2FwcGEgdH0rZ190KGFfXGthcHBhKVxiaWdyKVxwaGlfMShzKS4KXF0KQXMgXChca2FwcGFcKSB0ZW5kcyB0byB6ZXJvLCB0aGUgbWVhbiB0ZW5kcyB0byBcKDErdFwpIGFuZCBcKGFfXGthcHBhXCkKdGVuZHMgdG8gXChcbnUoMlxwaSleXGFscGhhXCkuCgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1zZXR1cH0Ka25pdHI6Om9wdHNfY2h1bmskc2V0KGVuZ2luZSA9ICJSIiwgbWVzc2FnZSA9IEZBTFNFLCB3YXJuaW5nID0gVFJVRSwKICAgICAgICAgICAgICAgICAgICAgIGVycm9yID0gRkFMU0UsIGNhY2hlID0gRkFMU0UpCnNvbHZlcl9maWxlIDwtIHRlbXBmaWxlKGZpbGVleHQgPSAiLlIiKQppbnZpc2libGUoa25pdHI6OnB1cmwoImthcHBhMGZ1bmMuUm1kIiwgb3V0cHV0ID0gc29sdmVyX2ZpbGUsIHF1aWV0ID0gVFJVRSwgZG9jdW1lbnRhdGlvbiA9IDBMKSkKc3lzLnNvdXJjZShzb2x2ZXJfZmlsZSwgZW52aXIgPSBlbnZpcm9ubWVudCgpKQp1bmxpbmsoc29sdmVyX2ZpbGUpCmBgYAoKIyMgUGFyYW1ldGVycwoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1wYXJhbWV0ZXJzfQphbHBoYSA8LSAxLjIKVF9maW5hbCA8LSAwLjUKZGlmZnVzaW9uIDwtIDEKaCA8LSAyXi01CnRhdSA8LSAxZS02Cm0gPC0gMTZMCmdhbW1hX3N0YXIgPC0gMS8zCmthcHBhX3ZlY3RvciA8LSBjKDFlLTIsIDFlLTQsIDApCm91dHB1dF9maWxlIDwtICJkYXRhX2ZpbGVzL3RydWVfZGlmZl96ZXJvX3NoaWZ0X2JlbmNobWFyay5yZHMiCmBgYAoKRm9yIHRoZXNlIHRocmVlIHNoaWZ0cywgXChcZ2FtbWFfXGthcHBhPVxtYXgoXGthcHBhXjIsXGdhbW1hXyopPTEvM1wpLgpUaGUgY2VudGVyZWQgY29tcG9uZW50IHVzZXMgdGhlIEJSQVNJTCBzaGlmdGVkIHNwYXJzZSBzb2x2ZXMuIFRoZQpjb25zdGFudCBtb2RlIGZvbGxvd3Mgc2NhbGFyIGJhY2t3YXJkIEV1bGVyLCBhbmQgdGhlIGZ1bGwgc29sdXRpb24KaXMgcmVjb25zdHJ1Y3RlZCBhdCBcKFRcKS4gVGhlIGVycm9yIGluIFwoTF8yKFxHYW1tYSlcKSBpcyBldmFsdWF0ZWQKYWdhaW5zdCBcKHVfXGthcHBhKFxjZG90LFQpXCkgYnkgdGVuLXBvaW50IEdhdXNz4oCTTGVnZW5kcmUgcXVhZHJhdHVyZQpvbiBldmVyeSBlbGVtZW50LgoKIyMgQ29tcHV0YXRpb24KClJ1biB0aGUgcmVjb21wdXRlIGNodW5rIG1hbnVhbGx5IHRvIG92ZXJ3cml0ZSB0aGUgc2F2ZWQgcmVzdWx0cy4KS25pdHRpbmcgcmVhZHMgdGhlIHNhdmVkIHRhYmxlLgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1yZWNvbXB1dGUsIGV2YWw9RkFMU0V9CmthcHBhMF9jb21waWxlX3NhbXBsZWRfc29sdmVyKCkKZGF0YSA8LSBrYXBwYTBfdGFkcG9sZV9kYXRhKGgpCmdyaWQgPC0ga2FwcGEwX3RpbWVfZ3JpZChUX2ZpbmFsLCB0YXUpCnF1YWRyYXR1cmUgPC0ga2FwcGEwX2dhdXNzKDEwTCkKCmNvbnRpbnVpdHkgPC0gZG8uY2FsbChyYmluZCwgbGFwcGx5KGthcHBhX3ZlY3RvciwgZnVuY3Rpb24oa2FwcGEpIHsKICAgIHNvbHV0aW9uIDwtIGthcHBhMF9iZW5jaG1hcmtfc2hpZnRlZF9maW5hbChkYXRhLCBncmlkLCBhbHBoYSwgZGlmZnVzaW9uLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGthcHBhLCBnYW1tYV9zdGFyLCBtKQogICAgZXhhY3QgPC0gZnVuY3Rpb24oZWRnZSwgeCkga2FwcGEwX2JlbmNobWFya19leGFjdChlZGdlLCB4LCBUX2ZpbmFsLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGFscGhhLCBkaWZmdXNpb24sIGthcHBhKQogICAgZXJyb3IgPC0ga2FwcGEwX2ZpbmFsX2Vycm9yKGRhdGEkbWVzaCwgc29sdXRpb24kZmluYWwsIGV4YWN0LCBxdWFkcmF0dXJlKQogICAgZGF0YS5mcmFtZShrYXBwYSA9IGthcHBhLCBlcnJvciA9IGVycm9yKQp9KSkKCnBhcmFtZXRlcnMgPC0gbGlzdChhbHBoYSA9IGFscGhhLCBUX2ZpbmFsID0gVF9maW5hbCwgZGlmZnVzaW9uID0gZGlmZnVzaW9uLAogICAgaCA9IGgsIHRhdSA9IGdyaWQkdGltZV9zdGVwLCBtID0gbSwgZ2FtbWFfc3RhciA9IGdhbW1hX3N0YXIsIGthcHBhX3ZlY3RvciA9IGthcHBhX3ZlY3RvcikKZGlyLmNyZWF0ZShkaXJuYW1lKG91dHB1dF9maWxlKSwgcmVjdXJzaXZlID0gVFJVRSwgc2hvd1dhcm5pbmdzID0gRkFMU0UpCnNhdmVSRFMobGlzdChwYXJhbWV0ZXJzID0gcGFyYW1ldGVycywgY29udGludWl0eSA9IGNvbnRpbnVpdHkpLCBvdXRwdXRfZmlsZSkKYGBgCgojIyBSZXN1bHRzIHsjYmVoYXZpb3ItYXMtdGhlLXNoaWZ0LXZhbmlzaGVzfQoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1sb2FkLXJlc3VsdHN9CnJlc3VsdCA8LSByZWFkUkRTKG91dHB1dF9maWxlKQpjb250aW51aXR5IDwtIHJlc3VsdCRjb250aW51aXR5CmBgYAoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1zbWFsbC1zaGlmdH0Ka25pdHI6OmthYmxlKAogICAgZGF0YS5mcmFtZShrYXBwYSA9IGZvcm1hdChjb250aW51aXR5JGthcHBhLCBzY2llbnRpZmljID0gVFJVRSwgdHJpbSA9IFRSVUUpLAogICAgICAgICAgICAgICBlcnJvciA9IGZvcm1hdEMoY29udGludWl0eSRlcnJvciwgZm9ybWF0ID0gImUiLCBkaWdpdHMgPSA1KSksCiAgICBjb2wubmFtZXMgPSBjKCJTaGlmdCIsICJGaW5hbC10aW1lIEwyIGVycm9yIiksCiAgICBjYXB0aW9uID0gIkZpbmFsLXRpbWUgZXJyb3Igb2YgdGhlIHJhdGlvbmFsIGRpc2NyZXRlIHNjaGVtZSBhcyB0aGUgc2hpZnQgdmFuaXNoZXMiKQpgYGAKCkZvciB0aGUgcGFwZXIgc2V0dGluZ3MsIHRoZSBlcnJvciBjaGFuZ2VzIGJ5IGFib3V0IFwoMS40NFx0aW1lczEwXnstOX1cKQpmcm9tIFwoXGthcHBhPTEwXnstMn1cKSB0byB6ZXJvLiBUaGUgZXJyb3JzIGF0IFwoXGthcHBhPTEwXnstNH1cKSBhbmQKXChca2FwcGE9MFwpIGFncmVlIGF0IHRoZSBkaXNwbGF5ZWQgcHJlY2lzaW9uLiBUaGlzIGlzIGNvbnNpc3RlbnQgd2l0aAp0aGUgcGFwZXIncyB1bmlmb3JtIHNwYWNl4oCTdGltZSBlcnJvciBib3VuZC4K</div>
 
 
 </div>

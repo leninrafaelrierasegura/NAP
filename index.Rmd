@@ -23,6 +23,6 @@ reads the saved numerical results and redraws the figures.
 
 ## Behavior as the shift vanishes
 
-[Section C of the benchmark](true_diff_zero_shift_benchmark.html#c.-brasil-as-the-shift-vanishes)
+[Small-shift benchmark](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes)
 reports the final-time errors of the fixed-order BRASIL scheme at the three
 shifts used in the paper.

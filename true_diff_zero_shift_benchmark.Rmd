@@ -1,5 +1,5 @@
 ---
-title: "Zero-shift benchmark: spectral convergence, BRASIL mass balance, and small shifts"
+title: "Behavior as the shift vanishes"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
@@ -20,20 +20,34 @@ output:
 always_allow_html: true
 ---
 
-[Zero-shift theory](kappa0func.html)
+[Theory and functions](kappa0func.html)
 
-The tadpole benchmark uses nonzero-mean data. It reports spectral FEM
-convergence, a zero-shift BRASIL order sweep, and the paper's final-time
-BRASIL errors at three small shifts.
+This notebook reproduces Section 7.4, **Behavior as the shift vanishes**,
+of `kappa0case.tex`. It measures the final-time error of the rational
+discrete scheme at three shifts with the mesh, time step, and BRASIL order fixed.
 
-## Running and knitting
+## Data and exact solution
 
-Edit the parameters and run the recompute chunk to overwrite the saved results.
-Run the remaining chunks to load and plot them. Knitting uses the saved results.
+On the tadpole graph, take \(u_0=f=1+\phi_1\), where \(\phi_1\) vanishes on
+the stem and equals \(\sin(2\pi x)\) on the loop. The constant mode and
+\(\phi_1\) have decay rates
+\[
+ d_\kappa=\nu\kappa^\alpha,\qquad
+ a_\kappa=\nu\bigl(\kappa^2+(2\pi)^2\bigr)^{\alpha/2}.
+\]
+Writing \(g_t(a)=(1-e^{-at})/a\) for \(a>0\) and \(g_t(0)=t\), the
+reference solution is
+\[
+ u_\kappa(s,t)=e^{-d_\kappa t}+g_t(d_\kappa)
+   +\bigl(e^{-a_\kappa t}+g_t(a_\kappa)\bigr)\phi_1(s).
+\]
+As \(\kappa\) tends to zero, the mean tends to \(1+t\) and \(a_\kappa\)
+tends to \(\nu(2\pi)^\alpha\).
+
 
 ```{r true-diff-benchmark-setup}
 knitr::opts_chunk$set(engine = "R", message = FALSE, warning = TRUE,
-                      error = FALSE, cache = FALSE, dev = "png", fig.width = 8, fig.height = 5)
+                      error = FALSE, cache = FALSE)
 solver_file <- tempfile(fileext = ".R")
 invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
 sys.source(solver_file, envir = environment())
@@ -42,404 +56,67 @@ unlink(solver_file)
 
 ## Parameters
 
-All physical and numerical settings are explicit. Unlike the four
-mean-zero convergence studies, this benchmark intentionally uses
-`u0 = f = 1 + phi`. The forcing is constant in time and has spatial mean 1.
-
 ```{r true-diff-benchmark-parameters}
 alpha <- 1.2
 T_final <- 0.5
 diffusion <- 1
+h <- 2^-5
+tau <- 1e-6
+m <- 16L
 gamma_star <- 1/3
-spatial_h <- 1/c(8,16,32,64)
-spatial_tau <- 1e-6
-temporal_h <- 1/32
-temporal_paper_N <- c(5L,10L,20L,40L,80L,160L)
-# Refined sequence for the first-order asymptotic regime (same PDE and h).
-temporal_N <- as.integer(80L*2^(0:7))
-rational_h <- 1/32
-rational_tau <- 0.01
-m_vector <- 2:16
-continuity_h <- 1/32
-continuity_tau <- 1e-6
-continuity_m <- 16L
 kappa_vector <- c(1e-2, 1e-4, 0)
 output_file <- "data_files/true_diff_zero_shift_benchmark.rds"
-pdf_dir <- "data_files/true_diff_zero_shift_benchmark"
-figure_dir <- "figures/true_diff_zero_shift_benchmark"
 ```
 
-## Data, projections, and exact solution
-
-The connected tadpole has a stem of length 1 and a loop parameterized by
-$x\in[0,2]$. Let $\phi=0$ on the stem and $\phi(x)=\sin(2\pi x)$ on
-the loop. Then $\int_\Gamma\phi=0$, $\|\phi\|_{L_2}=1$, and
-$-\Delta_\Gamma\phi=(2\pi)^2\phi$. With $u_0=f=1+\phi$ and zero shift,
-$$
- u(s,t)=1+t+\left(e^{-at}+\frac{1-e^{-at}}a\right)\phi(s),
- \qquad a=\nu(2\pi)^\alpha,\qquad M(t)=3(1+t).
-$$
-Consistent P1 mass and stiffness matrices are assembled with both loop
-endpoints identified at the junction. Initial and forcing data use
-$L_2$ projection; ten-point Gauss--Legendre quadrature on every interval
-assembles the smooth loads and evaluates the continuous final-time error.
-The known zero integral of the phi load is enforced only at quadrature
-roundoff. No continuous eigenpair is used to advance the numerical solution.
+For these three shifts, \(\gamma_\kappa=\max(\kappa^2,\gamma_*)=1/3\).
+The centered component uses the BRASIL shifted sparse solves. The
+constant mode follows scalar backward Euler, and the full solution
+is reconstructed at \(T\). The error in \(L_2(\Gamma)\) is evaluated
+against \(u_\kappa(\cdot,T)\) by ten-point Gauss–Legendre quadrature
+on every element.
 
 ## Computation
 
-This manual chunk is the only action that computes or overwrites the
-benchmark result. It does not run the separate internal test suite.
+Run the recompute chunk manually to overwrite the saved results.
+Knitting reads the saved table.
 
 ```{r true-diff-benchmark-recompute, eval=FALSE}
-started <- proc.time()[["elapsed"]]
-notebook_file <- "true_diff_zero_shift_benchmark.Rmd"
-mesh_sizes <- unique(c(spatial_h, temporal_h, rational_h))
-meshes <- lapply(mesh_sizes, function(h) {
-    data <- kappa0_tadpole_data(h)
-    list(data = data, spectrum = kappa0_discrete_spectrum(data$C, data$G))
-})
-mesh_at <- function(h) meshes[[match(h, mesh_sizes)]]
-exact_zero <- function(edge, x) kappa0_benchmark_exact(edge, x, T_final, alpha, diffusion)
-
-# A. Spectral FEM convergence in space and time at zero shift.
-space_grid <- kappa0_time_grid(T_final, spatial_tau)
-spatial <- do.call(rbind, lapply(spatial_h, function(h) {
-    mesh <- mesh_at(h)
-    data <- mesh$data
-    u <- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion, N = space_grid$N)
-    data.frame(h = data$mesh$h, error = kappa0_final_error(data$mesh, u, exact_zero),
-        mass_error = abs(sum(data$C %*% u) - 3 * (1 + T_final)), tau = space_grid$time_step)
-}))
-local_rates <- function(error, axis) {
-    c(NA_real_, log(head(error, -1L) / tail(error, -1L)) / log(head(axis, -1L) / tail(axis, -1L)))
-}
-spatial$rate <- local_rates(spatial$error, spatial$h)
-
-mesh <- mesh_at(temporal_h)
-data <- mesh$data
-semidiscrete <- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion)
-temporal_table <- function(step_counts) {
-    table <- do.call(rbind, lapply(step_counts, function(N) {
-        u <- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion, N = N)
-        data.frame(tau = T_final / N, N = N, error = kappa0_l2_norm(data$C, u - semidiscrete),
-            mass_error = abs(sum(data$C %*% u) - 3 * (1 + T_final)))
-    }))
-    table$rate <- local_rates(table$error, table$tau)
-    table$error_per_tau <- table$error / table$tau
-    table
-}
-temporal <- temporal_table(temporal_N)
-temporal_paper <- temporal_table(temporal_paper_N)
-temporal_fit <- data.frame(reference = 1, observed = unname(coef(lm(log(error) ~ log(tau), data = temporal))[2L]),
-    N_min = min(temporal$N), N_max = max(temporal$N))
-
-positive <- seq.int(2L, nrow(data$C))
-rates <- diffusion * mesh$spectrum$values[positive]^(alpha / 2)
-V <- mesh$spectrum$vectors
-initial <- as.numeric(Matrix::crossprod(V, data$C %*% data$initial))[positive]
-load <- as.numeric(Matrix::crossprod(V, data$spatial_load))[positive]
-temporal_fit$asymptotic_error_constant <- T_final / 2 *
-    sqrt(sum(((initial - load / rates) * rates^2 * exp(-T_final * rates))^2))
-temporal_fit$finest_error_per_tau <- tail(temporal$error_per_tau, 1L)
-temporal_fit$finest_ratio_relative_gap <- abs(temporal_fit$finest_error_per_tau /
-    temporal_fit$asymptotic_error_constant - 1)
-
-# B. Compare each BRASIL order with exact-discrete backward Euler at zero shift.
-mesh <- mesh_at(rational_h)
-grid <- kappa0_time_grid(T_final, rational_tau)
-reference <- kappa0_benchmark_rational_reference(mesh$data, mesh$spectrum, grid,
-                                                alpha, diffusion, gamma_star)
-orders <- lapply(m_vector, function(m) {
-    kappa0_benchmark_rational_case(mesh$data, grid, reference, alpha, diffusion, gamma_star, m)
-})
-rational <- do.call(rbind, lapply(orders, `[[`, "error"))
-rational_mass <- do.call(rbind, lapply(orders, `[[`, "mass"))
-
-# C. Hold the rational order and discretization fixed and vary the shift.
 kappa0_compile_sampled_solver()
-data <- kappa0_tadpole_data(continuity_h)
-grid <- kappa0_time_grid(T_final, continuity_tau)
+data <- kappa0_tadpole_data(h)
+grid <- kappa0_time_grid(T_final, tau)
+quadrature <- kappa0_gauss(10L)
+
 continuity <- do.call(rbind, lapply(kappa_vector, function(kappa) {
-    solution <- kappa0_benchmark_shifted_final(data, grid, alpha, diffusion, kappa, gamma_star, continuity_m)
-    exact <- function(edge, x) kappa0_benchmark_exact(edge, x, T_final, alpha, diffusion, kappa)
-    mass <- sum(data$C %*% solution$final)
-    exact_mean <- kappa0_benchmark_scalar(diffusion * kappa^alpha, T_final)
-    data.frame(kappa = kappa, error = kappa0_final_error(data$mesh, solution$final, exact),
-        discrete_mass_error = abs(mass - data$mesh$volume * solution$mean),
-        continuous_mass_difference = abs(mass - data$mesh$volume * exact_mean))
+    solution <- kappa0_benchmark_shifted_final(data, grid, alpha, diffusion,
+                                               kappa, gamma_star, m)
+    exact <- function(edge, x) kappa0_benchmark_exact(edge, x, T_final,
+                                                     alpha, diffusion, kappa)
+    error <- kappa0_final_error(data$mesh, solution$final, exact, quadrature)
+    data.frame(kappa = kappa, error = error)
 }))
 
-settings <- list(alpha=alpha,T_final=T_final,diffusion=diffusion,kappa=0,
-    gamma_star=gamma_star,spatial_h=spatial_h,spatial_tau=spatial_tau,
-    temporal_h=temporal_h,temporal_N=temporal_N,temporal_paper_N=temporal_paper_N,
-    rational_h=rational_h,
-    rational_tau=rational_tau,m_vector=m_vector,continuity_h=continuity_h,
-    continuity_tau=continuity_tau,continuity_m=continuity_m,kappa_vector=kappa_vector)
-result <- list(parameters = settings, spatial = spatial, temporal = temporal, temporal_paper = temporal_paper,
-    temporal_fit = temporal_fit, rational = rational, rational_spectrum = reference$spectrum,
-    projected_phi_norm = reference$projected_phi_norm, rational_mass = rational_mass, continuity = continuity,
-    source_hashes = tools::md5sum(c("kappa0func.Rmd", notebook_file)),
-    package_versions = vapply(c("Matrix", "rSPDE", "Rcpp", "RcppEigen"), function(package)
-        as.character(utils::packageVersion(package)), character(1)),
-    elapsed_seconds = proc.time()[["elapsed"]] - started,
-    generated_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z", tz = "Asia/Riyadh"))
+parameters <- list(alpha = alpha, T_final = T_final, diffusion = diffusion,
+    h = h, tau = grid$time_step, m = m, gamma_star = gamma_star, kappa_vector = kappa_vector)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
-saveRDS(result, output_file)
+saveRDS(list(parameters = parameters, continuity = continuity), output_file)
 ```
 
-## Load saved results
+## Results {#behavior-as-the-shift-vanishes}
 
 ```{r true-diff-benchmark-load-results}
 result <- readRDS(output_file)
-settings <- result$parameters
-knitr::kable(data.frame(parameter = names(settings),
-    value = vapply(settings, function(value) paste(value, collapse = ", "), character(1))))
-cat("Generated:", result$generated_at, "\nComputation seconds:", result$elapsed_seconds, "\n")
-dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+continuity <- result$continuity
 ```
-
-## A. Reproduce the manuscript's spectral FEM benchmark
-
-Use the complete generalized eigensystem $GV=CV\Lambda$, $V^TCV=I$,
-with the known constant vector and exactly zero constant eigenvalue.
-All positive discrete eigenpairs are retained. The fractional power is
-**exact in this discrete spectrum**, with no rational approximation.
-
-For autonomous forcing, the mode with decay rate $d$ has the BE value
-$$
- y^N=(1+\tau d)^{-N}y^0+
-       \frac{1-(1+\tau d)^{-N}}d\,g.
-$$
-At $d=0$, the forcing multiplier is $T=N\tau$. Evaluating this closed
-recurrence gives the same BE solution as repeating every step, and makes
-the manuscript's $\tau=10^{-6}$ affordable without dense time marching.
-`log1p` and `expm1` avoid cancellation near zero.
-
-Spatial errors below compare with the continuous exact solution at $T$.
-Temporal errors compare with exact **semidiscrete** evolution at the same
-$h$, separating time error from spatial error. The manuscript's six time
-steps are retained in a separate table. The temporal plot separates the original and refined ranges. The fitted
-slope uses the explicit refined sequence N=80,...,10240: the coarse original sequence
-started at tau=0.1, where the excited mode's decay rate times tau is about
-0.91, outside the small-step asymptotic regime. The local rates approach
-one under refinement, and `error_per_tau` approaches a constant. No points
-are deleted from the original reproduction table. Refining time against a
-continuous reference instead would eventually reveal spatial error; that
-is deliberately excluded from this isolated temporal comparison. The expected limiting rates
-are two and one, respectively. The absolute mass error at zero shift is
-measured against $3(1+T)$.
-
-For an autonomous positive mode with rate a_j, initial coefficient
-c_j and forcing coefficient g_j, the final-time temporal difference is
-$$
- (c_j-g_j/a_j)\left[(1+\tau a_j)^{-T/\tau}-e^{-Ta_j}\right].
-$$
-Its leading term is proportional to tau. Mass-orthonormality therefore
-predicts the constant in E_tau ~ C_time*tau:
-$$
- C_{\rm time}=\frac T2\left(\sum_{j\ge2}
- |(c_j-g_j/a_j)a_j^2e^{-Ta_j}|^2\right)^{1/2}.
-$$
-The dashed temporal guide uses this computed analytical constant, not a
-fit to the error values. The table also compares E_tau/tau with C_time.
-The zero mode is exact and has no contribution to this temporal difference.
-
-```{r true-diff-benchmark-spectral-tables}
-knitr::kable(result$spatial,digits=12,caption="Spectral FEM spatial convergence; no rational error")
-knitr::kable(result$temporal_paper[,c("tau","N","error","mass_error","rate")],digits=12,
-             caption="Original manuscript time sequence, retained for comparison")
-knitr::kable(result$temporal,digits=12,
-             caption="Refined isolated temporal convergence: asymptotic first-order regime")
-knitr::kable(result$temporal_fit,digits=8,caption="Fit over all refined temporal points")
-```
-
-```{r true-diff-benchmark-spectral-plots}
-space <- result$spatial
-space$guide <- exp(mean(log(space$error)-2*log(space$h)))*space$h^2
-p_space <- ggplot2::ggplot(space,ggplot2::aes(h,error))+
-    ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::geom_line(ggplot2::aes(y=guide),linetype="dashed")+
-    ggplot2::scale_x_log10()+ggplot2::scale_y_log10()+
-    ggplot2::labs(x="h",y="Final-time L2 error",title="Spectral FEM: spatial convergence")+
-    ggplot2::theme_minimal()
-time <- result$temporal
-time$guide <- result$temporal_fit$asymptotic_error_constant*time$tau
-paper_time <- result$temporal_paper
-paper_time$guide <- result$temporal_fit$asymptotic_error_constant*paper_time$tau
-paper_time$sequence <- "Original manuscript sequence"
-time$sequence <- "Refined asymptotic sequence"
-plot_time <- rbind(paper_time,time)
-plot_time$sequence <- factor(plot_time$sequence,
-    levels=c("Original manuscript sequence","Refined asymptotic sequence"))
-p_time <- ggplot2::ggplot(plot_time,ggplot2::aes(tau,error))+
-    ggplot2::geom_line()+ggplot2::geom_point()+
-    ggplot2::geom_line(ggplot2::aes(y=guide),linetype="dashed",colour="#2166ac")+
-    ggplot2::facet_wrap(~sequence,scales="free",nrow=1)+
-    ggplot2::scale_x_log10()+ggplot2::scale_y_log10()+
-    ggplot2::labs(x="tau",y="Final-time semidiscrete L2 difference",
-        title="Spectral FEM: temporal convergence",
-        subtitle=sprintf("Refined-grid fitted slope %.5f; dashed guides have slope 1",result$temporal_fit$observed),
-        caption="Both time sequences are shown in full. Dashed guides use the predicted leading term C_time * tau.")+
-    ggplot2::theme_minimal()+ggplot2::theme(plot.caption=ggplot2::element_text(hjust=0))
-ggplot2::ggsave(file.path(pdf_dir, "spectral_spatial.pdf"), p_space, width = 8, height = 5)
-figure_file <- file.path(figure_dir, "spectral_spatial.png")
-ggplot2::ggsave(figure_file, p_space, width = 8, height = 5)
-show_saved_png(figure_file)
-
-ggplot2::ggsave(file.path(pdf_dir, "spectral_temporal.pdf"), p_time, width = 8, height = 5)
-figure_file <- file.path(figure_dir, "spectral_temporal.png")
-ggplot2::ggsave(figure_file, p_time, width = 8, height = 5)
-show_saved_png(figure_file)
-```
-
-## B. BRASIL with the same nonzero-mean data
-
-This is an additional experiment beyond the manuscript's spectral table.
-At fixed h and tau, advance each BRASIL trajectory through every backward
-Euler step and compare it with exact-discrete BE using the **same** initial
-projection, load, mesh, and time grid. The reported rational error is
-$$
- E_m^2=\tau\sum_{k=1}^N
- (U_h^k-U_{h,m}^k)^TC(U_h^k-U_{h,m}^k).
-$$
-It includes neither continuous spatial nor temporal discretization error.
-The final-time discrete difference is reported separately. The constant
-mode is restored using its exact discrete mean recurrence, so at every
-node the mass should be $3(1+t_k)$, independently of m. Here mass grows
-because of the forcing; the quantity being verified is **mass balance**.
-
-The dedicated [isolated-m convergence study](nonzero_mean_conv_in_m_isolated.html)
-uses the richer 16-mode initial data and remains the main solution-level
-rational convergence experiment. This single-mode benchmark verifies its
-particular evolution and mass balance; the additional spectral bound below
-measures approximation quality over the wider discrete spectrum.
-
-### Diagnosis of the single-mode rational curve
-
-On this aligned uniform mesh, the projected sine excites one positive
-**eigenvalue**, possibly represented by two rotated eigenvectors in its
-repeated eigenspace. Thus the rational solution error probes the BRASIL
-approximation at essentially one argument
-$x_\phi=\gamma_*/\lambda_{\phi,h}\approx0.008416$.
-As m changes, the approximant's error extrema and zeros change around
-this fixed spectral sampling point. Its pointwise error can increase at an individual
-order even though the overall approximation improves. The original sparse
-trajectory and the independent full-modal calculation agree at about
-$3\times10^{-14}$ in the diagnosed run: the wiggles are not a failure of
-the sparse stepping or mass split.
-
-We retain all solution-error points and gamma*=1/3. An internal sweep of
-admissible scales 1/3, 1, and pi^2/4 confirmed that a tighter scale does not
-remove single-point oscillations or improve every individual order. The
-physical benchmark data are unchanged. The following spectral diagnostic
-makes the broader rational convergence visible without changing the data
-or filtering orders.
-
-For each positive FEM eigenvalue, write
-$$
- a_j=\nu\lambda_{j,h}^{\alpha/2},\quad
- \widehat a_{j,m}=\frac{\nu\gamma_*^{\alpha/2}}
-                         {S_m(\lambda_{j,h}/\gamma_*)},\quad
- q_j=(1+\tau a_j)^{-1},\quad H_{j,m}=(1+\tau\widehat a_{j,m})^{-1}.
-$$
-For the fixed-mesh family with initial coefficients g and autonomous
-forcing coefficients g, define the unit modal responses
-$$
- z_j^k=q_j^k+\frac{1-q_j^k}{a_j},\qquad
- \widehat z_{j,m}^k=H_{j,m}^k+
-                         \frac{1-H_{j,m}^k}{\widehat a_{j,m}}.
-$$
-Mass-orthonormality gives the exact finite-dimensional induced norm
-$$
- B_m=\max_{j\ge2}\left(\tau\sum_{k=1}^N
-                |z_j^k-\widehat z_{j,m}^k|^2\right)^{1/2}.
-$$
-It examines **all** positive discrete modes instead of the single excited
-eigenvalue. In exact arithmetic the physical benchmark satisfies
-$E_m\le\|P_h\phi\|_C B_m$. This is a bound for this discrete initial/forcing
-family, not for arbitrary time-dependent forcing or the continuum error.
-The constant component is exact and contributes zero to both differences.
-
-`modal_error` uses the actual projected initial and forcing coefficients;
-it is an independent evaluation of the same E_m as the sparse trajectory.
-`sampled_source_uniform_error` is a sampled maximum of
-$|r_m(x)-x^{\alpha/2}|$ on [0,1], including zero. It is an approximation
-diagnostic, not a certified continuous supremum. Monotonicity of B_m is
-an observation for these parameters, not an imposed constraint or theorem.
-
-```{r true-diff-benchmark-rational-table}
-knitr::kable(result$rational[,c("m","error","modal_error","sparse_modal_disagreement",
-    "final_error","max_mass_error","resolved")],digits=14,
-    caption="All single-mode solution errors and their independent modal verification")
-knitr::kable(result$rational[,c("m","operator_error","resolvent_error",
-    "source_point_error","sampled_source_uniform_error")],digits=14,
-    caption="All-positive-mode and source-approximation diagnostics")
-knitr::kable(subset(result$rational_spectrum,excited),digits=12,
-    caption="Excited positive modes; a repeated eigenvalue is one spectral sampling point")
-```
-
-```{r true-diff-benchmark-rational-plots}
-physical <- data.frame(m=result$rational$m,error=result$rational$error,
-                       quantity="Single-mode solution error")
-bound <- data.frame(m=result$rational$m,error=result$rational$operator_bound_for_phi,
-                    quantity="All-positive-mode spectral bound")
-curves <- rbind(physical,bound)
-p_rational <- ggplot2::ggplot(curves,ggplot2::aes(sqrt(m),error,colour=quantity,shape=quantity))+
-    ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_y_log10()+
-    ggplot2::labs(x="sqrt(m)",y="Space-time L2 difference / spectral bound",colour=NULL,shape=NULL,
-        title="BRASIL: single-mode error and full-spectrum convergence",
-        caption="All orders are retained. The bound applies to the fixed-mesh family u0=g, f=g.")+
-    ggplot2::theme_minimal()+ggplot2::theme(legend.position="bottom")
-orders <- result$rational$m
-selected <- unique(c(min(orders), orders[ceiling(length(orders) / 2)], max(orders)))
-mass <- result$rational_mass[result$rational_mass$m %in% selected,]
-mass$order <- factor(mass$m)
-p_mass <- ggplot2::ggplot(mass,ggplot2::aes(time,mass,colour=order,group=order))+
-    ggplot2::geom_line()+
-    ggplot2::geom_line(data=mass[mass$m==selected[1],],ggplot2::aes(y=expected_mass),colour="black",linetype="dashed")+
-    ggplot2::labs(x="Time",y="Total mass",colour="m",title="Mass balance: M(t) = 3(1+t)")+
-    ggplot2::theme_minimal()
-ggplot2::ggsave(file.path(pdf_dir, "brasil_rational.pdf"), p_rational, width = 8, height = 5)
-figure_file <- file.path(figure_dir, "brasil_rational.png")
-ggplot2::ggsave(figure_file, p_rational, width = 8, height = 5)
-show_saved_png(figure_file)
-
-ggplot2::ggsave(file.path(pdf_dir, "brasil_mass_balance.pdf"), p_mass, width = 8, height = 5)
-figure_file <- file.path(figure_dir, "brasil_mass_balance.png")
-ggplot2::ggsave(figure_file, p_mass, width = 8, height = 5)
-show_saved_png(figure_file)
-```
-
-## C. BRASIL as the shift vanishes
-
-For each shift, the centered trajectory uses BRASIL with the shifted
-stiffness matrix $G+\kappa^2C$ and scale $\gamma_\kappa=\max(\kappa^2,\gamma_*)$.
-The constant mode follows scalar backward Euler with decay rate
-$\nu\kappa^\alpha$ and forcing mean one. With constant forcing, its
-terminal value is evaluated directly from the recurrence.
-
-The final-time $L_2$ error compares the reconstructed solution with the
-continuous exact solution using ten-point Gauss–Legendre quadrature on each
-element. The main table uses the paper's precision. The mass table measures
-agreement with both the discrete recurrence and the continuous mean.
 
 ```{r true-diff-benchmark-small-shift}
-continuity <- result$continuity
-knitr::kable(data.frame(kappa = format(continuity$kappa, trim = TRUE, scientific = TRUE),
-    error = formatC(continuity$error, digits = 5, format = "e")),
-    col.names = c("kappa", "Final-time L2 error"), caption = "BRASIL error as the shift vanishes")
-knitr::kable(continuity[c("kappa", "discrete_mass_error", "continuous_mass_difference")],
-    format.args = list(scientific = TRUE, digits = 5), caption = "Final-time mass diagnostics")
+knitr::kable(
+    data.frame(kappa = format(continuity$kappa, scientific = TRUE, trim = TRUE),
+               error = formatC(continuity$error, format = "e", digits = 5)),
+    col.names = c("Shift", "Final-time L2 error"),
+    caption = "Final-time error of the rational discrete scheme as the shift vanishes")
 ```
 
-## Reproducibility
-
-All settings, numerical tables, mass trajectories, source hashes, package
-versions, and generation time are stored in the benchmark's own RDS file.
-PDF figures have a separate benchmark directory. The original manuscript
-time sequence remains available alongside the refined sequence. The modal
-and spectral comparisons above are explicit experiment measurements.
-The standalone internal test suite and parameter sweeps are stored in
-`DOCS/NAP/true_diff_internal/benchmark_diagnosis_2026-11-22` and are not
-executed when knitting this report.
+For the paper settings, the error changes by about \(1.44\times10^{-9}\)
+from \(\kappa=10^{-2}\) to zero. The errors at \(\kappa=10^{-4}\) and
+\(\kappa=0\) agree at the displayed precision. This is consistent with
+the paper's uniform space–time error bound.
