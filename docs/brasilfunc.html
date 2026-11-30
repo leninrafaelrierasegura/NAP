@@ -13,7 +13,7 @@
 
 <title>BRASIL theory and matrix-solver functions</title>
 
-<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -1641,9 +1641,10 @@ coefficient structure used here.</p>
 }
 
 brasil_coefficients &lt;- function(m, beta) {
-    stopifnot(length(m) == 1L, is.finite(m), m %in% brasil_supported_orders(), length(beta) == 1L, is.finite(beta),
-        beta &gt; 0, beta &lt; 1)
-    table &lt;- get(paste0(&quot;m_brasil&quot;, m, &quot;t&quot;), envir = asNamespace(&quot;rSPDE&quot;))
+    stopifnot(length(m) == 1L, length(beta) == 1L, beta &gt; 0, beta &lt; 1)
+    table &lt;- get0(paste0(&quot;m_brasil&quot;, m, &quot;t&quot;), envir = asNamespace(&quot;rSPDE&quot;), inherits = FALSE)
+    if (is.null(table))
+        stop(&quot;No BRASIL coefficient table for m = &quot;, m, &quot;.&quot;)
     tolerance &lt;- 32 * .Machine$double.eps * max(1, abs(beta))
     index &lt;- which(abs(table$alpha - beta) &lt;= tolerance)
     value &lt;- function(column) {
@@ -1680,6 +1681,7 @@ brasil_partial_fractions &lt;- function(coefficients, time_step, scaling) {
     constant &lt;- coefficients$constant
     poles &lt;- numeric(length(p))
     denominator &lt;- function(y) constant + strength + sum(r/(y - p))
+    # There is one pole left of the first source pole and one in each gap.
     for (i in seq_along(p)) {
         upper &lt;- p[i]
         lower &lt;- if (i == 1L)
@@ -1688,6 +1690,7 @@ brasil_partial_fractions &lt;- function(coefficients, time_step, scaling) {
         if (i == 1L)
             while (denominator(lower) &lt;= 0) lower &lt;- 2 * lower
         width &lt;- upper - lower
+        # Solve on a unit interval and use the one-sided limits at source poles.
         normalized &lt;- function(t) {
             if (t == 0 &amp;&amp; i &gt; 1L)
                 return(.Machine$double.xmax)
@@ -1702,6 +1705,7 @@ brasil_partial_fractions &lt;- function(coefficients, time_step, scaling) {
     remainder &lt;- constant/(constant + strength)
     stopifnot(all(is.finite(c(poles, residues, remainder))), all(poles &lt; 0), all(residues &gt; 0), remainder &gt;= 0,
         remainder &lt; 1)
+    # Check that the partial fractions recover the time-step transfer.
     y &lt;- 10^seq(0, 12, length.out = 257L)
     inverse &lt;- brasil_inverse(y, coefficients)
     expected &lt;- inverse/(inverse + strength)
@@ -1722,27 +1726,25 @@ preserved. The original R loop is retained as
 <code>solve_fractional_evolution_error_R()</code> for numerical
 comparisons.</p>
 <pre class="r"><code>my.fractional.operators.frac &lt;- function(L, beta, C, scale.factor, m = 1, time_step, diffusion = 1) {
-    stopifnot(length(diffusion) == 1L, is.finite(diffusion), diffusion &gt; 0, length(time_step) == 1L, is.finite(time_step),
-        time_step &gt; 0, length(beta) == 1L, is.finite(beta), beta &gt; 0, beta &lt;= 1, length(scale.factor) == 1L, is.finite(scale.factor),
-        scale.factor &gt; 0)
-    L &lt;- L/scale.factor
+    stopifnot(all(is.finite(c(diffusion, time_step, beta, scale.factor))),
+              diffusion &gt; 0, time_step &gt; 0, beta &gt; 0, beta &lt;= 1, scale.factor &gt; 0)
+    factorize &lt;- function(A) Matrix::Cholesky(Matrix::forceSymmetric(A), LDL = FALSE)
+
     if (beta == 1) {
-        L &lt;- L * scale.factor^beta
         lhs &lt;- C + time_step * diffusion * L
-        return(list(C = C, L = L, m = m, beta = beta, diffusion = diffusion, LHS = lhs, factorization = Matrix::Cholesky(Matrix::forceSymmetric(lhs),
-            LDL = FALSE)))
+        return(list(C = C, L = L, m = m, beta = beta, diffusion = diffusion,
+                    LHS = lhs, factorization = factorize(lhs)))
     }
-    scaling &lt;- diffusion * scale.factor^beta
+
+    L &lt;- L / scale.factor
     coefficients &lt;- brasil_coefficients(m, beta)
-    poles_rs_k &lt;- brasil_partial_fractions(coefficients, time_step, scaling)
-    partial_fraction_terms &lt;- lapply(poles_rs_k$p, function(p) L - p * C)
-    remainder &lt;- if (length(poles_rs_k$k))
-        poles_rs_k$k
-    else 0
-    list(C = C, L = L, m = m, beta = beta, diffusion = diffusion, partial_fraction_terms = partial_fraction_terms,
-        residues = poles_rs_k$r, poles = poles_rs_k$p, remainder = remainder, mass_factor = if (remainder != 0) Matrix::Cholesky(Matrix::forceSymmetric(C),
-            LDL = FALSE) else NULL, factorizations = lapply(partial_fraction_terms, function(A) Matrix::Cholesky(Matrix::forceSymmetric(A),
-            LDL = FALSE)))
+    transfer &lt;- brasil_partial_fractions(coefficients, time_step, diffusion * scale.factor^beta)
+    shifted_matrices &lt;- lapply(transfer$p, function(pole) L - pole * C)
+
+    list(C = C, L = L, m = m, beta = beta, diffusion = diffusion,
+         partial_fraction_terms = shifted_matrices, residues = transfer$r, poles = transfer$p,
+         remainder = transfer$k, mass_factor = if (transfer$k != 0) factorize(C) else NULL,
+         factorizations = lapply(shifted_matrices, factorize))
 }
 
 my.solver.frac &lt;- function(obj, v) {
@@ -1770,16 +1772,19 @@ my.solver.frac &lt;- function(obj, v) {
 
 prepare_reference_error &lt;- function(Psi, reference_C, reference_basis) {
     E &lt;- as.matrix(reference_basis)
-    stopifnot(nrow(Psi) == nrow(reference_C), nrow(reference_C) == ncol(reference_C), nrow(E) == nrow(Psi), ncol(E) &gt;=
-        1L, all(is.finite(E)))
+    stopifnot(nrow(Psi) == nrow(reference_C), nrow(E) == nrow(Psi))
     metric &lt;- Matrix::forceSymmetric(as(Matrix::Matrix(Matrix::crossprod(Psi, reference_C %*% Psi), sparse = TRUE),
         &quot;CsparseMatrix&quot;))
-    cross &lt;- Matrix::crossprod(Psi, reference_C %*% E)
+    weighted_basis &lt;- reference_C %*% E
+    cross &lt;- Matrix::crossprod(Psi, weighted_basis)
+    exact_gram &lt;- as.matrix(Matrix::crossprod(E, weighted_basis))
+    rm(weighted_basis)
     factor &lt;- Matrix::Cholesky(metric, LDL = FALSE)
     projection &lt;- as.matrix(Matrix::solve(factor, cross, system = &quot;A&quot;))
     residual &lt;- E - as.matrix(Psi %*% projection)
-    list(metric = metric, projection = projection, residual_gram = as.matrix(Matrix::crossprod(residual, reference_C %*%
-        residual)), exact_gram = as.matrix(Matrix::crossprod(E, reference_C %*% E)))
+    list(metric = metric, projection = projection,
+         residual_gram = as.matrix(Matrix::crossprod(residual, reference_C %*% residual)),
+         exact_gram = exact_gram)
 }
 
 reference_coefficient_moments &lt;- function(coefficients, weights) {
@@ -1989,24 +1994,11 @@ Rcpp::List smooth_reference_evolve_cpp(
 
 solve_fractional_evolution_error &lt;- function(my_op_frac, time_step, time_seq, val_at_0, spatial_load, g_average,
     reference_times, coefficients_at_time, error_projection, verbose = FALSE) {
-    stopifnot(length(time_step) == 1L, is.finite(time_step), time_step &gt; 0,
-        length(time_seq) &gt;= 2L, length(reference_times) &gt;= 2L,
-        all(is.finite(time_seq)), all(is.finite(reference_times)),
-        all(diff(time_seq) &gt; 0), all(diff(reference_times) &gt; 0),
-        reference_times[1] == time_seq[1], tail(reference_times, 1) == tail(time_seq, 1),
-        length(g_average) == length(time_seq), length(val_at_0) == nrow(my_op_frac$C),
-        length(spatial_load) == length(val_at_0), is.function(coefficients_at_time),
-        is.logical(verbose), length(verbose) == 1L, !is.na(verbose),
-        nrow(error_projection$metric) == length(val_at_0),
-        ncol(error_projection$metric) == length(val_at_0),
-        nrow(error_projection$projection) == length(val_at_0))
-    n_modes &lt;- ncol(error_projection$projection)
-    stopifnot(identical(dim(error_projection$exact_gram), c(n_modes, n_modes)),
-        identical(dim(error_projection$residual_gram), c(n_modes, n_modes)))
+    stopifnot(reference_times[1L] == time_seq[1L], tail(reference_times, 1L) == tail(time_seq, 1L))
     times &lt;- reference_times[-1L]
+    weights &lt;- diff(reference_times)
+    target_steps &lt;- findInterval(times, time_seq, left.open = TRUE)
     coefficients &lt;- as.matrix(coefficients_at_time(times))
-    stopifnot(nrow(coefficients) == n_modes, ncol(coefficients) == length(times),
-        all(is.finite(coefficients)))
     smooth_compile_solver()
     if (my_op_frac$beta == 1) {
         matrices &lt;- list(my_op_frac$LHS)
@@ -2023,8 +2015,7 @@ solve_fractional_evolution_error &lt;- function(my_op_frac, time_step, time_seq,
         residues, remainder, as.numeric(val_at_0), as.numeric(spatial_load), as.numeric(g_average),
         error_projection$projection, general(error_projection$metric),
         error_projection$residual_gram, error_projection$exact_gram, coefficients,
-        as.integer(findInterval(times, time_seq, left.open=TRUE)), diff(reference_times),
-        time_step, length(time_seq)-1L)
+        as.integer(target_steps), weights, time_step, length(time_seq) - 1L)
     if (verbose)
         message(sprintf(&quot;Reference error (C++): %s time samples, %s solver steps, %.2f s elapsed&quot;,
             length(times), result$solver_steps, proc.time()[[&quot;elapsed&quot;]]-started))
@@ -2032,12 +2023,12 @@ solve_fractional_evolution_error &lt;- function(my_op_frac, time_step, time_seq,
 }
 
 make_time_grid &lt;- function(T_final, target_step) {
-    stopifnot(length(T_final) == 1L, is.finite(T_final), T_final &gt; 0, length(target_step) == 1L, is.finite(target_step),
-        target_step &gt; 0)
+    stopifnot(length(T_final) == 1L, length(target_step) == 1L,
+              all(is.finite(c(T_final, target_step))), T_final &gt; 0, target_step &gt; 0)
     N &lt;- ceiling(T_final/target_step)
     time_step &lt;- T_final/N
     time_seq &lt;- seq(0, T_final, length.out = N + 1)
-    return(list(N = N, time_step = time_step, time_seq = time_seq))
+    list(N = N, time_step = time_step, time_seq = time_seq)
 }
 
 average_sine_forcing &lt;- function(time_seq, A = 1, omega = pi) {
@@ -2259,12 +2250,12 @@ decayed_sine_convolution &lt;- function(t, rate, A = 1, omega = pi) {
 }
 
 exact_modal_coefficients &lt;- function(t, rates, initial, forcing, A = 1, omega = pi) {
-    stopifnot(length(rates) == length(initial), length(rates) == length(forcing), all(is.finite(rates)), all(rates &gt;
-        0))
+    stopifnot(length(rates) == length(initial), length(rates) == length(forcing), all(is.finite(rates) &amp; rates &gt; 0))
     out &lt;- matrix(0, nrow = length(rates), ncol = length(t))
     for (j in seq_along(rates)) {
-        out[j, ] &lt;- initial[j] * exp(-rates[j] * t) + forcing[j] * decayed_sine_convolution(t, rates[j], A = A,
-            omega = omega)
+        out[j, ] &lt;- initial[j] * exp(-rates[j] * t)
+        if (!isTRUE(forcing[j] == 0))
+            out[j, ] &lt;- out[j, ] + forcing[j] * decayed_sine_convolution(t, rates[j], A = A, omega = omega)
     }
     out
 }
@@ -2708,13 +2699,8 @@ Rcpp::List rough_sampled_evolve_cpp(
 rough_sampled_error &lt;- function(mesh,reference,error_projection,alpha,time_step,
     reference_time_step,m=14L,diffusion=1,T_final=1,
     max_solver_steps=1e7,max_reference_samples=2e6,max_coefficient_mib=512) {
-    stopifnot(reference$cutoff&gt;=mesh$J-1L,reference$J&gt;mesh$J,
-      length(T_final)==1L,is.finite(T_final),T_final&gt;0,
-      length(time_step)==1L,is.finite(time_step),time_step&gt;0,
-      length(reference_time_step)==1L,is.finite(reference_time_step),reference_time_step&gt;0,
-      length(max_solver_steps)==1L,is.finite(max_solver_steps),max_solver_steps&gt;0,
-      length(max_reference_samples)==1L,is.finite(max_reference_samples),max_reference_samples&gt;0,
-      length(max_coefficient_mib)==1L,is.finite(max_coefficient_mib),max_coefficient_mib&gt;0)
+    stopifnot(reference$cutoff &gt;= mesh$J - 1L, reference$J &gt; mesh$J,
+              T_final &gt; 0, time_step &gt; 0, reference_time_step &gt; 0)
     solver_N &lt;- ceiling(T_final/time_step)
     reference_N &lt;- ceiling(T_final/reference_time_step)
     if (!is.finite(solver_N) || !is.finite(reference_N) ||
