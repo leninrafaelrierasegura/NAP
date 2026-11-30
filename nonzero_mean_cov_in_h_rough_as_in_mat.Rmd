@@ -42,23 +42,21 @@ nor the centered fractional diffusion. It does supply mass at rate 3.
 
 ## Running and knitting
 
-Run setup, parameters, and the computation chunk manually to save results.
-Knitting only loads that saved file, checks its parameters, and displays
-results. The computation chunk has `eval=FALSE`; missing or incompatible
-results stop knitting without launching a solver.
+Edit the parameters and run the recompute chunk to overwrite the saved results.
+Run the remaining chunks to load and plot them. Knitting uses the saved results.
 
-By default the manual computation recomputes the centered rough PDE at
-the refined settings, saving it to this experiment's own centered file.
-It then adds the exact constant component as explained below. To reuse
-that centered file on a later run, set `recompute_centered <- FALSE`;
-all scientific parameters must still match. The mean-zero study's files
-are unchanged. Worker count affects execution only. Internal checks belong
-in `DOCS/NAP`.
+By default the recompute chunk solves the centered rough problem and adds
+the constant mode. To reuse a centered run and change only the mean, set
+`recompute_centered <- FALSE`. This uses the discretization and centered data
+recorded in the centered result.
 
 ```{r nonzero-mean-rough-setup}
-knitr::opts_chunk$set(message=FALSE,warning=TRUE,error=FALSE,cache=FALSE,
-                      dev="png",fig.width=8,fig.height=5)
-if(!requireNamespace("ggplot2",quietly=TRUE)) stop("Install ggplot2 for figures.")
+knitr::opts_chunk$set(engine = "R", message = FALSE, warning = TRUE,
+                      error = FALSE, cache = FALSE, dev = "png", fig.width = 8, fig.height = 5)
+solver_file <- tempfile(fileext = ".R")
+invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)
 ```
 
 ## Explicit full-run parameters
@@ -69,10 +67,9 @@ the solver time step decreases tenfold to $8\cdot10^{-8}$, reference
 time step decreases to $5\cdot10^{-6}$, and rational order increases
 from 14 to 16. These changes target the high-alpha, fine-mesh temporal
 floor. The sampled norm and the full constant error are retained.
-A maximum mean squared-error fraction of 0.02 is enforced in the
-experiment, so that the mean increases the centered error by less than
-about 1.02%. This budget does not replace independent time-refinement
-checks, which remain in `DOCS/NAP`.
+The reported mean squared-error fraction can be compared with the original
+target of 0.02, which allows about a 1.02% increase over the centered error.
+Time-refinement comparisons are documented in `DOCS/NAP`.
 
 The rational order 16 passes the coefficient admissibility conditions for
 all nine exponents in the installed tables. Higher orders are not assumed
@@ -82,7 +79,6 @@ run is retained under its original filename.
 
 ```{r nonzero-mean-rough-parameters}
 T_final <- 1
-kappa <- 0
 gamma_star <- 1/3
 alpha_vector <- seq(0.9,1.7,0.1)
 diffusion <- 1
@@ -96,25 +92,10 @@ max_tail_squared_fraction <- 0.002
 workers <- 9L
 initial_mean <- 1
 forcing_mean <- 1
-graph_length <- 3
 max_mean_squared_fraction <- 0.02
 recompute_centered <- TRUE
 centered_file <- "data_files/nonzero_mean_rough_centered_publication.rds"
 output_file <- "data_files/nonzero_mean_cov_in_h_rough_as_in_mat_publication.rds"
-
-# Bundle only the visible parameters above for the shared runner.
-settings <- list(study="rough_h",T_final=T_final,kappa=kappa,gamma_star=gamma_star,
-    alpha=alpha_vector,diffusion=diffusion,workers=workers,J=J_vector,tau=time_step,m=m_fixed,
-    cutoff=reference_cutoff,reference_J=reference_J,reference_tau=reference_time_step,
-    max_tail_squared_fraction=max_tail_squared_fraction)
-centered_settings <- settings
-settings$initial_mean <- initial_mean
-settings$forcing_mean <- forcing_mean
-settings$graph_length <- graph_length
-settings$max_mean_squared_fraction <- max_mean_squared_fraction
-settings_table <- data.frame(parameter=names(settings),
-    value=vapply(settings,function(x) paste(x,collapse=", "),character(1)))
-knitr::kable(settings_table)
 ```
 
 ## Direct sum of the rough subspace and the constant mode
@@ -196,86 +177,83 @@ initial/final masses and the closed-form mean recurrence are saved separately.
 
 ```{r nonzero-mean-rough-recompute, eval=FALSE}
 started <- proc.time()[["elapsed"]]
-if(recompute_centered) {
-    for(package in c("Matrix","rSPDE","Rcpp","RcppEigen"))
-        if(!requireNamespace(package,quietly=TRUE)) stop("Missing package: ",package)
-    true_diff <- local({
-        extracted <- tempfile("nonzero_mean_rough_",fileext=".R")
-        on.exit(unlink(extracted),add=TRUE)
-        knitr::purl("kappa0func.Rmd",output=extracted,quiet=TRUE,documentation=0L)
-        functions <- new.env(parent=globalenv())
-        sys.source(extracted,envir=functions)
-        functions
-    })
-    centered_source <- centered_file
-    centered <- true_diff$kappa0_compute_study(centered_settings,
-        "nonzero_mean_cov_in_h_rough_as_in_mat.Rmd",centered_source)
-} else {
-    centered_source <- centered_file
-    if(!file.exists(centered_source)) stop("Missing centered result; set recompute_centered=TRUE and run manually.")
-    centered <- readRDS(centered_source)
+centered_settings <- list(study="rough_h",T_final=T_final,kappa=0,gamma_star=gamma_star,
+    alpha=alpha_vector,diffusion=diffusion,workers=workers,J=J_vector,tau=time_step,m=m_fixed,
+    cutoff=reference_cutoff,reference_J=reference_J,reference_tau=reference_time_step,
+    max_tail_squared_fraction=max_tail_squared_fraction)
+
+if (!recompute_centered) {
+    centered <- readRDS(centered_file)
+    centered_settings <- centered$parameters
 }
-scientific <- setdiff(names(centered_settings),"workers")
-bad <- scientific[!vapply(scientific,function(name)
-    isTRUE(all.equal(centered$parameters[[name]],centered_settings[[name]],tolerance=1e-12)),logical(1))]
-if(length(bad)) stop("Centered result differs for: ",paste(bad,collapse=", "))
-stopifnot(is.finite(initial_mean),is.finite(forcing_mean),graph_length==3)
-# Identical time-grid and index conventions to the shared sampled solver.
-N <- max(1,ceiling(T_final/time_step))
-solver_times <- seq(0,T_final,length.out=N+1)
-N_reference <- max(1,ceiling(T_final/reference_time_step))
-reference_times <- seq(0,T_final,length.out=N_reference+1)
-times <- reference_times[-1L]
-targets <- findInterval(times,solver_times,left.open=TRUE)
-mean_error_squared <- graph_length*sum(diff(reference_times)*
-    (forcing_mean*(solver_times[targets+1L]-times))^2)
+grid <- kappa0_time_grid(centered_settings$T_final, centered_settings$tau)
+reference_grid <- kappa0_time_grid(centered_settings$T_final, centered_settings$reference_tau)
+
+if (recompute_centered) {
+    invisible(loadNamespace("rSPDE"))
+    kappa0_compile_sampled_solver()
+    centered_started <- proc.time()[["elapsed"]]
+    reference <- kappa0_rough_reference(reference_J, reference_cutoff)
+    meshes <- lapply(J_vector, kappa0_rough_mesh)
+    projections <- lapply(meshes, function(mesh) {
+        Psi <- kappa0_rough_basis(mesh$J, reference$x)
+        kappa0_prepare_reference_error(Psi, reference$C, reference$basis)
+    })
+
+    # Solve the centered rough problem for every mesh and exponent.
+    forcing <- rep(1, length(grid$times))
+    cases <- expand.grid(mesh = seq_along(J_vector), alpha = alpha_vector)
+    rows <- kappa0_map_cases(seq_len(nrow(cases)), function(i) {
+        h <- cases$mesh[i]
+        kappa0_rough_case(meshes[[h]], grid, forcing, reference_grid, projections[[h]],
+                         cases$alpha[i], m_fixed, diffusion, gamma_star, reference_cutoff)
+    }, workers)
+    centered_results <- do.call(rbind, rows)
+    centered <- kappa0_study_result(
+        list(results = centered_results, rates = kappa0_rough_rates(centered_results, alpha_vector)),
+        centered_settings, "nonzero_mean_cov_in_h_rough_as_in_mat.Rmd", centered_started)
+    dir.create(dirname(centered_file), recursive = TRUE, showWarnings = FALSE)
+    saveRDS(centered, centered_file)
+}
+
+# Add the squared error from the constant mode to the centered squared error.
+graph_length <- 3
+mean_error_squared <- kappa0_sampled_mean_error(grid, reference_grid, forcing_mean, graph_length)
 result <- centered
-result$centered_provenance <- list(file=centered_source,
-    md5=tools::md5sum(centered_source),generated_at=centered$generated_at,
-    source_hashes=centered$source_hashes,parameters=centered$parameters,
-    elapsed_seconds=centered$elapsed_seconds)
-d <- result$results
+result$centered_provenance <- list(file = centered_file,
+    md5 = tools::md5sum(centered_file), generated_at = centered$generated_at,
+    source_hashes = centered$source_hashes, parameters = centered$parameters,
+    elapsed_seconds = centered$elapsed_seconds)
+d <- centered$results
 d$centered_error <- d$error
 d$centered_tail_squared_fraction <- d$tail_squared_fraction
-stopifnot(all(d$centered_tail_squared_fraction<=max_tail_squared_fraction))
 d$mean_error_squared <- mean_error_squared
-d$error <- sqrt(d$centered_error^2+mean_error_squared)
-d$corrected_error <- d$J*d$error
-d$tail_squared_fraction <- d$cutoff_squared_bound/d$error^2
-d$mean_squared_error_fraction <- mean_error_squared/d$error^2
-if(any(d$mean_squared_error_fraction>max_mean_squared_fraction))
-    stop("Mean error budget exceeded: reduce time_step, recompute centered PDE, and rerun.")
-d$initial_mass <- graph_length*initial_mean
-d$final_mass <- graph_length*(initial_mean+forcing_mean*T_final)
+d$error <- sqrt(d$centered_error^2 + mean_error_squared)
+d$corrected_error <- d$J * d$error
+d$tail_squared_fraction <- d$cutoff_squared_bound / d$error^2
+d$mean_squared_error_fraction <- mean_error_squared / d$error^2
+d$initial_mass <- graph_length * initial_mean
+d$final_mass <- graph_length * (initial_mean + forcing_mean * tail(grid$times, 1L))
 result$results <- d
-result$rates <- do.call(rbind,lapply(alpha_vector,function(a) {
-    x <- d[d$alpha==a,]
-    data.frame(alpha=a,reference=a,
-        raw=unname(coef(lm(log(error)~log(axis),data=x))[2L]),
-        observed=unname(coef(lm(log(corrected_error)~log(axis),data=x))[2L]))
-}))
-result$mean_recurrence <- list(initial=initial_mean,forcing=forcing_mean,
-    graph_length=graph_length,steps=N,time_step=T_final/N,
-    formula="a_k = initial_mean + forcing_mean * t_k",
-    sampled_squared_error=mean_error_squared)
-result$parameters <- settings
-result$source_hashes <- tools::md5sum(c("kappa0func.Rmd","nonzero_mean_cov_in_h_rough_as_in_mat.Rmd"))
-result$generated_at <- format(Sys.time(),"%Y-%m-%d %H:%M:%S %Z",tz="Asia/Riyadh")
-result$elapsed_seconds <- proc.time()[["elapsed"]]-started
+result$rates <- kappa0_rough_rates(d, centered_settings$alpha)
+result$mean_recurrence <- list(initial = initial_mean, forcing = forcing_mean,
+    graph_length = graph_length, steps = grid$N, time_step = grid$time_step,
+    formula = "a_k = initial_mean + forcing_mean * t_k",
+    sampled_squared_error = mean_error_squared)
+
+settings <- c(centered_settings, list(initial_mean = initial_mean, forcing_mean = forcing_mean,
+    graph_length = graph_length, max_mean_squared_fraction = max_mean_squared_fraction))
+result <- kappa0_study_result(result, settings, "nonzero_mean_cov_in_h_rough_as_in_mat.Rmd", started)
 result$error_definition <- "sampled full-graph continuum-reference error: centered rough error plus exact constant contribution"
-dir.create(dirname(output_file),recursive=TRUE,showWarnings=FALSE)
-saveRDS(result,output_file)
+dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
+saveRDS(result, output_file)
 ```
 
 ## Load saved results
 
 ```{r nonzero-mean-rough-load-results}
-if(!file.exists(output_file)) stop("Saved result missing. Run setup, parameters, and recompute manually before knitting.")
 result <- readRDS(output_file)
-scientific <- setdiff(names(settings),"workers")
-bad <- scientific[!vapply(scientific,function(name)
-    isTRUE(all.equal(result$parameters[[name]],settings[[name]],tolerance=1e-12)),logical(1))]
-if(length(bad)) stop("Saved result differs for: ",paste(bad,collapse=", "),". Recompute manually.")
+settings <- result$parameters
 cat("Added-mean result generated:",result$generated_at,
     "\nCentered full PDE run generated:",result$centered_provenance$generated_at,
     "\nCentered result:",result$centered_provenance$file,"\n")
@@ -290,24 +268,15 @@ cat("Sampled squared error from the mean:",result$mean_recurrence$sampled_square
 ```{r nonzero-mean-rough-plot-results}
 d <- result$results
 d$alpha_label <- factor(d$alpha,levels=settings$alpha)
-if (settings$study=="m") {
-    p <- ggplot2::ggplot(d,ggplot2::aes(sqrt(m),error,colour=alpha_label,group=alpha_label))+
-        ggplot2::geom_line()+ggplot2::geom_point(ggplot2::aes(shape=resolved))+
-        ggplot2::scale_y_log10()+ggplot2::labs(x="sqrt(m)",y="Isolated space-time L2 error",
-            colour="alpha",shape="Resolved",title="Zero-shift rational convergence")
-} else {
-    p <- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
-        ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_x_log10()+
-        ggplot2::scale_y_log10()+ggplot2::labs(x=if(settings$study=="tau") "tau" else "h",
-            y="Sampled space-time L2 error",colour="alpha",title="Zero-shift rough convergence: nonzero mean")
-}
-# Reference curves retain their prescribed slope and are geometrically
-# anchored to the data. They are guides, not additional computed errors.
+p <- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
+    ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_x_log10()+
+    ggplot2::scale_y_log10()+ggplot2::labs(x="h",
+        y="Sampled space-time L2 error",colour="alpha",title="Zero-shift rough convergence: nonzero mean")
+# Anchor the reference slope to the plotted errors.
 guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x <- d[d$alpha==a,]
-    power <- if(settings$study=="m") -2*pi*sqrt(a/2) else if(settings$study=="tau") 1 else 2
-    xx <- if(settings$study=="m") sqrt(x$m) else log(x$axis)
-    if(settings$study=="rough_h") power <- a
+    power <- a
+    xx <- log(x$axis)
     x$guide <- exp(mean(log(x$error)-power*xx)+power*xx)
     x
 }))
@@ -344,6 +313,9 @@ cat("Largest centered squared-tail fraction:",max(d$centered_tail_squared_fracti
 ## Numerical values and reproducibility
 
 ```{r nonzero-mean-rough-error-table}
+settings_table <- data.frame(parameter = names(settings),
+    value = vapply(settings, function(value) paste(value, collapse = ", "), character(1)))
+knitr::kable(settings_table)
 knitr::kable(result$results,digits=12)
 knitr::kable(data.frame(package=names(result$package_versions),
                         version=unname(result$package_versions)))

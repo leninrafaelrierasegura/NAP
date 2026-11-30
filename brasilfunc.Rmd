@@ -1104,17 +1104,16 @@ processes on intervals](https://jmlr.org/papers/volume26/24-1779/24-1779.pdf).
 ## rSPDE BRASIL coefficients
 
 ```{r brasil-functions-0, eval=TRUE}
-# remotes::install_github("davidbolin/rspde", ref = "devel")
-# remotes::install_github("davidbolin/metricgraph", ref = "devel")
 brasil_supported_orders <- function() {
     tables <- grep("^m_brasil[0-9]+t$", ls(asNamespace("rSPDE")), value = TRUE)
     sort(as.integer(sub("^m_brasil([0-9]+)t$", "\\1", tables)))
 }
 
 brasil_coefficients <- function(m, beta) {
-    stopifnot(length(m) == 1L, is.finite(m), m %in% brasil_supported_orders(), length(beta) == 1L, is.finite(beta),
-        beta > 0, beta < 1)
-    table <- get(paste0("m_brasil", m, "t"), envir = asNamespace("rSPDE"))
+    stopifnot(length(m) == 1L, length(beta) == 1L, beta > 0, beta < 1)
+    table <- get0(paste0("m_brasil", m, "t"), envir = asNamespace("rSPDE"), inherits = FALSE)
+    if (is.null(table))
+        stop("No BRASIL coefficient table for m = ", m, ".")
     tolerance <- 32 * .Machine$double.eps * max(1, abs(beta))
     index <- which(abs(table$alpha - beta) <= tolerance)
     value <- function(column) {
@@ -1151,6 +1150,7 @@ brasil_partial_fractions <- function(coefficients, time_step, scaling) {
     constant <- coefficients$constant
     poles <- numeric(length(p))
     denominator <- function(y) constant + strength + sum(r/(y - p))
+    # There is one pole left of the first source pole and one in each gap.
     for (i in seq_along(p)) {
         upper <- p[i]
         lower <- if (i == 1L)
@@ -1159,6 +1159,7 @@ brasil_partial_fractions <- function(coefficients, time_step, scaling) {
         if (i == 1L)
             while (denominator(lower) <= 0) lower <- 2 * lower
         width <- upper - lower
+        # Solve on a unit interval and use the one-sided limits at source poles.
         normalized <- function(t) {
             if (t == 0 && i > 1L)
                 return(.Machine$double.xmax)
@@ -1173,6 +1174,7 @@ brasil_partial_fractions <- function(coefficients, time_step, scaling) {
     remainder <- constant/(constant + strength)
     stopifnot(all(is.finite(c(poles, residues, remainder))), all(poles < 0), all(residues > 0), remainder >= 0,
         remainder < 1)
+    # Check that the partial fractions recover the time-step transfer.
     y <- 10^seq(0, 12, length.out = 257L)
     inverse <- brasil_inverse(y, coefficients)
     expected <- inverse/(inverse + strength)
@@ -1194,27 +1196,25 @@ retained as `solve_fractional_evolution_error_R()` for numerical comparisons.
 
 ```{r brasil-functions-1, eval=TRUE}
 my.fractional.operators.frac <- function(L, beta, C, scale.factor, m = 1, time_step, diffusion = 1) {
-    stopifnot(length(diffusion) == 1L, is.finite(diffusion), diffusion > 0, length(time_step) == 1L, is.finite(time_step),
-        time_step > 0, length(beta) == 1L, is.finite(beta), beta > 0, beta <= 1, length(scale.factor) == 1L, is.finite(scale.factor),
-        scale.factor > 0)
-    L <- L/scale.factor
+    stopifnot(all(is.finite(c(diffusion, time_step, beta, scale.factor))),
+              diffusion > 0, time_step > 0, beta > 0, beta <= 1, scale.factor > 0)
+    factorize <- function(A) Matrix::Cholesky(Matrix::forceSymmetric(A), LDL = FALSE)
+
     if (beta == 1) {
-        L <- L * scale.factor^beta
         lhs <- C + time_step * diffusion * L
-        return(list(C = C, L = L, m = m, beta = beta, diffusion = diffusion, LHS = lhs, factorization = Matrix::Cholesky(Matrix::forceSymmetric(lhs),
-            LDL = FALSE)))
+        return(list(C = C, L = L, m = m, beta = beta, diffusion = diffusion,
+                    LHS = lhs, factorization = factorize(lhs)))
     }
-    scaling <- diffusion * scale.factor^beta
+
+    L <- L / scale.factor
     coefficients <- brasil_coefficients(m, beta)
-    poles_rs_k <- brasil_partial_fractions(coefficients, time_step, scaling)
-    partial_fraction_terms <- lapply(poles_rs_k$p, function(p) L - p * C)
-    remainder <- if (length(poles_rs_k$k))
-        poles_rs_k$k
-    else 0
-    list(C = C, L = L, m = m, beta = beta, diffusion = diffusion, partial_fraction_terms = partial_fraction_terms,
-        residues = poles_rs_k$r, poles = poles_rs_k$p, remainder = remainder, mass_factor = if (remainder != 0) Matrix::Cholesky(Matrix::forceSymmetric(C),
-            LDL = FALSE) else NULL, factorizations = lapply(partial_fraction_terms, function(A) Matrix::Cholesky(Matrix::forceSymmetric(A),
-            LDL = FALSE)))
+    transfer <- brasil_partial_fractions(coefficients, time_step, diffusion * scale.factor^beta)
+    shifted_matrices <- lapply(transfer$p, function(pole) L - pole * C)
+
+    list(C = C, L = L, m = m, beta = beta, diffusion = diffusion,
+         partial_fraction_terms = shifted_matrices, residues = transfer$r, poles = transfer$p,
+         remainder = transfer$k, mass_factor = if (transfer$k != 0) factorize(C) else NULL,
+         factorizations = lapply(shifted_matrices, factorize))
 }
 
 my.solver.frac <- function(obj, v) {
@@ -1242,16 +1242,19 @@ my.solver.frac <- function(obj, v) {
 
 prepare_reference_error <- function(Psi, reference_C, reference_basis) {
     E <- as.matrix(reference_basis)
-    stopifnot(nrow(Psi) == nrow(reference_C), nrow(reference_C) == ncol(reference_C), nrow(E) == nrow(Psi), ncol(E) >=
-        1L, all(is.finite(E)))
+    stopifnot(nrow(Psi) == nrow(reference_C), nrow(E) == nrow(Psi))
     metric <- Matrix::forceSymmetric(as(Matrix::Matrix(Matrix::crossprod(Psi, reference_C %*% Psi), sparse = TRUE),
         "CsparseMatrix"))
-    cross <- Matrix::crossprod(Psi, reference_C %*% E)
+    weighted_basis <- reference_C %*% E
+    cross <- Matrix::crossprod(Psi, weighted_basis)
+    exact_gram <- as.matrix(Matrix::crossprod(E, weighted_basis))
+    rm(weighted_basis)
     factor <- Matrix::Cholesky(metric, LDL = FALSE)
     projection <- as.matrix(Matrix::solve(factor, cross, system = "A"))
     residual <- E - as.matrix(Psi %*% projection)
-    list(metric = metric, projection = projection, residual_gram = as.matrix(Matrix::crossprod(residual, reference_C %*%
-        residual)), exact_gram = as.matrix(Matrix::crossprod(E, reference_C %*% E)))
+    list(metric = metric, projection = projection,
+         residual_gram = as.matrix(Matrix::crossprod(residual, reference_C %*% residual)),
+         exact_gram = exact_gram)
 }
 
 reference_coefficient_moments <- function(coefficients, weights) {
@@ -1461,24 +1464,11 @@ Rcpp::List smooth_reference_evolve_cpp(
 
 solve_fractional_evolution_error <- function(my_op_frac, time_step, time_seq, val_at_0, spatial_load, g_average,
     reference_times, coefficients_at_time, error_projection, verbose = FALSE) {
-    stopifnot(length(time_step) == 1L, is.finite(time_step), time_step > 0,
-        length(time_seq) >= 2L, length(reference_times) >= 2L,
-        all(is.finite(time_seq)), all(is.finite(reference_times)),
-        all(diff(time_seq) > 0), all(diff(reference_times) > 0),
-        reference_times[1] == time_seq[1], tail(reference_times, 1) == tail(time_seq, 1),
-        length(g_average) == length(time_seq), length(val_at_0) == nrow(my_op_frac$C),
-        length(spatial_load) == length(val_at_0), is.function(coefficients_at_time),
-        is.logical(verbose), length(verbose) == 1L, !is.na(verbose),
-        nrow(error_projection$metric) == length(val_at_0),
-        ncol(error_projection$metric) == length(val_at_0),
-        nrow(error_projection$projection) == length(val_at_0))
-    n_modes <- ncol(error_projection$projection)
-    stopifnot(identical(dim(error_projection$exact_gram), c(n_modes, n_modes)),
-        identical(dim(error_projection$residual_gram), c(n_modes, n_modes)))
+    stopifnot(reference_times[1L] == time_seq[1L], tail(reference_times, 1L) == tail(time_seq, 1L))
     times <- reference_times[-1L]
+    weights <- diff(reference_times)
+    target_steps <- findInterval(times, time_seq, left.open = TRUE)
     coefficients <- as.matrix(coefficients_at_time(times))
-    stopifnot(nrow(coefficients) == n_modes, ncol(coefficients) == length(times),
-        all(is.finite(coefficients)))
     smooth_compile_solver()
     if (my_op_frac$beta == 1) {
         matrices <- list(my_op_frac$LHS)
@@ -1495,8 +1485,7 @@ solve_fractional_evolution_error <- function(my_op_frac, time_step, time_seq, va
         residues, remainder, as.numeric(val_at_0), as.numeric(spatial_load), as.numeric(g_average),
         error_projection$projection, general(error_projection$metric),
         error_projection$residual_gram, error_projection$exact_gram, coefficients,
-        as.integer(findInterval(times, time_seq, left.open=TRUE)), diff(reference_times),
-        time_step, length(time_seq)-1L)
+        as.integer(target_steps), weights, time_step, length(time_seq) - 1L)
     if (verbose)
         message(sprintf("Reference error (C++): %s time samples, %s solver steps, %.2f s elapsed",
             length(times), result$solver_steps, proc.time()[["elapsed"]]-started))
@@ -1504,12 +1493,12 @@ solve_fractional_evolution_error <- function(my_op_frac, time_step, time_seq, va
 }
 
 make_time_grid <- function(T_final, target_step) {
-    stopifnot(length(T_final) == 1L, is.finite(T_final), T_final > 0, length(target_step) == 1L, is.finite(target_step),
-        target_step > 0)
+    stopifnot(length(T_final) == 1L, length(target_step) == 1L,
+              all(is.finite(c(T_final, target_step))), T_final > 0, target_step > 0)
     N <- ceiling(T_final/target_step)
     time_step <- T_final/N
     time_seq <- seq(0, T_final, length.out = N + 1)
-    return(list(N = N, time_step = time_step, time_seq = time_seq))
+    list(N = N, time_step = time_step, time_seq = time_seq)
 }
 
 average_sine_forcing <- function(time_seq, A = 1, omega = pi) {
@@ -1733,12 +1722,12 @@ decayed_sine_convolution <- function(t, rate, A = 1, omega = pi) {
 }
 
 exact_modal_coefficients <- function(t, rates, initial, forcing, A = 1, omega = pi) {
-    stopifnot(length(rates) == length(initial), length(rates) == length(forcing), all(is.finite(rates)), all(rates >
-        0))
+    stopifnot(length(rates) == length(initial), length(rates) == length(forcing), all(is.finite(rates) & rates > 0))
     out <- matrix(0, nrow = length(rates), ncol = length(t))
     for (j in seq_along(rates)) {
-        out[j, ] <- initial[j] * exp(-rates[j] * t) + forcing[j] * decayed_sine_convolution(t, rates[j], A = A,
-            omega = omega)
+        out[j, ] <- initial[j] * exp(-rates[j] * t)
+        if (!isTRUE(forcing[j] == 0))
+            out[j, ] <- out[j, ] + forcing[j] * decayed_sine_convolution(t, rates[j], A = A, omega = omega)
     }
     out
 }
@@ -2195,13 +2184,8 @@ Rcpp::List rough_sampled_evolve_cpp(
 rough_sampled_error <- function(mesh,reference,error_projection,alpha,time_step,
     reference_time_step,m=14L,diffusion=1,T_final=1,
     max_solver_steps=1e7,max_reference_samples=2e6,max_coefficient_mib=512) {
-    stopifnot(reference$cutoff>=mesh$J-1L,reference$J>mesh$J,
-      length(T_final)==1L,is.finite(T_final),T_final>0,
-      length(time_step)==1L,is.finite(time_step),time_step>0,
-      length(reference_time_step)==1L,is.finite(reference_time_step),reference_time_step>0,
-      length(max_solver_steps)==1L,is.finite(max_solver_steps),max_solver_steps>0,
-      length(max_reference_samples)==1L,is.finite(max_reference_samples),max_reference_samples>0,
-      length(max_coefficient_mib)==1L,is.finite(max_coefficient_mib),max_coefficient_mib>0)
+    stopifnot(reference$cutoff >= mesh$J - 1L, reference$J > mesh$J,
+              T_final > 0, time_step > 0, reference_time_step > 0)
     solver_N <- ceiling(T_final/time_step)
     reference_N <- ceiling(T_final/reference_time_step)
     if (!is.finite(solver_N) || !is.finite(reference_N) ||

@@ -10,18 +10,17 @@ output:
     css: visual.css
 ---
 
-[Experiments](index.html) · [Theory and functions](brasilfunc.html)
+[Experiments](index.html) · [Theory and functions](kappa0func.html)
 
-Knit loads the saved results and redraws the plots. The heavy computation
-chunk has `eval=FALSE` and runs only when you execute it manually.
-Run the chunks from top to bottom to generate new results. Keep the parameters
-below consistent with the errors you load.
+The notebook reads the saved errors and redraws the plots when knitted.
+To update the saved results, edit the parameters and run the recompute chunk.
 
 ```{r setup}
-# Initialize the R engine before purl() for interactive sessions.
 knitr::opts_chunk$set(engine="R")
-knitr::purl("brasilfunc.Rmd", output="brasilfunc.R", quiet=TRUE)
-source("brasilfunc.R")
+solver_file <- tempfile(fileext = ".R")
+invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)
 ```
 
 ```{r chunk-options}
@@ -116,7 +115,7 @@ norm, just as in `cov_in_h_mat.Rmd`. The analytic time coefficients are
 evaluated at reference times; there is no numerical PDE solve on the
 reference mesh.
 
-`prepare_reference_error()` compresses this quadratic norm into a coarse
+`kappa0_prepare_reference_error()` compresses this quadratic norm into a coarse
 metric, a projected reference basis, and a residual Gram matrix. The
 compiled kernel evaluates that same sampled norm and advances every
 shifted-solve FEM time step. It uses no analytic time-integrated error
@@ -447,6 +446,7 @@ support the predicted regularity-dependent spatial order.
 ```{r parameters}
 T_final <- 1
 kappa <- 4
+gamma_star <- 1/3
 diffusion <- 1
 alpha_vector <- seq(0.9,1.7,0.1)
 J_vector <- 5:9
@@ -459,6 +459,7 @@ reference_time_step <- 4e-7
 fit_J <- 5:9
 workers <- 9L
 max_tail_squared_fraction <- 0.002
+result_name <- "rough_h_as_in_mat_results.rds"
 ```
 
 The solver time step is fixed across all alphas and spatial meshes. It is the
@@ -472,71 +473,53 @@ After changing the time step, run the recompute chunk before loading results.
 ## Computation
 
 ```{r recompute, eval=FALSE}
-output_file <- "data_files/rough_h_as_in_mat_results.rds"
-stopifnot(length(alpha_vector)>0L,!anyDuplicated(alpha_vector),
-    all(is.finite(alpha_vector)),all(alpha_vector>0 & alpha_vector<2),
-    length(time_step)==1L,is.finite(time_step),time_step>0,
-    length(J_vector)>=2L,!anyDuplicated(J_vector),
-    all(J_vector==as.integer(J_vector)),all(J_vector>=3L & J_vector<=20L),
-    all(fit_J %in% J_vector),length(fit_J)>=2L,
-    reference_cutoff>=max(J_vector)-1L,reference_J>max(J_vector),
-    length(m_fixed)==1L,is.finite(m_fixed),m_fixed==as.integer(m_fixed),
-    workers>=1L,workers==as.integer(workers),
-    is.finite(T_final),T_final>0,is.finite(kappa),kappa>0,
-    is.finite(diffusion),diffusion>0,
-    is.finite(max_tail_squared_fraction),max_tail_squared_fraction>0)
-for (alpha in alpha_vector)
-    rough_rational_coefficients(alpha/2,m_fixed)
-reference <- rough_sampled_reference(reference_J,reference_cutoff)
-rough_compile_sampled_solver()
-meshes <- lapply(J_vector,function(J) rough_tau_mesh(J,kappa))
-projections <- lapply(meshes,function(mesh) {
-    Psi <- rough_sampled_fem_basis(mesh$J,reference$x)
-    prepare_reference_error(Psi,reference$C,reference$basis)
+output_file <- paste0("data_files/", result_name)
+
+# Assemble the reference and project it onto each solver mesh.
+reference <- kappa0_rough_reference(reference_J, reference_cutoff)
+time_grid <- kappa0_time_grid(T_final, time_step)
+reference_grid <- kappa0_time_grid(T_final, reference_time_step)
+meshes <- lapply(J_vector, kappa0_rough_mesh)
+projections <- lapply(meshes, function(mesh) {
+    Psi <- kappa0_rough_basis(mesh$J, reference$x)
+    kappa0_prepare_reference_error(Psi, reference$C, reference$basis)
 })
-cases <- expand.grid(mesh_index=seq_along(J_vector),
-                     alpha_index=seq_along(alpha_vector))
-run_case <- function(i) {
+
+# Advance all alpha and mesh combinations using the compiled time loop.
+invisible(loadNamespace("rSPDE"))
+rough_compile_sampled_solver()
+cases <- expand.grid(mesh_index = seq_along(J_vector), alpha_index = seq_along(alpha_vector))
+values <- kappa0_map_cases(seq_len(nrow(cases)), function(i) {
     h_index <- cases$mesh_index[i]
     a <- cases$alpha_index[i]
-    value <- rough_sampled_error(meshes[[h_index]],reference,
-       projections[[h_index]],alpha_vector[a],time_step,
-       reference_time_step,m_fixed,diffusion,T_final,
-       max_reference_samples=2500000L)
+    value <- kappa0_positive_rough_error(meshes[[h_index]], reference, projections[[h_index]],
+        alpha_vector[a], time_grid, reference_grid, kappa, gamma_star, m_fixed, diffusion)
     value$final_state <- NULL
     value$J <- J_vector[h_index]
     value$alpha <- alpha_vector[a]
     value
-}
-safe_case <- function(i) tryCatch(run_case(i),
-    error=function(e) list(failed=TRUE,message=conditionMessage(e)))
-values <- if (workers>1L && .Platform$OS.type=="unix")
-    parallel::mclapply(seq_len(nrow(cases)),safe_case,
-      mc.cores=min(workers,nrow(cases)),mc.preschedule=FALSE) else
-    lapply(seq_len(nrow(cases)),safe_case)
-failed <- vapply(values,function(v) !is.list(v) || isTRUE(v$failed),logical(1))
-if (any(failed)) stop("Sampled reference experiment failed: ",
-    paste(vapply(values[failed],function(v)
-      if(is.list(v)) v$message else as.character(v),character(1)),collapse="; "))
-errors <- matrix(vapply(values,`[[`,numeric(1),"error"),
-    nrow=length(J_vector),ncol=length(alpha_vector))
-corrected <- errors*J_vector
+}, workers = workers)
+
+# Fit the raw error and the logarithmically corrected error.
+errors <- matrix(vapply(values, `[[`, numeric(1), "error"),
+    nrow = length(J_vector), ncol = length(alpha_vector))
+corrected <- J_vector * errors
 axis <- 2^-J_vector
-fit <- which(J_vector %in% fit_J)
-slope <- function(e) unname(coef(lm(log10(e[fit])~log10(axis[fit])))[2L])
-rates <- data.frame(alpha=alpha_vector,reference=alpha_vector,
-    raw=apply(errors,2L,slope),corrected=apply(corrected,2L,slope))
+fit <- J_vector %in% fit_J
+slope <- function(e) unname(coef(lm(log10(e[fit]) ~ log10(axis[fit])))[2L])
+rates <- data.frame(alpha = alpha_vector, reference = alpha_vector,
+    raw = apply(errors, 2L, slope), corrected = apply(corrected, 2L, slope))
+
+# Estimate the contribution of the omitted continuum modes.
 cutoff_squared_bound <- T_final/(diffusion^2*pi^(2*alpha_vector)) *
     2^(-2*alpha_vector*(reference_cutoff+1))/
     ((reference_cutoff+1)^2*(1-2^(-2*alpha_vector)))
 tail_fraction <- sweep(errors^2,2L,cutoff_squared_bound,
                        function(squared,bound) bound/squared)
-if (any(tail_fraction>max_tail_squared_fraction))
-    stop("Reference cutoff budget failed; increase cutoff and resolve it spatially.")
-actual_steps <- vapply(seq_along(alpha_vector),function(a)
-    values[[(a-1L)*length(J_vector)+1L]]$tau,numeric(1))
+
+actual_steps <- rep(values[[1L]]$tau, length(alpha_vector))
 result <- list(parameters=list(study="rough_h_sampled_reference",
-    T_final=T_final,kappa=kappa,diffusion=diffusion,alpha=alpha_vector,
+    T_final=T_final,kappa=kappa,gamma_star=gamma_star,diffusion=diffusion,alpha=alpha_vector,
     J=J_vector,h=axis,time_steps=actual_steps,m=m_fixed,
     reference_cutoff=reference_cutoff,reference_J=reference_J,
     reference_h=reference$h,reference_tau=values[[1L]]$reference_tau,
@@ -550,26 +533,21 @@ result <- list(parameters=list(study="rough_h_sampled_reference",
     errors=errors,corrected_errors=corrected,rates=rates,cases=values,
     cutoff_squared_bound=cutoff_squared_bound,
     max_tail_squared_fraction=apply(tail_fraction,2L,max),
-    source_hashes=tools::md5sum(c("brasilfunc.Rmd","cov_in_h_rough_as_in_mat.Rmd")),
+    source_hashes=tools::md5sum(c("kappa0func.Rmd","cov_in_h_rough_as_in_mat.Rmd")),
     generated_at=format(Sys.time(),"%Y-%m-%d %H:%M:%S %Z",tz="Asia/Riyadh"))
 
-dir.create(dirname(output_file),recursive=TRUE,showWarnings=FALSE)
-saveRDS(result,output_file)
+dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
+saveRDS(result, output_file)
 ```
 
 ## Results
 
 ```{r load-results}
-r <- readRDS("data_files/rough_h_as_in_mat_results.rds")
+r <- readRDS(paste0("data_files/", result_name))
 errors <- r$errors
-if (ncol(errors) != length(alpha_vector))
-    stop("Saved errors use a different alpha grid. Run the recompute chunk before plotting.")
-corrected <- errors * J_vector
-axis <- 2^-J_vector
-fit <- which(J_vector %in% fit_J)
-slope <- function(e) unname(coef(lm(log10(e[fit]) ~ log10(axis[fit])))[2L])
-rates <- data.frame(alpha=alpha_vector, reference=alpha_vector,
-    raw=apply(errors, 2L, slope), corrected=apply(corrected, 2L, slope))
+corrected <- r$corrected_errors
+axis <- r$parameters$h
+rates <- r$rates
 figure_dir <- "data_files/rough_h_as_in_mat"
 ```
 

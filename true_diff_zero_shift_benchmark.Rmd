@@ -12,26 +12,22 @@ output:
 
 [Zero-shift theory](kappa0func.html) · [m](true_diff_conv_in_m_isolated.html) · [h](true_diff_cov_in_h_mat.html) · [tau](true_diff_conv_in_tau_mat.html) · [rough h](true_diff_cov_in_h_rough_as_in_mat.html)
 
-This is the ninth experiment notebook. It keeps the nonzero-mean data
-separate from the four mean-zero `true_diff_*` convergence studies.
-The spatial table, original temporal table, and experiment C reproduce Section `sec:zero-shift-test` of
-`Numerical_fractional_diffusion_IMAJNA_kappa0.tex`. The refined temporal sequence and experiment B provide additional numerical evidence.
-The original four positive-shift notebooks remain unchanged.
+The tadpole benchmark uses nonzero-mean data. It reports spectral FEM
+convergence, a zero-shift BRASIL order sweep, and the paper's final-time
+BRASIL errors at three small shifts.
 
 ## Running and knitting
 
-Run setup, parameters, and the computation chunk manually. Knit afterward
-to read the saved result and draw tables and figures. The computation
-chunk has `eval=FALSE`; missing or incompatible results stop knitting
-instead of launching an experiment. No global profile or recompute option
-changes this behavior. Internal implementation tests and refinement audits
-are stored in `/home/rierasl/Desktop/DOCS/NAP/true_diff_internal` and are
-not executed by this notebook.
+Edit the parameters and run the recompute chunk to overwrite the saved results.
+Run the remaining chunks to load and plot them. Knitting uses the saved results.
 
 ```{r true-diff-benchmark-setup}
-knitr::opts_chunk$set(message=FALSE,warning=TRUE,error=FALSE,cache=FALSE,
-                      dev="png",fig.width=8,fig.height=5)
-if(!requireNamespace("ggplot2",quietly=TRUE)) stop("Install ggplot2 for the figures.")
+knitr::opts_chunk$set(engine = "R", message = FALSE, warning = TRUE,
+                      error = FALSE, cache = FALSE, dev = "png", fig.width = 8, fig.height = 5)
+solver_file <- tempfile(fileext = ".R")
+invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)
 ```
 
 ## Parameters
@@ -44,7 +40,6 @@ mean-zero convergence studies, this benchmark intentionally uses
 alpha <- 1.2
 T_final <- 0.5
 diffusion <- 1
-kappa <- 0
 gamma_star <- 1/3
 spatial_h <- 1/c(8,16,32,64)
 spatial_tau <- 1e-6
@@ -57,17 +52,10 @@ rational_tau <- 0.01
 m_vector <- 2:16
 continuity_h <- 1/32
 continuity_tau <- 1e-6
-kappa_vector <- c(0,1e-4,1e-2)
+continuity_m <- 16L
+kappa_vector <- c(1e-2, 1e-4, 0)
 output_file <- "data_files/true_diff_zero_shift_benchmark.rds"
 figure_dir <- "data_files/true_diff_zero_shift_benchmark"
-settings <- list(alpha=alpha,T_final=T_final,diffusion=diffusion,kappa=kappa,
-    gamma_star=gamma_star,spatial_h=spatial_h,spatial_tau=spatial_tau,
-    temporal_h=temporal_h,temporal_N=temporal_N,temporal_paper_N=temporal_paper_N,
-    rational_h=rational_h,
-    rational_tau=rational_tau,m_vector=m_vector,continuity_h=continuity_h,
-    continuity_tau=continuity_tau,kappa_vector=kappa_vector)
-knitr::kable(data.frame(parameter=names(settings),
-    value=vapply(settings,function(x) paste(x,collapse=", "),character(1))))
 ```
 
 ## Data, projections, and exact solution
@@ -93,31 +81,111 @@ This manual chunk is the only action that computes or overwrites the
 benchmark result. It does not run the separate internal test suite.
 
 ```{r true-diff-benchmark-recompute, eval=FALSE}
-for(package in c("Matrix","rSPDE"))
-    if(!requireNamespace(package,quietly=TRUE)) stop("Missing package: ",package)
-true_diff <- local({
-    extracted <- tempfile("true_diff_benchmark_",fileext=".R")
-    on.exit(unlink(extracted),add=TRUE)
-    knitr::purl("kappa0func.Rmd",output=extracted,quiet=TRUE,documentation=0L)
-    functions <- new.env(parent=globalenv())
-    sys.source(extracted,envir=functions)
-    functions
+started <- proc.time()[["elapsed"]]
+notebook_file <- "true_diff_zero_shift_benchmark.Rmd"
+mesh_sizes <- unique(c(spatial_h, temporal_h, rational_h))
+meshes <- lapply(mesh_sizes, function(h) {
+    data <- kappa0_tadpole_data(h)
+    list(data = data, spectrum = kappa0_discrete_spectrum(data$C, data$G))
 })
-result <- true_diff$kappa0_compute_benchmark(settings,
-    "true_diff_zero_shift_benchmark.Rmd",output_file)
+mesh_at <- function(h) meshes[[match(h, mesh_sizes)]]
+exact_zero <- function(edge, x) kappa0_benchmark_exact(edge, x, T_final, alpha, diffusion)
+
+# A. Spectral FEM convergence in space and time at zero shift.
+space_grid <- kappa0_time_grid(T_final, spatial_tau)
+spatial <- do.call(rbind, lapply(spatial_h, function(h) {
+    mesh <- mesh_at(h)
+    data <- mesh$data
+    u <- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion, N = space_grid$N)
+    data.frame(h = data$mesh$h, error = kappa0_final_error(data$mesh, u, exact_zero),
+        mass_error = abs(sum(data$C %*% u) - 3 * (1 + T_final)), tau = space_grid$time_step)
+}))
+local_rates <- function(error, axis) {
+    c(NA_real_, log(head(error, -1L) / tail(error, -1L)) / log(head(axis, -1L) / tail(axis, -1L)))
+}
+spatial$rate <- local_rates(spatial$error, spatial$h)
+
+mesh <- mesh_at(temporal_h)
+data <- mesh$data
+semidiscrete <- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion)
+temporal_table <- function(step_counts) {
+    table <- do.call(rbind, lapply(step_counts, function(N) {
+        u <- kappa0_benchmark_spectral(data, mesh$spectrum, alpha, T_final, diffusion, N = N)
+        data.frame(tau = T_final / N, N = N, error = kappa0_l2_norm(data$C, u - semidiscrete),
+            mass_error = abs(sum(data$C %*% u) - 3 * (1 + T_final)))
+    }))
+    table$rate <- local_rates(table$error, table$tau)
+    table$error_per_tau <- table$error / table$tau
+    table
+}
+temporal <- temporal_table(temporal_N)
+temporal_paper <- temporal_table(temporal_paper_N)
+temporal_fit <- data.frame(reference = 1, observed = unname(coef(lm(log(error) ~ log(tau), data = temporal))[2L]),
+    N_min = min(temporal$N), N_max = max(temporal$N))
+
+positive <- seq.int(2L, nrow(data$C))
+rates <- diffusion * mesh$spectrum$values[positive]^(alpha / 2)
+V <- mesh$spectrum$vectors
+initial <- as.numeric(Matrix::crossprod(V, data$C %*% data$initial))[positive]
+load <- as.numeric(Matrix::crossprod(V, data$spatial_load))[positive]
+temporal_fit$asymptotic_error_constant <- T_final / 2 *
+    sqrt(sum(((initial - load / rates) * rates^2 * exp(-T_final * rates))^2))
+temporal_fit$finest_error_per_tau <- tail(temporal$error_per_tau, 1L)
+temporal_fit$finest_ratio_relative_gap <- abs(temporal_fit$finest_error_per_tau /
+    temporal_fit$asymptotic_error_constant - 1)
+
+# B. Compare each BRASIL order with exact-discrete backward Euler at zero shift.
+mesh <- mesh_at(rational_h)
+grid <- kappa0_time_grid(T_final, rational_tau)
+reference <- kappa0_benchmark_rational_reference(mesh$data, mesh$spectrum, grid,
+                                                alpha, diffusion, gamma_star)
+orders <- lapply(m_vector, function(m) {
+    kappa0_benchmark_rational_case(mesh$data, grid, reference, alpha, diffusion, gamma_star, m)
+})
+rational <- do.call(rbind, lapply(orders, `[[`, "error"))
+rational_mass <- do.call(rbind, lapply(orders, `[[`, "mass"))
+
+# C. Hold the rational order and discretization fixed and vary the shift.
+kappa0_compile_sampled_solver()
+data <- kappa0_tadpole_data(continuity_h)
+grid <- kappa0_time_grid(T_final, continuity_tau)
+continuity <- do.call(rbind, lapply(kappa_vector, function(kappa) {
+    solution <- kappa0_benchmark_shifted_final(data, grid, alpha, diffusion, kappa, gamma_star, continuity_m)
+    exact <- function(edge, x) kappa0_benchmark_exact(edge, x, T_final, alpha, diffusion, kappa)
+    mass <- sum(data$C %*% solution$final)
+    exact_mean <- kappa0_benchmark_scalar(diffusion * kappa^alpha, T_final)
+    data.frame(kappa = kappa, error = kappa0_final_error(data$mesh, solution$final, exact),
+        discrete_mass_error = abs(mass - data$mesh$volume * solution$mean),
+        continuous_mass_difference = abs(mass - data$mesh$volume * exact_mean))
+}))
+
+settings <- list(alpha=alpha,T_final=T_final,diffusion=diffusion,kappa=0,
+    gamma_star=gamma_star,spatial_h=spatial_h,spatial_tau=spatial_tau,
+    temporal_h=temporal_h,temporal_N=temporal_N,temporal_paper_N=temporal_paper_N,
+    rational_h=rational_h,
+    rational_tau=rational_tau,m_vector=m_vector,continuity_h=continuity_h,
+    continuity_tau=continuity_tau,continuity_m=continuity_m,kappa_vector=kappa_vector)
+result <- list(parameters = settings, spatial = spatial, temporal = temporal, temporal_paper = temporal_paper,
+    temporal_fit = temporal_fit, rational = rational, rational_spectrum = reference$spectrum,
+    projected_phi_norm = reference$projected_phi_norm, rational_mass = rational_mass, continuity = continuity,
+    source_hashes = tools::md5sum(c("kappa0func.Rmd", notebook_file)),
+    package_versions = vapply(c("Matrix", "rSPDE", "Rcpp", "RcppEigen"), function(package)
+        as.character(utils::packageVersion(package)), character(1)),
+    elapsed_seconds = proc.time()[["elapsed"]] - started,
+    generated_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z", tz = "Asia/Riyadh"))
+dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
+saveRDS(result, output_file)
 ```
 
 ## Load saved results
 
 ```{r true-diff-benchmark-load-results}
-if(!file.exists(output_file)) stop("Saved benchmark results are missing. Run setup, parameters, and recompute manually, then knit.")
 result <- readRDS(output_file)
-mismatch <- names(settings)[!vapply(names(settings),function(name)
-    isTRUE(all.equal(settings[[name]],result$parameters[[name]],tolerance=1e-12)),logical(1))]
-if(length(mismatch)) stop("Saved benchmark settings differ for: ",paste(mismatch,collapse=", "),
-                         ". Run the recompute chunk manually, then knit.")
-cat("Generated:",result$generated_at,"\nComputation seconds:",result$elapsed_seconds,"\n")
-dir.create(figure_dir,recursive=TRUE,showWarnings=FALSE)
+settings <- result$parameters
+knitr::kable(data.frame(parameter = names(settings),
+    value = vapply(settings, function(value) paste(value, collapse = ", "), character(1))))
+cat("Generated:", result$generated_at, "\nComputation seconds:", result$elapsed_seconds, "\n")
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 ```
 
 ## A. Reproduce the manuscript's spectral FEM benchmark
@@ -305,7 +373,8 @@ p_rational <- ggplot2::ggplot(curves,ggplot2::aes(sqrt(m),error,colour=quantity,
         title="BRASIL: single-mode error and full-spectrum convergence",
         caption="All orders are retained. The bound applies to the fixed-mesh family u0=g, f=g.")+
     ggplot2::theme_minimal()+ggplot2::theme(legend.position="bottom")
-selected <- unique(c(min(m_vector),m_vector[ceiling(length(m_vector)/2)],max(m_vector)))
+orders <- result$rational$m
+selected <- unique(c(min(orders), orders[ceiling(length(orders) / 2)], max(orders)))
 mass <- result$rational_mass[result$rational_mass$m %in% selected,]
 mass$order <- factor(mass$m)
 p_mass <- ggplot2::ggplot(mass,ggplot2::aes(time,mass,colour=order,group=order))+
@@ -318,23 +387,26 @@ ggplot2::ggsave(file.path(figure_dir,"brasil_rational.pdf"),p_rational,width=8,h
 ggplot2::ggsave(file.path(figure_dir,"brasil_mass_balance.pdf"),p_mass,width=8,height=5)
 ```
 
-## C. Small-shift spectral comparison
+## C. BRASIL as the shift vanishes
 
-Repeat the manuscript's final-time comparison at $\kappa=0,10^{-4},10^{-2}$.
-For positive shifts, the exact mean solves
-$\bar u'+\nu\kappa^\alpha\bar u=1$, $\bar u(0)=1$; it is not $1+t$.
-The phi mode has rate $\nu((2\pi)^2+\kappa^2)^{\alpha/2}$.
-The numerical eigenvalues are $\lambda_{j,h}=\mu_{j,h}+\kappa^2$,
-including the analytically specified constant eigenvalue $\kappa^2$.
+For each shift, the centered trajectory uses BRASIL with the shifted
+stiffness matrix $G+\kappa^2C$ and scale $\gamma_\kappa=\max(\kappa^2,\gamma_*)$.
+The constant mode follows scalar backward Euler with decay rate
+$\nu\kappa^\alpha$ and forcing mean one. With constant forcing, its
+terminal value is evaluated directly from the recurrence.
 
-This comparison uses exact discrete spectral powers. It is not a BRASIL
-study at positive near-zero shifts. `discrete_mass_error` compares with
-the scalar BE mass recurrence. `continuous_mass_difference` additionally
-contains temporal discretization error for positive shifts. Both reduce
-to the zero-shift mass-balance check when kappa is zero.
+The final-time $L_2$ error compares the reconstructed solution with the
+continuous exact solution using ten-point Gauss–Legendre quadrature on each
+element. The main table uses the paper's precision. The mass table measures
+agreement with both the discrete recurrence and the continuous mean.
 
 ```{r true-diff-benchmark-small-shift}
-knitr::kable(result$continuity,digits=14)
+continuity <- result$continuity
+knitr::kable(data.frame(kappa = format(continuity$kappa, trim = TRUE, scientific = TRUE),
+    error = formatC(continuity$error, digits = 5, format = "e")),
+    col.names = c("kappa", "Final-time L2 error"), caption = "BRASIL error as the shift vanishes")
+knitr::kable(continuity[c("kappa", "discrete_mass_error", "continuous_mass_difference")],
+    format.args = list(scientific = TRUE, digits = 5), caption = "Final-time mass diagnostics")
 ```
 
 ## Reproducibility

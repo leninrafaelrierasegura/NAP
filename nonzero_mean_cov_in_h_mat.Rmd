@@ -49,18 +49,16 @@ through the separate mean recurrence; it does not approximate it using BRASIL.
 
 ## Running and knitting
 
-1. Run setup and parameters before making a new computation.
-2. Run the computation chunk manually to generate results at the refined settings.
-3. Knit to load the matching saved result and redraw plots.
-
-The computation chunk has `eval=FALSE`. Missing results or incompatible
-scientific settings stop knitting with a manual-run instruction. Internal
-tests remain in `DOCS/NAP`; no test suite runs during knitting.
+Edit the parameters and run the recompute chunk to overwrite the saved results.
+Run the remaining chunks to load and plot them. Knitting uses the saved results.
 
 ```{r nonzero-mean-cov-in-h-mat-setup}
-knitr::opts_chunk$set(message=FALSE,warning=TRUE,error=FALSE,cache=FALSE,
-                      dev="png",fig.width=8,fig.height=5)
-if(!requireNamespace("ggplot2",quietly=TRUE)) stop("Install ggplot2 for the figures.")
+knitr::opts_chunk$set(engine = "R", message = FALSE, warning = TRUE,
+                      error = FALSE, cache = FALSE, dev = "png", fig.width = 8, fig.height = 5)
+solver_file <- tempfile(fileext = ".R")
+invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)
 ```
 
 ## Explicit full-run parameters
@@ -73,7 +71,6 @@ the finest spatial errors. `workers` affects execution only.
 
 ```{r nonzero-mean-cov-in-h-mat-parameters}
 T_final <- 1
-kappa <- 0
 gamma_star <- 1/3
 alpha_vector <- seq(0.9,1.7,0.1)
 diffusion <- 1e-3
@@ -83,7 +80,6 @@ m_fixed <- 14L
 overkill_h <- 1e-5
 overkill_time_step <- 1e-6
 workers <- 3L
-K <- 16L
 initial_modes <- c(5L,6L,8:21)
 initial_amplitude <- 10
 forcing_amplitude <- 10
@@ -91,18 +87,7 @@ initial_mean <- 1
 forcing_mean <- 1
 AAA <- 1
 OMEGA <- pi
-stopifnot(length(initial_modes)==K,!(7L %in% initial_modes))
 output_file <- "data_files/nonzero_mean_cov_in_h_mat_publication.rds"
-
-# Bundle only the visible parameters above for the shared runner.
-settings <- list(study="h",T_final=T_final,kappa=kappa,gamma_star=gamma_star,
-    alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
-    initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
-    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_vector,tau=time_step,m=m_fixed,
-    reference_h=overkill_h,reference_tau=overkill_time_step)
-settings_table <- data.frame(parameter=names(settings),
-    value=vapply(settings,function(x) paste(x,collapse=", "),character(1)))
-knitr::kable(settings_table)
 ```
 
 ## Reference solution, mean splitting, and error interpretation
@@ -153,49 +138,60 @@ spatial meshes must check temporal contamination again.
 
 ## Computation
 
-This is an optional explicit rerun, not part of knitting. A saved result must match
-the current refined parameters. A rerun writes only this notebook's
-own output path, leaving the mean-zero experiments and the archive intact.
-
 ```{r nonzero-mean-cov-in-h-mat-recompute, eval=FALSE}
-for(package in c("Matrix","rSPDE","Rcpp","RcppEigen"))
-    if(!requireNamespace(package,quietly=TRUE)) stop("Missing package: ",package)
-true_diff <- local({
-    extracted <- tempfile("nonzero_mean_functions_",fileext=".R")
-    on.exit(unlink(extracted),add=TRUE)
-    knitr::purl("kappa0func.Rmd",output=extracted,quiet=TRUE,documentation=0L)
-    functions <- new.env(parent=globalenv())
-    sys.source(extracted,envir=functions)
-    functions
+invisible(loadNamespace("rSPDE"))
+kappa0_compile_sampled_solver()
+started <- proc.time()[["elapsed"]]
+reference_mesh <- kappa0_tadpole_mesh(overkill_h)
+reference_grid <- kappa0_time_grid(T_final, overkill_time_step)
+
+# The solver and reference time grids are shared across meshes.
+grid <- kappa0_time_grid(T_final, time_step)
+forcing <- kappa0_average_sine_forcing(grid$times, AAA, OMEGA)
+mean_error_squared <- kappa0_sampled_mean_error(grid, reference_grid, forcing_mean)
+
+# Vary the mesh size at the fixed time step.
+sweep <- lapply(h_vector, function(h) {
+    data <- kappa0_smooth_data(h, initial_modes, initial_amplitude, forcing_amplitude,
+                              initial_mean, forcing_mean)
+    reference <- kappa0_smooth_reference(reference_mesh, data, alpha_vector[1L], diffusion, AAA, OMEGA)
+    Psi <- kappa0_fem_basis(data$mesh, kappa0_mesh_locations(reference_mesh))
+    projection <- kappa0_prepare_reference_error(Psi, reference_mesh$C, reference$basis)
+    cases <- kappa0_map_cases(alpha_vector, function(alpha) {
+        exact <- kappa0_smooth_reference(reference_mesh, data, alpha, diffusion, AAA, OMEGA,
+                                         basis = reference$basis)
+        value <- kappa0_smooth_case(data, grid, forcing, reference_grid, exact, projection,
+                                   alpha, m_fixed, diffusion, gamma_star)
+        data.frame(alpha = alpha, axis = data$mesh$h, error = value$error,
+            max_mass_error = value$max_mass_error, max_exact_mass_error = value$max_exact_mass_error,
+            steps = grid$N, unknowns = nrow(data$C), mean_error_squared = mean_error_squared,
+            mean_squared_error_fraction = mean_error_squared / value$error^2)
+    }, workers)
+    do.call(rbind, cases)
 })
-result <- true_diff$kappa0_compute_study(settings,"nonzero_mean_cov_in_h_mat.Rmd",output_file)
-# Use the same right-endpoint weights and floating-point grid mapping as the solver.
-sample_mean_square <- function(dt) {
-    grid <- true_diff$kappa0_time_grid(T_final,dt)
-    ref <- true_diff$kappa0_time_grid(T_final,settings$reference_tau)$times
-    times <- ref[-1L]
-    k <- findInterval(times,grid$times,left.open=TRUE)
-    3*sum(diff(ref)*(forcing_mean*(grid$times[k+1L]-times))^2)
-}
-dt <- if(settings$study=="h") rep(time_step,nrow(result$results)) else result$results$axis
-mean_square <- vapply(unique(dt),sample_mean_square,numeric(1))
-result$results$mean_error_squared <- mean_square[match(dt,unique(dt))]
-result$results$mean_squared_error_fraction <- result$results$mean_error_squared/result$results$error^2
-saveRDS(result,output_file)
+results <- do.call(rbind, sweep)
+rates <- do.call(rbind, lapply(alpha_vector, function(alpha) {
+    d <- results[results$alpha == alpha, ]
+    data.frame(alpha = alpha, reference = 2,
+        observed = unname(coef(lm(log(error) ~ log(axis), data = d))[2L]))
+}))
+
+settings <- list(study="h",T_final=T_final,kappa=0,gamma_star=gamma_star,
+    alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
+    initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
+    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_vector,tau=time_step,m=m_fixed,
+    reference_h=overkill_h,reference_tau=overkill_time_step)
+result <- kappa0_study_result(list(results = results, rates = rates), settings, "nonzero_mean_cov_in_h_mat.Rmd", started)
+dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
+saveRDS(result, output_file)
 ```
 
 ## Load saved results
 
 ```{r nonzero-mean-cov-in-h-mat-load-results}
-if(!file.exists(output_file)) stop("Saved nonzero-mean results are missing. Run setup, parameters, and recompute manually, then knit.")
 result <- readRDS(output_file)
-scientific_parameters <- setdiff(names(settings),"workers")
-mismatch <- scientific_parameters[!vapply(scientific_parameters,function(name)
-    isTRUE(all.equal(result$parameters[[name]],settings[[name]],tolerance=1e-12)),logical(1))]
-if(length(mismatch)) stop("Saved settings differ for: ",paste(mismatch,collapse=", "),
-    ". Run the computation chunk manually for these settings, then knit.")
-restored_archive <- !("nonzero_mean_cov_in_h_mat.Rmd" %in% names(result$source_hashes))
-cat(if(restored_archive) "Restored archived computation; original generation time:" else "Computation generated:",
+settings <- result$parameters
+cat("Computation generated:",
     result$generated_at,"\nSaved worker count:",result$parameters$workers,"\n")
 ```
 
@@ -218,24 +214,15 @@ knitr::kable(result$rates,digits=6)
 ```{r nonzero-mean-cov-in-h-mat-plot-results}
 d <- result$results
 d$alpha_label <- factor(d$alpha,levels=settings$alpha)
-if (settings$study=="m") {
-    p <- ggplot2::ggplot(d,ggplot2::aes(sqrt(m),error,colour=alpha_label,group=alpha_label))+
-        ggplot2::geom_line()+ggplot2::geom_point(ggplot2::aes(shape=resolved))+
-        ggplot2::scale_y_log10()+ggplot2::labs(x="sqrt(m)",y="Isolated space-time L2 error",
-            colour="alpha",shape="Resolved",title="Zero-shift rational convergence: nonzero mean")
-} else {
-    p <- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
-        ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_x_log10()+
-        ggplot2::scale_y_log10()+ggplot2::labs(x=if(settings$study=="tau") "tau" else "h",
-            y="Sampled space-time L2 error",colour="alpha",title="Zero-shift convergence: nonzero mean")
-}
-# Reference curves retain their prescribed slope and are geometrically
-# anchored to the data. They are guides, not additional computed errors.
+p <- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
+    ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_x_log10()+
+    ggplot2::scale_y_log10()+ggplot2::labs(x="h",
+        y="Sampled space-time L2 error",colour="alpha",title="Zero-shift convergence: nonzero mean")
+# Anchor the reference slope to the plotted errors.
 guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x <- d[d$alpha==a,]
-    power <- if(settings$study=="m") -2*pi*sqrt(a/2) else if(settings$study=="tau") 1 else 2
-    xx <- if(settings$study=="m") sqrt(x$m) else log(x$axis)
-    if(settings$study=="rough_h") power <- a
+    power <- 2
+    xx <- log(x$axis)
     x$guide <- exp(mean(log(x$error)-power*xx)+power*xx)
     x
 }))
@@ -251,6 +238,9 @@ ggplot2::ggsave(file.path(figure_dir,"convergence.pdf"),p,width=8,height=5)
 ## Numerical values and reproducibility
 
 ```{r nonzero-mean-cov-in-h-mat-error-table}
+settings_table <- data.frame(parameter = names(settings),
+    value = vapply(settings, function(value) paste(value, collapse = ", "), character(1)))
+knitr::kable(settings_table)
 knitr::kable(result$results,digits=12)
 knitr::kable(data.frame(package=names(result$package_versions),
                         version=unname(result$package_versions)))

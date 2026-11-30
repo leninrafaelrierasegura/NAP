@@ -10,20 +10,17 @@ output:
     css: visual.css
 ---
 
-[Experiments](index.html) · [Theory and functions](brasilfunc.html)
+[Experiments](index.html) · [Theory and functions](kappa0func.html)
 
-Knit loads the saved results and redraws the plots. The heavy computation
-chunk has `eval=FALSE` and runs only when you execute it manually.
-Run the chunks from top to bottom, including the recompute chunk, before
-knitting this K=16 version. Its result files are separate from the earlier
-single-mode results. Keep the parameters consistent with the errors you load.
+The notebook reads the saved errors and redraws the plots when knitted.
+To update the saved results, edit the parameters and run the recompute chunk.
 
 ```{r setup}
-# Initialize the R engine before purl() for interactive sessions.
 knitr::opts_chunk$set(engine="R")
-knitr::purl("brasilfunc.Rmd", output="brasilfunc.R", quiet=TRUE)
-source("brasilfunc.R")
-source("initial_modes_tadpole.R")
+solver_file <- tempfile(fileext = ".R")
+invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)
 ```
 
 ```{r chunk-options}
@@ -192,7 +189,7 @@ different meshes. The exponent is proportional to $\sqrt m$, which
 is why the convergence plot uses square-root horizontal positions.
 
 The installed `rSPDE` tables provide numerical BRASIL coefficients.
-`brasil_coefficients()` uses a table row when available and otherwise
+`kappa0_brasil_coefficients()` uses a table row when available and otherwise
 interpolates the source poles, residues, and constant in $\beta$.
 An interpolated approximant need not be an exact best approximant.
 Positivity is checked, but the ideal best-approximation rate remains
@@ -332,14 +329,15 @@ m_max <- 16L
 alpha_vector <- seq(0.9,1.7,0.1)
 T_final <- 1
 kappa <- 4
+gamma_star <- 1/3
 diffusion <- 1
-K <- 16L
 initial_modes <- c(5L, 6L, 8:21)
-stopifnot(length(initial_modes) == K, !(7L %in% initial_modes))
+K <- length(initial_modes)
 initial_amplitude <- 10
 forcing_amplitude <- 10
 AAA <- 1
 OMEGA <- pi
+result_name <- "isolated_m_results_K16.rds"
 ```
 
 The rational orders are $m=$ `r m_min`, ..., `r m_max`.
@@ -347,31 +345,16 @@ The rational orders are $m=$ `r m_min`, ..., `r m_max`.
 ## Computation
 
 ```{r recompute, eval=FALSE}
-# Saved files overwritten by this computation.
-output_file <- "data_files/isolated_m_results_K16.rds"
+output_file <- paste0("data_files/", result_name)
 
-# Assemble the common FEM system and its complete numerical eigensystem.
-coefficient_source <- "brasil"
-stopifnot(length(h) == 1L, is.finite(h), h > 0, length(tau) == 1L, is.finite(tau), tau > 0, length(T_final) ==
-    1L, is.finite(T_final), T_final > 0, length(kappa) == 1L, is.finite(kappa), kappa > 0, length(diffusion) ==
-    1L, is.finite(diffusion), diffusion > 0, length(m_min) == 1L, is.finite(m_min), m_min >= 2,
-    m_min == floor(m_min), length(m_max) == 1L, is.finite(m_max), m_max >= m_min, m_max ==
-    floor(m_max), m_max <= max(brasil_supported_orders()), length(alpha_vector) > 0, !anyDuplicated(alpha_vector),
-    all(is.finite(alpha_vector)), all(alpha_vector >= 0.5 & alpha_vector <= 2))
-m_vector <- seq.int(m_min, m_max)
-for (alpha in alpha_vector[alpha_vector != 2]) for (m in m_vector) brasil_coefficients(m, alpha/2)
-N <- round(T_final/tau)
-if (!is.finite(N) || N < 1 || N > 1e+06 || abs(T_final/tau - N) > 64 * .Machine$double.eps * max(1,
-    N))
-    stop("Choose T_final/tau to be an integer between 1 and 1e6.")
-time_seq <- (0:N) * tau
-if (3/h > 1200)
-    stop("Choose h >= 0.0025 for this complete-eigensystem notebook.")
-# Assemble the matrices, initial projection, and forcing on one graph.
+# Assemble the FEM system once and use the same time grid for each order.
+time_grid <- kappa0_time_grid(T_final, tau)
+time_seq <- time_grid$times
 graph <- gets.graph.tadpole(h)
 graph$compute_fem()
 C <- graph$mesh$C
-L <- kappa^2 * C + graph$mesh$G
+G <- graph$mesh$G
+L <- kappa^2 * C + G
 edge_lengths <- graph$get_edge_lengths()
 PtE <- graph$mesh$PtE
 element_lengths <- unlist(lapply(1:2, function(edge) {
@@ -379,25 +362,27 @@ element_lengths <- unlist(lapply(1:2, function(edge) {
         edge_lengths[edge])
     diff(coordinates)
 }))
-data <- list(C = C, L = L,
+data <- list(C = C, G = G, L = L,
     initial = project_initial_modes_tadpole(graph, initial_modes, initial_amplitude),
     spatial_load = forcing_amplitude * assemble_e7_load_tadpole(graph),
     kappa = kappa, h_requested = h,
     h_min = min(element_lengths), h_max = max(element_lengths))
 spectrum <- isolated_discrete_spectrum(data$C, data$L)
+
 # Compare sparse rational evolution with exact-discrete backward Euler.
+m_vector <- seq.int(m_min, m_max)
 rows <- list()
 for (alpha in alpha_vector) {
     reference <- isolated_exact_be_reference(data$C, spectrum, data$initial, data$spatial_load, time_seq,
         alpha, diffusion, A = AAA, omega = OMEGA)
     for (m in m_vector) {
-        rows[[length(rows) + 1L]] <- isolated_rational_error(data, spectrum, reference, m)
+        rows[[length(rows) + 1L]] <- kappa0_isolated_rational_error(data, spectrum, reference, m, gamma_star)
     }
 }
 results <- do.call(rbind, rows)
 control_reference <- isolated_exact_be_reference(data$C, spectrum, data$initial, data$spatial_load,
     time_seq, alpha = 2, diffusion = diffusion, A = AAA, omega = OMEGA)
-control <- isolated_rational_error(data, spectrum, control_reference, m = m_min)
+control <- kappa0_isolated_rational_error(data, spectrum, control_reference, m_min, gamma_star)
 results$noise_indicator <- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)
 results$resolved <- results$product_error > 100 * results$noise_indicator
 errors <- matrix(results$error, nrow = length(m_vector), dimnames = list(m = m_vector, alpha = alpha_vector))
@@ -412,27 +397,20 @@ slopes <- do.call(rbind, lapply(alpha_vector, function(a) {
     data.frame(alpha = a, benchmark = -2 * pi * sqrt(a/2), all_orders_slope = fit_slope(d), resolved_orders = sum(d$resolved),
         resolved_only_slope = fit_slope(d[d$resolved, ]))
 }))
+
 # Sample the direct-power error on [0.001, 1] for the retained convergence plot.
-unit_m_vector <- m_vector
 unit_alpha_vector <- alpha_vector[alpha_vector != 2]
-unit_x <- sort(1/exp(seq(0, log(1000), length.out=10001L)))
-unit_rows <- list()
-for (unit_alpha in unit_alpha_vector) {
-    unit_beta <- unit_alpha/2
-    for (unit_m in unit_m_vector) {
-        unit_roots <- brasil_coefficients(unit_m, unit_beta)
-        unit_error <- abs(brasil_power(unit_x, unit_roots) - unit_x^unit_beta)
-        stopifnot(all(is.finite(unit_error)))
-        unit_rows[[length(unit_rows) + 1L]] <- data.frame(alpha=unit_alpha, m=unit_m,
-            absolute_error=max(unit_error))
-    }
+unit_x <- sort(1/exp(seq(0, log(1000), length.out = 10001L)))
+unit_max_errors <- expand.grid(alpha = unit_alpha_vector, m = m_vector, KEEP.OUT.ATTRS = FALSE)
+unit_max_errors$absolute_error <- numeric(nrow(unit_max_errors))
+for (i in seq_len(nrow(unit_max_errors))) {
+    beta <- unit_max_errors$alpha[i] / 2
+    coefficients <- kappa0_brasil_coefficients(unit_max_errors$m[i], beta)
+    unit_max_errors$absolute_error[i] <- max(abs(kappa0_brasil_power(unit_x, coefficients) - unit_x^beta))
 }
-unit_max_errors <- if (length(unit_rows))
-    aggregate(absolute_error ~ alpha + m, do.call(rbind, unit_rows), max) else NULL
-if (!is.null(unit_max_errors))
-    unit_max_errors$alpha_label <- factor(unit_max_errors$alpha, levels=unit_alpha_vector)
-result <- list(parameters = list(h = h, tau = tau, m_min = m_min, m_max = m_max, alpha_vector = alpha_vector, T_final = T_final,
-    kappa = kappa, diffusion = diffusion, K = K, initial_modes = initial_modes,
+unit_max_errors$alpha_label <- factor(unit_max_errors$alpha, levels = unit_alpha_vector)
+result <- list(parameters = list(h = h, tau = time_grid$time_step, m_min = m_min, m_max = m_max, alpha_vector = alpha_vector, T_final = T_final,
+    kappa = kappa, gamma_star = gamma_star, diffusion = diffusion, K = K, initial_modes = initial_modes,
     initial_amplitude = initial_amplitude, forcing_amplitude = forcing_amplitude,
     AAA = AAA, OMEGA = OMEGA), results = results, errors = errors, slopes = slopes, diagnostics = spectrum$diagnostics,
     control = control, unit_max_errors = unit_max_errors)
@@ -443,16 +421,13 @@ saveRDS(result, output_file)
 ## Matrix results
 
 ```{r load-results}
-result_file <- "data_files/isolated_m_results_K16.rds"
-if (!file.exists(result_file)) stop("Run the recompute chunk first to generate K=16 results.")
-r <- readRDS(result_file)
-stopifnot(identical(r$parameters$K, K), identical(r$parameters$initial_modes, initial_modes))
+r <- readRDS(paste0("data_files/", result_name))
+m_vector <- seq.int(m_min, m_max)
 results <- r$results
 errors <- r$errors
-m_vector <- seq.int(m_min, m_max)
 coefficient_source <- "brasil"
 figure_dir <- "data_files/isolated_m_K16"
-dir.create(figure_dir, recursive=TRUE, showWarnings=FALSE)
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 ```
 
 ```{r errors}
@@ -476,7 +451,7 @@ p_m_isolated <- ggplot(plot_data, aes(sqrt(m), error, colour = alpha_label, grou
     labels = m_vector) + scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
     labs(x = "m (square-root positions)", y = "Isolated space-time error (log scale)", colour = "alpha",
         shape = "Resolved", subtitle = sprintf("%s coefficients; h = %g; tau = %g", coefficient_source,
-            h, tau)) + theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
+            h, r$parameters$tau)) + theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
     colour = NA))
 ggsave(file.path(figure_dir, "plot.png"), p_m_isolated,
     width=8, height=5, dpi=144)
@@ -490,27 +465,15 @@ numerical-resolution indicator and are excluded from resolved-only fits.
 These are reference slopes, not certified error bounds.
 
 ```{r slopes}
-fit_slope <- function(d) {
-    d <- d[is.finite(d$error) & d$error > 0, ]
-    if (nrow(d) < 2)
-        return(NA_real_)
-    unname(coef(lm(log(error) ~ sqrt(m), data = d))[2])
-}
-slopes <- do.call(rbind, lapply(alpha_vector, function(a) {
-    d <- results[results$alpha == a, ]
-    data.frame(alpha = a, benchmark = -2 * pi * sqrt(a/2), all_orders_slope = fit_slope(d), resolved_orders = sum(d$resolved),
-        resolved_only_slope = fit_slope(d[d$resolved, ]))
-}))
-knitr::kable(slopes, digits=5)
+knitr::kable(r$slopes, digits = 5)
 ```
 
 ## Unit-interval error convergence
 
 ```{r unit-interval-error-convergence, fig.width=8, fig.height=5, out.width="850px", fig.cap="Sampled maximum direct-power errors."}
-unit_m_vector <- m_vector
 unit_alpha_vector <- alpha_vector[alpha_vector != 2]
 unit_max_errors <- r$unit_max_errors
-if (!is.null(unit_max_errors)) {
+if (NROW(unit_max_errors) > 0L) {
     unit_max_errors$alpha_label <- factor(unit_max_errors$alpha, levels = unit_alpha_vector)
     unit_guides <- unit_max_errors
     for (unit_alpha in unit_alpha_vector) {
@@ -521,14 +484,14 @@ if (!is.null(unit_max_errors)) {
     }
     p_unit_error_m <- ggplot(unit_max_errors, aes(sqrt(m), absolute_error, colour = alpha_label,
         group = alpha_label)) + geom_line() + geom_point(size = 2) + geom_line(data = unit_guides,
-        linetype = "dashed") + scale_x_continuous(breaks = sqrt(unit_m_vector), labels = unit_m_vector) +
+        linetype = "dashed") + scale_x_continuous(breaks = sqrt(m_vector), labels = m_vector) +
         scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
         labs(x = "m (square-root positions)", y = "Sampled maximum absolute error on [0.001,1] (natural-log scale)",
             colour = "alpha", subtitle = sprintf("%s coefficients; target x^(alpha/2)", coefficient_source)) +
         theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
         colour = NA))
+    ggsave(file.path(figure_dir, "unit-interval-error-convergence.png"), p_unit_error_m,
+        width = 8, height = 5, dpi = 144)
+    knitr::include_graphics(file.path(figure_dir, "unit-interval-error-convergence.png"))
 }
-ggsave(file.path(figure_dir, "unit-interval-error-convergence.png"), p_unit_error_m,
-    width=8, height=5, dpi=144)
-knitr::include_graphics(file.path(figure_dir, "unit-interval-error-convergence.png"))
 ```

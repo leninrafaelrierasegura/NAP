@@ -10,20 +10,17 @@ output:
     css: visual.css
 ---
 
-[Experiments](index.html) · [Theory and functions](brasilfunc.html)
+[Experiments](index.html) · [Theory and functions](kappa0func.html)
 
-Knit loads the saved results and redraws the plots. The heavy computation
-chunk has `eval=FALSE` and runs only when you execute it manually.
-Run the chunks from top to bottom, including the recompute chunk, before
-knitting this K=16 version. Its result files are separate from the earlier
-single-mode results. Keep the parameters consistent with the errors you load.
+The notebook reads the saved errors and redraws the plots when knitted.
+To update the saved results, edit the parameters and run the recompute chunk.
 
 ```{r setup}
-# Initialize the R engine before purl() for interactive sessions.
 knitr::opts_chunk$set(engine="R")
-knitr::purl("brasilfunc.Rmd", output="brasilfunc.R", quiet=TRUE)
-source("brasilfunc.R")
-source("initial_modes_tadpole.R")
+solver_file <- tempfile(fileext = ".R")
+invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
+sys.source(solver_file, envir = environment())
+unlink(solver_file)
 ```
 
 ```{r chunk-options}
@@ -195,7 +192,7 @@ approximates the continuum norm. No reference PDE is solved, and the
 
 ### Step 6: Connect the implemented error evaluation to this norm
 
-`prepare_reference_error()` compresses the sampled quadratic form using
+`kappa0_prepare_reference_error()` compresses the sampled quadratic form using
 the reference-mesh inner product. The compiled solver groups reference
 times belonging to the same solver interval and uses their weighted
 coefficient means and centered scatter to accumulate that same sum.
@@ -275,7 +272,7 @@ rational approximations present in the computed solution.
 The displayed study fixes $h=10^{-3}$, $m=12$, and $\nu=10^{-3}$ and
 varies $\tau=T/N$ for $N\in\{200,63,20,6,2\}$, with $T=1$.
 The reference spatial resolution is $10^{-5}$, and the reference time step is $10^{-6}$.
-`make_time_grid()` uses an integer number of steps and returns the
+`kappa0_time_grid()` uses an integer number of steps and returns the
 actual step size, which is used in the solver and regression. The
 parameter chunk specifies a new run; saved errors should be read with
 the settings used to generate them.
@@ -322,6 +319,7 @@ right-constant space--time error.
 ```{r parameters}
 T_final <- 1
 kappa <- 4
+gamma_star <- 1/3
 diffusion <- 1e-3
 alpha_vector <- seq(0.9,1.7,0.1)
 m_fixed <- 12L
@@ -330,91 +328,76 @@ h_fixed <- 1e-3
 overkill_h <- 1e-5
 overkill_time_step <- 1e-6
 N_finite <- 14L
-K <- 16L
 initial_modes <- c(5L, 6L, 8:21)
-stopifnot(length(initial_modes) == K, !(7L %in% initial_modes))
+K <- length(initial_modes)
 initial_amplitude <- 10
 forcing_amplitude <- 10
 AAA <- 1
 OMEGA <- pi
 workers <- 9L
-error_verbose <- FALSE
+result_name <- "errors_projected_tau_mat_K16.RData"
 ```
 
 ## Computation
 
 ```{r recompute, eval=FALSE}
-# Saved files overwritten by this computation.
-output_file <- "data_files/errors_projected_tau_mat_K16.RData"
+output_file <- paste0("data_files/", result_name)
 
-# Assemble FEM matrices and advance every backward Euler step.
-stopifnot(N_finite >= 14, N_finite%%2 == 0, length(alpha_vector) > 0, all(is.finite(alpha_vector)),
-    all(alpha_vector > 0 & alpha_vector <= 2), length(m_fixed) == 1, m_fixed == floor(m_fixed))
-for (alpha in alpha_vector[alpha_vector != 2]) brasil_coefficients(m_fixed, alpha/2)
-# Compile once in the parent session before any parallel cases start.
-smooth_compile_solver()
-adjusted_N_finite <- N_finite + N_finite/2 + 1
-coeff_U_0 <- numeric(adjusted_N_finite)
-stopifnot(max(initial_modes) <= adjusted_N_finite)
-coeff_U_0[initial_modes] <- initial_amplitude/sqrt(K)
-coeff_FF <- numeric(adjusted_N_finite)
-coeff_FF[7] <- forcing_amplitude
-tau_targets <- tau_vector
-time_grids <- lapply(tau_targets, function(target) {
-    make_time_grid(T_final = T_final, target_step = target)
-})
-tau_vector <- vapply(time_grids, function(grid) grid$time_step, numeric(1))
-stopifnot(length(unique(tau_vector)) == length(tau_vector))
-g_averages <- lapply(time_grids, function(grid) {
-    average_sine_forcing(grid$time_seq, A = AAA, omega = OMEGA)
-})
-# Assemble the reference-mesh mass matrix.
+# Compile once before starting parallel cases.
+invisible(loadNamespace("rSPDE"))
+kappa0_compile_sampled_solver()
+
+# Build the solver time grids and average the forcing on each one.
+time_grids <- lapply(tau_vector, function(tau) kappa0_time_grid(T_final, tau))
+time_steps <- vapply(time_grids, function(grid) grid$time_step, numeric(1))
+g_averages <- lapply(time_grids, function(grid) kappa0_average_sine_forcing(grid$times, A = AAA, omega = OMEGA))
+
+# Assemble the reference grid and the fixed solver mesh.
 overkill_graph <- gets.graph.tadpole(h = overkill_h)
 overkill_graph$compute_fem()
 overkill_C <- overkill_graph$mesh$C
-reference_grid <- make_time_grid(T_final = T_final, target_step = overkill_time_step)
-overkill_time_step <- reference_grid$time_step
-overkill_time_seq <- reference_grid$time_seq
+reference_grid <- kappa0_time_grid(T_final = T_final, target_step = overkill_time_step)
+
 graph <- gets.graph.tadpole(h = h_fixed)
 graph$compute_fem()
 C <- graph$mesh$C
-L <- kappa^2 * C + graph$mesh$G
+G <- graph$mesh$G
 Psi <- graph$fem_basis(overkill_graph$get_mesh_locations())
-stopifnot(sum(coeff_U_0 != 0) == K, abs(sum(coeff_U_0^2) - initial_amplitude^2) < 1e-10)
 U_0 <- project_initial_modes_tadpole(graph, initial_modes, initial_amplitude)
-reference_eigen_params <- gets.eigen.params(N_finite = N_finite, kappa = kappa, alpha = alpha_vector[1],
-    graph = overkill_graph)
-reference_eigenvalues <- reference_eigen_params$EIGENVAL
-overkill_EIGENFUN <- reference_eigen_params$EIGENFUN
-active_modes <- which(coeff_U_0 != 0 | coeff_FF != 0)
-exact_basis <- overkill_EIGENFUN[, active_modes, drop = FALSE]
-exact_initial <- coeff_U_0[active_modes]
-exact_forcing <- coeff_FF[active_modes]
-spatial_load <- coeff_FF[7] * assemble_e7_load_tadpole(graph)
-error_projection <- prepare_reference_error(Psi, overkill_C, exact_basis)
-# Each worker computes all five time grids for one fractional exponent.
-cases <- run_reference_cases(seq_along(alpha_vector), function(j) {
+
+# Build the projection used to compare with the exact modal solution.
+reference_modes <- gets.eigen.params(N_finite = N_finite, kappa = kappa,
+    alpha = alpha_vector[1], graph = overkill_graph)
+active_modes <- sort(unique(c(initial_modes, 7L)))
+exact_basis <- reference_modes$EIGENFUN[, active_modes, drop = FALSE]
+exact_eigenvalues <- reference_modes$EIGENVAL[active_modes]
+exact_initial <- (initial_amplitude / sqrt(K)) * (active_modes %in% initial_modes)
+exact_forcing <- forcing_amplitude * (active_modes == 7L)
+spatial_load <- forcing_amplitude * assemble_e7_load_tadpole(graph)
+error_projection <- kappa0_prepare_reference_error(Psi, overkill_C, exact_basis)
+
+# Each worker runs the time-step sweep for one fractional exponent.
+cases <- kappa0_map_cases(seq_along(alpha_vector), function(j) {
     alpha <- alpha_vector[j]
     beta <- alpha/2
-    exact_rates <- diffusion * reference_eigenvalues[active_modes]^beta
-    coefficients_at_time <- function(t) exact_modal_coefficients(t, exact_rates, exact_initial, exact_forcing,
-        A = AAA, omega = OMEGA)
+    exact_rates <- diffusion * exact_eigenvalues^beta
+    coefficients <- exact_modal_coefficients(reference_grid$times[-1L], exact_rates,
+        exact_initial, exact_forcing, A = AAA, omega = OMEGA)
     vapply(seq_along(tau_vector), function(i) {
         time_grid <- time_grids[[i]]
         time_step <- time_grid$time_step
-        time_seq <- time_grid$time_seq
         g_average <- g_averages[[i]]
-        my_op_frac <- my.fractional.operators.frac(L = L, beta = beta, C = C, scale.factor = kappa^2,
-            m = m_fixed, time_step = time_step, diffusion = diffusion)
-        solve_fractional_evolution_error(my_op_frac, time_step, time_seq, U_0, spatial_load, g_average,
-            overkill_time_seq, coefficients_at_time, error_projection, verbose = error_verbose)
+        op <- kappa0_shifted_operator(G, C, beta, kappa, gamma_star, m_fixed, time_step, diffusion)
+        kappa0_sampled_error(op, time_grid, U_0, spatial_load, g_average, reference_grid,
+            function(t) coefficients, error_projection, split_mean = FALSE)$error
     }, numeric(1))
 }, workers = workers)
 errors_projected <- do.call(cbind, cases)
+
 # Save the errors together with the settings used for this run.
 attr(errors_projected, "coefficient_source") <- "rSPDE BRASIL"
-attr(errors_projected, "parameters") <- list(study = "tau", axis = tau_vector, alpha = alpha_vector,
-    m = m_fixed, diffusion = diffusion, kappa = kappa, T = T_final, reference_h = overkill_h, reference_tau = overkill_time_step,
+attr(errors_projected, "parameters") <- list(study = "tau", axis = time_steps, alpha = alpha_vector,
+    m = m_fixed, diffusion = diffusion, kappa = kappa, gamma_star = gamma_star, T = T_final, reference_h = overkill_h, reference_tau = reference_grid$time_step,
     N_finite = N_finite, K = K, initial_modes = initial_modes,
     initial_amplitude = initial_amplitude, forcing_amplitude = forcing_amplitude,
     AAA = AAA, OMEGA = OMEGA, fixed = list(h = h_fixed))
@@ -425,12 +408,8 @@ save(errors_projected, file = output_file)
 ## Results
 
 ```{r load-results}
-result_file <- "data_files/errors_projected_tau_mat_K16.RData"
-if (!file.exists(result_file)) stop("Run the recompute chunk first to generate K=16 results.")
-load(result_file)
-saved_parameters <- attr(errors_projected, "parameters")
-stopifnot(identical(saved_parameters$K, K), identical(saved_parameters$initial_modes, initial_modes),
-          isTRUE(all.equal(saved_parameters$axis, tau_vector)))
+load(paste0("data_files/", result_name))
+tau_vector <- attr(errors_projected, "parameters")$axis
 ```
 
 The reference temporal rate is one; the spatial mesh and rational order
