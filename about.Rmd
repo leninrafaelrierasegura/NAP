@@ -77,31 +77,31 @@ __________
 __________
 
 ::: {.custom-box}
-# Theory and functions
+# Functionality
 :::
 
 __________
 
-- [Theory and functions](kappa0func.html) derives the sparse time-stepping scheme, documents its implementation, and compares it with spectral reference solutions.
+- [Functionality](kappa0func.html) derives the sparse time-stepping scheme, documents its implementation, and compares it with spectral reference solutions.
 
 __________
 
 ::: {.custom-box}
-# Positive shift with mean-zero data
+# Convergence when 𝜅 > 0
 :::
 
 __________
 
-- [Convergence in $m$](conv_in_m_isolated.html) studies the order of the rational approximation.
-- [Convergence in $\tau$](conv_in_tau_mat.html) studies the time step.
-- [Convergence in $h$ for smooth data](cov_in_h_mat.html) studies the spatial mesh size.
-- [Convergence in $h$ for rough data](cov_in_h_rough_as_in_mat.html) shows the effect of a logarithmic correction on the spatial errors.
+- [Convergence in 𝑚](conv_in_m_isolated.html) studies the order of the rational approximation.
+- [Convergence in 𝜏](conv_in_tau_mat.html) studies the time step.
+- [Convergence in 𝘩](cov_in_h_mat.html) studies the spatial mesh size.
+- [Convergence in 𝘩 (rough data)](cov_in_h_rough_as_in_mat.html) shows the effect of a logarithmic correction on the spatial errors.
 
 __________
 
-::: {.custom-box}
-# Rational and spatial convergence {#rational-and-spatial-convergence}
-:::
+
+## Illustrations for rational and rough spatial convergence {#rational-and-spatial-convergence}
+
 
 __________
 
@@ -244,19 +244,19 @@ if (isTRUE(getOption("knitr.in.progress")) && knitr::is_html_output()) {
 __________
 
 ::: {.custom-box}
-# Zero shift with nonzero-mean data
+# Convergence when 𝜅 = 0
 :::
 
 __________
 
-- [Convergence in $m$](nonzero_mean_conv_in_m_isolated.html) studies the order of the rational approximation.
-- [Convergence in $\tau$](nonzero_mean_conv_in_tau_mat.html) studies the time step.
-- [Convergence in $h$](nonzero_mean_cov_in_h_mat.html) studies the spatial mesh size.
+- [Convergence in 𝑚](nonzero_mean_conv_in_m_isolated.html) studies the order of the rational approximation.
+- [Convergence in 𝜏](nonzero_mean_conv_in_tau_mat.html) studies the time step.
+- [Convergence in 𝘩](nonzero_mean_cov_in_h_mat.html) studies the spatial mesh size.
 
 __________
 
 ::: {.custom-box}
-# Behavior as the shift vanishes
+# Behavior as 𝜅 vanishes
 :::
 
 __________

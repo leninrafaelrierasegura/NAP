@@ -1,5 +1,5 @@
 ---
-title: "Behavior as the shift vanishes"
+title: "Behavior as 𝜅 vanishes"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
@@ -64,7 +64,7 @@ captioner <- function(caption) {
 }
 ```
 
-[Theory and functions](kappa0func.html)
+[Functionality](kappa0func.html)
 
 This notebook reproduces Section 7.4, **Behavior as the shift vanishes**,
 of `kappa0case.tex`. It measures the final-time and space–time errors of the

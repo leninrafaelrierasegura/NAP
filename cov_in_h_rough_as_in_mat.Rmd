@@ -1,5 +1,5 @@
 ---
-title: "Convergence in 𝘩 with rough forcing"
+title: "Convergence in 𝘩 (rough data)"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
@@ -64,7 +64,7 @@ captioner <- function(caption) {
 }
 ```
 
-[Experiments](index.html) · [Theory and functions](kappa0func.html)
+[Experiments](index.html) · [Functionality](kappa0func.html)
 
 The notebook reads the saved errors and redraws the plots when knitted.
 To update the saved results, edit the parameters and run the recompute chunk.

@@ -1,35 +1,35 @@
-name: "NAP"
+name: "RAFDMG"
 output_dir: "docs"
 exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "Rplots.pdf", "section-boxes.lua"]
 navbar:
-  title: "NAP"
+  title: "RAFDMG"
   left:
     - text: "Home"
       href: index.html
     - text: "Contents"
       href: about.html
-    - text: "Theory and functions"
+    - text: "Functionality"
       href: kappa0func.html
-    - text: "Positive shift"
+    - text: "Convergence when 𝜅 > 0"
       menu:
-        - text: "Rational order"
+        - text: "Convergence in 𝑚"
           href: conv_in_m_isolated.html
-        - text: "Time step"
+        - text: "Convergence in 𝜏"
           href: conv_in_tau_mat.html
-        - text: "Mesh size"
+        - text: "Convergence in 𝘩"
           href: cov_in_h_mat.html
-        - text: "Rough data"
+        - text: "Convergence in 𝘩 (rough data)"
           href: cov_in_h_rough_as_in_mat.html
-    - text: "Zero shift"
+    - text: "Convergence when 𝜅 = 0"
       menu:
-        - text: "Rational order"
+        - text: "Convergence in 𝑚"
           href: nonzero_mean_conv_in_m_isolated.html
-        - text: "Time step"
+        - text: "Convergence in 𝜏"
           href: nonzero_mean_conv_in_tau_mat.html
-        - text: "Mesh size"
+        - text: "Convergence in 𝘩"
           href: nonzero_mean_cov_in_h_mat.html
-        - text: "Small-shift benchmark"
-          href: true_diff_zero_shift_benchmark.html
+    - text: "Behavior as 𝜅 vanishes"
+      href: true_diff_zero_shift_benchmark.html
   right:
     - icon: fa-file-pdf
       href: https://arxiv.org/abs/0000.00000

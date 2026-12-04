@@ -1,5 +1,5 @@
 ---
-title: "Zero-shift fractional diffusion: theory and matrix-solver functions"
+title: "Functionality"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
