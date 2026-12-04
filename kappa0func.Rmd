@@ -830,9 +830,11 @@ kappa0_brasil_partial_fractions <- function(coefficients, time_step, scaling) {
 ## Cached matrix operator and load-vector solver
 :::
 
-`my.fractional.operators.kappa0()` has the same parameter order as
-`my.fractional.operators.frac()`, except that its first argument is
-explicitly called `G` and its scale is the positive gap bound.
+`my.fractional.operators.kappa0()` constructs the zero-shift operator
+from the unshifted stiffness matrix `G`, the mass matrix `C`, the
+fractional power `beta`, and the positive gap bound `scale.factor`.
+The remaining arguments specify the rational order `m`, the time step
+`time_step`, and the diffusion coefficient `diffusion`.
 `my.solver.kappa0(obj, v)` takes a complete load vector and returns a
 numeric nodal coefficient vector. Both rational and integer branches
 split the mean, so they share identical mass handling. Matrix inputs
@@ -1799,7 +1801,7 @@ op <- my.fractional.operators.kappa0(
     scale.factor = data$mesh$gamma_star, m = 8,
     time_step = grid$time_step, diffusion = 1)
 
-# Same load-vector convention as my.solver.frac():
+# Assemble the load vector for one backward Euler step.
 rhs <- as.numeric(data$C %*% data$initial) + grid$time_step * data$spatial_load
 U1 <- my.solver.kappa0(op, rhs)
 
