@@ -23,18 +23,37 @@ bibliography:
   - grateful-refs.bib
 ---
 
-```{r, echo = FALSE}
-# Start the figure counter
+```{r about-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
 fig_count <- 0
-# Define the captioner function
 captioner <- function(caption) {
   fig_count <<- fig_count + 1
   paste0("Figure ", fig_count, ": ", caption)
 }
 ```
 
-
-```{css, echo = FALSE}
+```{css, echo = FALSE, eval = TRUE}
 .custom-box {
   background-color: #f5f7fa; /* Light grey-blue background */
   border-color: #e1e8ed; /* Light border color */
@@ -80,7 +99,11 @@ __________
 
 __________
 
-## Rational and spatial convergence {#rational-and-spatial-convergence}
+::: {.custom-box}
+# Rational and spatial convergence {#rational-and-spatial-convergence}
+:::
+
+__________
 
 The left panel shows the isolated rational-order study with $K=16$ and
 $u_0=(10/\sqrt{16})(e_5+e_6+e_8+\cdots+e_{21})$. The forcing remains
@@ -205,7 +228,7 @@ if(status!=0L) stop("LaTeX figure PNG conversion failed.")
 unlink(paste0(figure_stem, c(".aux", ".log", "-build.log")))
 ```
 
-```{r combined-convergence-display, echo=FALSE, fig.align="center", out.width="100%", fig.cap=captioner("Isolated rational-order convergence (left) and logarithmically corrected spatial convergence for rough data (right)."), fig.alt="Rational-order and rough spatial convergence"}
+```{r combined-convergence-display, echo=FALSE, fig.align="center", out.width="100%", fig.cap=captioner("Isolated rational-order convergence (left) and logarithmically corrected spatial convergence for rough data (right)."), fig.alt="Rational-order and rough spatial convergence", eval = TRUE}
 combined_figure <- file.path("figures",
     "rational-and-spatial-convergence_K16.png")
 if (!file.exists(combined_figure))
@@ -242,7 +265,9 @@ __________
 
 __________
 
+::: {.custom-box}
 # References
+:::
 
 ```{r, eval = TRUE, echo = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")

@@ -23,6 +23,47 @@ bibliography:
   - grateful-refs.bib
 ---
 
+```{r true-diff-zero-shift-benchmark-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
+fig_count <- 0
+captioner <- function(caption) {
+  fig_count <<- fig_count + 1
+  paste0("Figure ", fig_count, ": ", caption)
+}
+```
+
+```{css, echo = FALSE, eval = TRUE}
+.custom-box {
+  background-color: #f5f7fa; /* Light grey-blue background */
+  border-color: #e1e8ed; /* Light border color */
+  color: #2c3e50; /* Dark text color */
+  padding: 15px; /* Padding inside the box */
+  border-radius: 5px; /* Rounded corners */
+  margin-bottom: 20px; /* Spacing below the box */
+}
+```
+
 [Theory and functions](kappa0func.html)
 
 This notebook reproduces Section 7.4, **Behavior as the shift vanishes**,
@@ -30,7 +71,9 @@ of `kappa0case.tex`. It measures the final-time and space–time errors of the
 rational discrete scheme at three shifts with the mesh, time step, and rational
 order fixed.
 
+::: {.custom-box}
 ## Data and exact solution
+:::
 
 On the tadpole graph, take \(u_0=f=1+\phi_1\), where \(\phi_1\) vanishes on
 the stem and equals \(\sin(2\pi x)\) on the loop. The constant mode and
@@ -49,18 +92,19 @@ As \(\kappa\) tends to zero, the mean tends to \(1+t\) and \(a_\kappa\)
 tends to \(\nu(2\pi)^\alpha\).
 
 
-```{r true-diff-benchmark-setup}
-knitr::opts_chunk$set(engine = "R", message = FALSE, warning = TRUE,
-                      error = FALSE, cache = FALSE)
+```{r true-diff-benchmark-setup, eval = TRUE, error = FALSE}
+knitr::opts_chunk$set(error = FALSE)
 solver_file <- tempfile(fileext = ".R")
 invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
 sys.source(solver_file, envir = environment())
 unlink(solver_file)
 ```
 
+::: {.custom-box}
 ## Parameters
+:::
 
-```{r true-diff-benchmark-parameters}
+```{r true-diff-benchmark-parameters, eval = TRUE}
 alpha <- 1.2
 T_final <- 0.5
 diffusion <- 1
@@ -87,7 +131,9 @@ accumulated during the same sparse time stepping. The mean error is computed
 from the scalar backward Euler recurrence and added in quadrature using spatial
 orthogonality.
 
+::: {.custom-box}
 ## Computation
+:::
 
 Run the recompute chunk manually to overwrite the saved results.
 Knitting reads the saved table. A saved table from the final-time-only
@@ -161,14 +207,16 @@ dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(list(parameters = parameters, continuity = continuity), output_file)
 ```
 
+::: {.custom-box}
 ## Results {#behavior-as-the-shift-vanishes}
+:::
 
-```{r true-diff-benchmark-load-results}
+```{r true-diff-benchmark-load-results, eval = TRUE}
 result <- readRDS(output_file)
 continuity <- result$continuity
 ```
 
-```{r true-diff-benchmark-small-shift}
+```{r true-diff-benchmark-small-shift, eval = TRUE}
 table <- data.frame(
     kappa = format(continuity$kappa, scientific = TRUE, trim = TRUE),
     final_time = formatC(continuity$error, format = "e", digits = 5)
@@ -186,7 +234,9 @@ from \(\kappa=10^{-2}\) to zero. The errors at \(\kappa=10^{-4}\) and
 \(\kappa=0\) agree at the displayed precision. The space–time error is measured in the norm used in
 the uniform error bound.
 
-# References
+::: {.custom-box}
+## References
+:::
 
 ```{r, eval = TRUE, echo = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")

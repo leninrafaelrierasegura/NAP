@@ -23,28 +23,67 @@ bibliography:
   - grateful-refs.bib
 ---
 
+```{r cov-in-h-rough-as-in-mat-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
+fig_count <- 0
+captioner <- function(caption) {
+  fig_count <<- fig_count + 1
+  paste0("Figure ", fig_count, ": ", caption)
+}
+```
+
+```{css, echo = FALSE, eval = TRUE}
+.custom-box {
+  background-color: #f5f7fa; /* Light grey-blue background */
+  border-color: #e1e8ed; /* Light border color */
+  color: #2c3e50; /* Dark text color */
+  padding: 15px; /* Padding inside the box */
+  border-radius: 5px; /* Rounded corners */
+  margin-bottom: 20px; /* Spacing below the box */
+}
+```
+
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
 
 The notebook reads the saved errors and redraws the plots when knitted.
 To update the saved results, edit the parameters and run the recompute chunk.
 
-```{r setup}
-knitr::opts_chunk$set(engine="R")
+```{r setup, eval = TRUE, error = FALSE}
+knitr::opts_chunk$set(error = FALSE)
 solver_file <- tempfile(fileext = ".R")
 invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
 sys.source(solver_file, envir = environment())
 unlink(solver_file)
 ```
 
-```{r chunk-options}
-knitr::opts_chunk$set(message=FALSE, warning=FALSE, error=FALSE, cache=FALSE)
-```
-
-```{r libraries}
+```{r libraries, eval = TRUE}
 library(ggplot2)
 ```
 
+::: {.custom-box}
 ## The experiment
+:::
 
 This notebook applies the reference-mesh workflow of `cov_in_h_mat.Rmd`
 to infinite rough forcing. On the tadpole with
@@ -74,7 +113,9 @@ The stages are:
 4. Measure the sampled reference-grid space-time error as h varies.
 5. Fit raw and logarithmically corrected convergence slopes.
 
+::: {.custom-box}
 ## Error computation
+:::
 
 This section describes how the reported sampled error is evaluated. The
 following step-by-step analysis explains the continuum error and derives
@@ -150,7 +191,9 @@ requires `reference_J >= reference_cutoff + 2`, giving at least eight
 elements per shortest wavelength. This prevents the cutoff modes from
 vanishing or aliasing on an inadequately resolved dyadic reference mesh.
 
+::: {.custom-box}
 ## Step-by-step continuum error analysis and convergence correction
+:::
 
 This section derives the logarithmic correction from the rough forcing
 and the modes unresolved by each solver mesh. The continuum tail is used
@@ -456,9 +499,11 @@ not establish the cause of a particular observed slope. Corrected
 slopes near $\alpha$, together with sufficiently small other errors,
 support the predicted regularity-dependent spatial order.
 
+::: {.custom-box}
 ## Parameters
+:::
 
-```{r parameters}
+```{r parameters, eval = TRUE}
 T_final <- 1
 kappa <- 4
 gamma_star <- 1/3
@@ -485,7 +530,9 @@ solver interval. Solver-time refinement checks across
 the complete nine-alpha grid remain to be done.
 After changing the time step, run the recompute chunk before loading results.
 
+::: {.custom-box}
 ## Computation
+:::
 
 ```{r recompute, eval=FALSE}
 output_file <- paste0("data_files/", result_name)
@@ -555,9 +602,11 @@ dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
 
+::: {.custom-box}
 ## Results
+:::
 
-```{r load-results}
+```{r load-results, eval = TRUE}
 r <- readRDS(paste0("data_files/", result_name))
 errors <- r$errors
 corrected <- r$corrected_errors
@@ -567,7 +616,7 @@ figure_dir <- "figures/rough_h_as_in_mat"
 pdf_dir <- "data_files/rough_h_as_in_mat"
 ```
 
-```{r settings}
+```{r settings, eval = TRUE}
 knitr::kable(data.frame(T=T_final, kappa=kappa, diffusion=diffusion, m=m_fixed,
     tau=time_step,
     cutoff=reference_cutoff, reference_J=reference_J,
@@ -581,9 +630,11 @@ The solver meshes are $h=2^{-J}$ for
 $J\in$ `r paste(J_vector,collapse=", ")`. Every alpha and spatial mesh uses
 the same rational order and solver time step.
 
+::: {.custom-box}
 ## Convergence plots, axes, and reference curves
+:::
 
-```{r plot-results}
+```{r plot-results, eval = TRUE}
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
 alpha_colors <- setNames(scales::hue_pal()(length(alpha_vector)), as.character(alpha_vector))
@@ -621,7 +672,7 @@ for (use_correction in c(FALSE,TRUE)) {
 }
 ```
 
-```{r raw-figure, fig.width=7, fig.height=5, out.width="800px"}
+```{r raw-figure, fig.width=7, fig.height=5, out.width="800px", eval = TRUE}
 show_saved_png(file.path(figure_dir, "raw.png"))
 ```
 
@@ -633,7 +684,7 @@ Each dashed curve averages the prescribed reference curves anchored at all
 plotted errors, so $C_\alpha$ is the arithmetic mean of
 $E_h/(h^\alpha/J)$ over all plotted meshes. The rate model is prescribed.
 
-```{r corrected-figure, fig.width=7, fig.height=5, out.width="800px"}
+```{r corrected-figure, fig.width=7, fig.height=5, out.width="800px", eval = TRUE}
 show_saved_png(file.path(figure_dir, "corrected.png"))
 ```
 
@@ -647,17 +698,19 @@ The dashed curves are comparison guides, not certified upper bounds.
 The [combined rational and spatial convergence figure](about.html#rational-and-spatial-convergence)
 compares these corrected errors with the isolated rational-order study.
 
-```{r rates}
+```{r rates, eval = TRUE}
 knitr::kable(rates, digits=6)
 ```
 
-```{r errors}
+```{r errors, eval = TRUE}
 knitr::kable(data.frame(h=axis, errors, check.names=FALSE),
     col.names=c("h", paste0("alpha=", alpha_vector)),
     format.args=list(scientific=TRUE, digits=6))
 ```
 
+::: {.custom-box}
 ## Checks for the original eight-alpha run
+:::
 
 The diagnostics and rejected parameter choices are in
 `/home/rierasl/Desktop/DOCS/NAP/rough_h_sampled_reference_2026-11-01`.
@@ -673,7 +726,9 @@ The original selected parameters kept those discrepancies below the documented
 diagnostic thresholds. They do not turn the sampled norm into an exact
 continuum norm.
 
-# References
+::: {.custom-box}
+## References
+:::
 
 ```{r, eval = TRUE, echo = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")

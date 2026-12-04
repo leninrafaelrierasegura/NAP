@@ -23,28 +23,67 @@ bibliography:
   - grateful-refs.bib
 ---
 
+```{r conv-in-m-isolated-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
+fig_count <- 0
+captioner <- function(caption) {
+  fig_count <<- fig_count + 1
+  paste0("Figure ", fig_count, ": ", caption)
+}
+```
+
+```{css, echo = FALSE, eval = TRUE}
+.custom-box {
+  background-color: #f5f7fa; /* Light grey-blue background */
+  border-color: #e1e8ed; /* Light border color */
+  color: #2c3e50; /* Dark text color */
+  padding: 15px; /* Padding inside the box */
+  border-radius: 5px; /* Rounded corners */
+  margin-bottom: 20px; /* Spacing below the box */
+}
+```
+
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
 
 The notebook reads the saved errors and redraws the plots when knitted.
 To update the saved results, edit the parameters and run the recompute chunk.
 
-```{r setup}
-knitr::opts_chunk$set(engine="R")
+```{r setup, eval = TRUE, error = FALSE}
+knitr::opts_chunk$set(error = FALSE)
 solver_file <- tempfile(fileext = ".R")
 invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
 sys.source(solver_file, envir = environment())
 unlink(solver_file)
 ```
 
-```{r chunk-options}
-knitr::opts_chunk$set(message=FALSE, warning=FALSE, error=FALSE, cache=FALSE)
-```
-
-```{r libraries}
+```{r libraries, eval = TRUE}
 library(ggplot2)
 ```
 
+::: {.custom-box}
 ## Problem and common matrix discretization
+:::
 
 The smooth data on the length-$(1,2)$ tadpole are
 $$
@@ -81,7 +120,9 @@ the code evaluates its stable midpoint-sinc form, including $\omega=0$.
 Thus projection, assembly, and forcing treatment are shared across all
 orders and both reference and rational solutions.
 
+::: {.custom-box}
 ## Error computation
+:::
 
 ### Step 1: Build the exact-discrete backward Euler reference
 
@@ -185,7 +226,9 @@ keeps finite positive measured errors; the resolved-only regression
 uses only the marked resolved cases. This indicator is an implemented
 diagnostic, rather than a rigorous roundoff error certificate.
 
+::: {.custom-box}
 ## Convergence behavior in m
+:::
 
 ### Step 5: Obtain the root-exponential approximation scale
 
@@ -313,7 +356,9 @@ orders, numerical disagreement can flatten the measured curve even
 though the ideal rational error continues to decrease. Comparing the
 all-order and resolved-only fits helps identify that limitation.
 
+::: {.custom-box}
 ## What the direct-power convergence plot measures
+:::
 
 The final plot checks the source rational approximation separately
 from the evolution error. For each $m$ and $\alpha$, the recompute
@@ -334,9 +379,11 @@ the solution error also depends on the discrete spectrum, the
 excited modal amplitudes, and the repeated time-step response.
 Neither plot alone certifies a uniform approximation bound.
 
+::: {.custom-box}
 ## Parameters
+:::
 
-```{r parameters}
+```{r parameters, eval = TRUE}
 h <- 0.02
 tau <- 0.005
 m_min <- 2L
@@ -357,7 +404,9 @@ result_name <- "isolated_m_results_K16.rds"
 
 The rational orders are $m=$ `r m_min`, ..., `r m_max`.
 
+::: {.custom-box}
 ## Computation
+:::
 
 ```{r recompute, eval=FALSE}
 output_file <- paste0("data_files/", result_name)
@@ -433,9 +482,11 @@ dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
 
+::: {.custom-box}
 ## Matrix results
+:::
 
-```{r load-results}
+```{r load-results, eval = TRUE}
 r <- readRDS(paste0("data_files/", result_name))
 m_vector <- seq.int(m_min, m_max)
 results <- r$results
@@ -444,11 +495,11 @@ figure_dir <- "figures/isolated_m_K16"
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 ```
 
-```{r errors}
+```{r errors, eval = TRUE}
 knitr::kable(errors, format.args=list(scientific=TRUE, digits=5))
 ```
 
-```{r matrix-figure, fig.width=8, fig.height=5, out.width="750px"}
+```{r matrix-figure, fig.width=8, fig.height=5, out.width="750px", eval = TRUE}
 # Plot the matrix error and fit slopes in sqrt(m).
 plot_data <- results
 plot_data$alpha_label <- factor(plot_data$alpha, levels = alpha_vector)
@@ -478,13 +529,15 @@ orders. Open circles are below an empirical
 numerical-resolution indicator and are excluded from resolved-only fits.
 These are reference slopes, not certified error bounds.
 
-```{r slopes}
+```{r slopes, eval = TRUE}
 knitr::kable(r$slopes, digits = 5)
 ```
 
+::: {.custom-box}
 ## Unit-interval error convergence
+:::
 
-```{r unit-interval-error-convergence, fig.width=8, fig.height=5, out.width="850px", fig.cap="Sampled maximum direct-power errors."}
+```{r unit-interval-error-convergence, fig.width=8, fig.height=5, out.width="850px", fig.cap=captioner("Sampled maximum direct-power errors."), eval = TRUE}
 unit_alpha_vector <- alpha_vector[alpha_vector != 2]
 unit_max_errors <- r$unit_max_errors
 if (NROW(unit_max_errors) > 0L) {
@@ -510,7 +563,9 @@ if (NROW(unit_max_errors) > 0L) {
 }
 ```
 
-# References
+::: {.custom-box}
+## References
+:::
 
 ```{r, eval = TRUE, echo = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")

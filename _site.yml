@@ -1,6 +1,6 @@
 name: "NAP"
 output_dir: "docs"
-exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "Rplots.pdf"]
+exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "Rplots.pdf", "section-boxes.lua"]
 navbar:
   title: "NAP"
   left:
@@ -42,3 +42,4 @@ output:
     highlight: textmate
     self_contained: true
     css: style.css
+    pandoc_args: ["--lua-filter=section-boxes.lua"]

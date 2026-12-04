@@ -9,6 +9,7 @@ output:
     code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
     df_print: paged
     toc: true
+    toc_depth: 4
     toc_float:
       collapsed: true
       smooth_scroll: true
@@ -22,6 +23,48 @@ bibliography:
   - references.bib
   - grateful-refs.bib
 ---
+
+```{r kappa0func-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
+fig_count <- 0
+captioner <- function(caption) {
+  fig_count <<- fig_count + 1
+  paste0("Figure ", fig_count, ": ", caption)
+}
+```
+
+
+```{css, echo = FALSE, eval = TRUE}
+.custom-box {
+  background-color: #f5f7fa; /* Light grey-blue background */
+  border-color: #e1e8ed; /* Light border color */
+  color: #2c3e50; /* Dark text color */
+  padding: 15px; /* Padding inside the box */
+  border-radius: 5px; /* Rounded corners */
+  margin-bottom: 20px; /* Spacing below the box */
+}
+```
 
 [Experiments](index.html)
 
@@ -37,14 +80,14 @@ sparse R step uses `Matrix` and, for \(0<\alpha<2\), rational approximation
 coefficients from `rSPDE`. The compiled convergence routines and the optional
 MetricGraph mesh interface are described in their respective sections.
 
-```{r kappa0-setup, purl=FALSE, dev="pdf"}
-knitr::opts_chunk$set(message = FALSE, warning = TRUE, error = FALSE,
-                      cache = FALSE, dev = "pdf")
+```{r kappa0-setup, purl=FALSE, dev="pdf", eval = TRUE}
+knitr::opts_chunk$set(error = FALSE, dev = "pdf")
 if (!requireNamespace("Matrix", quietly = TRUE)) stop("Install Matrix first.")
 ```
 
-## 1. Equation, FEM, and the constant mode
-
+::: {.custom-box}
+## Equation, FEM, and the constant mode
+:::
 ### Step 1. State the equation and identify the constant eigenfunction
 
 On a connected compact metric graph \(\Gamma\), write
@@ -221,7 +264,9 @@ The load subtraction uses \(q^{k+1}\), **the undamped mean**. Subtracting
 solve. At zero shift the two scalars coincide. This accounts for the
 `next_mean` name used by the zero-shift code.
 
-## 2. Derivation of the sparse rational update
+::: {.custom-box}
+## Derivation of the sparse rational update
+:::
 
 ### Step 9. Bound the spectrum on the centered subspace
 
@@ -524,7 +569,9 @@ The comparison changes for \(0\leq\kappa^2<\gamma_*\), where the new scale
 is \(\gamma_*\). With a nonzero mean the new formulation evolves the
 constant by its exact scalar rate at every shift.
 
-## 3. Source coefficients and time-step partial fractions
+::: {.custom-box}
+## Source coefficients and time-step partial fractions
+:::
 
 ### Step 26. Read the source coefficients from rSPDE
 
@@ -607,7 +654,7 @@ The normalized matrices for this example use \(\mathbf{L}/\gamma_\kappa=3\mathbf
 The example has nonzero step strength even at \(\kappa=0\) because the
 positive gap supplies the scale for the centered solve.
 
-```{r kappa0-coefficients}
+```{r kappa0-coefficients, eval = TRUE}
 kappa0_brasil_supported_orders <- function() {
     tables <- grep("^m_brasil[0-9]+t$", ls(asNamespace("rSPDE")), value = TRUE)
     sort(as.integer(sub("^m_brasil([0-9]+)t$", "\\1", tables)))
@@ -686,7 +733,9 @@ kappa0_brasil_partial_fractions <- function(coefficients, time_step, scaling) {
 }
 ```
 
-## 4. Cached matrix operator and load-vector solver
+::: {.custom-box}
+## Cached matrix operator and load-vector solver
+:::
 
 `my.fractional.operators.kappa0()` has the same parameter order as
 `my.fractional.operators.frac()`, except that its first argument is
@@ -701,7 +750,7 @@ dimensions, positive mass, $\mathbf{G}\mathbf{1}\simeq0$, and a successful mass
 Cholesky factorization. These checks do not certify the full FEM model
 or connectedness for arbitrary externally supplied matrices.
 
-```{r kappa0-matrix-functions}
+```{r kappa0-matrix-functions, eval = TRUE}
 kappa0_positive_scalar <- function(x) {
     is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0
 }
@@ -909,7 +958,7 @@ Then \(\mathbf{c}=(1/2,1/2)^\top\), \(M_\Gamma=1\), and
 damped mean \((11/10)/(1+2/10)=11/12\). At zero shift, the centered load
 is the same for these inputs and the restored mean is \(11/10\).
 
-### 4.1. Detailed mapping of the paper's discrete means to the code {#discrete-means-code-map}
+### Detailed mapping of the paper's discrete means to the code {#discrete-means-code-map}
 
 This subsection maps the discrete means, `eq:rational-centered-scheme`,
 and `thenumericalscheme` in the paper to the exact statements in the
@@ -1271,7 +1320,9 @@ separately when comparing with a continuous mass formula.
   The code uses `log1p` and `expm1` to evaluate the powers and gain
   accurately near zero shift, then reconstructs the full final state.
 
-## 5. Independent tadpole assembly, loads, and quadrature
+::: {.custom-box}
+## Independent tadpole assembly, loads, and quadrature
+:::
 
 The tadpole has a stem of length 1 and a loop of length 2. Number the
 free stem endpoint 1 and the junction 2, then the internal stem and loop
@@ -1294,7 +1345,7 @@ from the symmetric Jacobi matrix, avoiding an extra package dependency.
 `kappa0_assemble_load()` accepts `function(edge, x)` with local arc
 coordinate $x$, making it usable for other smooth data on this mesh.
 
-```{r kappa0-tadpole-functions}
+```{r kappa0-tadpole-functions, eval = TRUE}
 kappa0_gauss <- function(order = 10L) {
     stopifnot(kappa0_positive_scalar(order), order == floor(order), order >= 2)
     j <- seq_len(order - 1L)
@@ -1374,7 +1425,9 @@ kappa0_final_error <- function(mesh, u, exact, quadrature = kappa0_gauss()) {
 }
 ```
 
-## 6. Exact discrete spectrum and autonomous reference
+::: {.custom-box}
+## Exact discrete spectrum and autonomous reference
+:::
 
 This verification routine solves the complete generalized FEM eigenproblem
 $\mathbf{G}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda}$, $\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I}$ on a moderate mesh.
@@ -1404,7 +1457,7 @@ exactly the same BE sequence for autonomous forcing; it permits the
 paper's $\tau=10^{-6}$ check without half a million dense steps.
 It cannot replace the time loop for general time-dependent loads.
 
-```{r kappa0-spectral-functions}
+```{r kappa0-spectral-functions, eval = TRUE}
 kappa0_discrete_spectrum <- function(C, G, max_dimension = 1200L) {
     n <- nrow(C)
     stopifnot(kappa0_positive_scalar(max_dimension), n >= 2L,
@@ -1463,7 +1516,9 @@ kappa0_autonomous_reference <- function(C, spectrum, initial, spatial_load,
 }
 ```
 
-## 7. Reproduce the paper's independent zero-shift check
+::: {.custom-box}
+## Reproduce the paper's independent zero-shift check
+:::
 
 Take $\alpha=1.2$, $T=1/2$, $\nu=1$, $u_0=1+\phi$ and
 $f=1+\phi$, with $\phi=0$ on the stem and
@@ -1485,7 +1540,7 @@ no rational approximation, matching the paper's validation scope.
 The expected rates are two in space and one in time; final digits and
 roundoff mass differences may vary across numerical libraries.
 
-```{r kappa0-paper-validation}
+```{r kappa0-paper-validation, eval = TRUE}
 kappa0_paper_validation <- function() {
     alpha <- 1.2
     T_final <- 0.5
@@ -1521,7 +1576,7 @@ kappa0_paper_validation <- function() {
 
 ```
 
-```{r kappa0-paper-results, purl=FALSE}
+```{r kappa0-paper-results, purl=FALSE, eval = TRUE}
 paper_check <- kappa0_paper_validation()
 knitr::kable(paper_check$spatial, digits = 10,
              caption = "Spectral FEM: spatial errors and absolute mass differences")
@@ -1529,7 +1584,9 @@ knitr::kable(paper_check$temporal, digits = 10,
              caption = "Spectral FEM: isolated backward Euler time errors")
 ```
 
-## 8. Sparse rational solver validation at zero shift
+::: {.custom-box}
+## Sparse rational solver validation at zero shift
+:::
 
 This experiment validates the sparse rational solver on the same nonzero-mean
 data as the paper’s independent spectral check.
@@ -1551,7 +1608,7 @@ ordering), verify pure-constant forcing and zero-mean mass conservation,
 exercise a genuinely time-dependent interval-average callback, and check
 the exact integer-power branch against $(\mathbf{C}+\tau\nu \mathbf{G})^{-1}$.
 
-```{r kappa0-rational-validation}
+```{r kappa0-rational-validation, eval = TRUE}
 kappa0_rational_validation <- function(orders = c(2L, 4L, 6L, 8L)) {
     data <- kappa0_tadpole_data(1/32)
     C <- data$C
@@ -1623,7 +1680,7 @@ kappa0_rational_validation <- function(orders = c(2L, 4L, 6L, 8L)) {
 
 ```
 
-```{r kappa0-rational-results, purl=FALSE}
+```{r kappa0-rational-results, purl=FALSE, eval = TRUE}
 rational_check <- kappa0_rational_validation()
 knitr::kable(rational_check$rational, digits = 12,
              caption = "Isolated rational errors: zero shift, nonzero mean")
@@ -1631,7 +1688,9 @@ knitr::kable(rational_check$checks, digits = 12,
              caption = "Additional sparse-solver checks")
 ```
 
-## 9. Use in parallel experiments
+::: {.custom-box}
+## Use in parallel experiments
+:::
 
 For a fresh session, extract to a separate output and source it. The
 validation chunks are deliberately excluded from `purl()` below, so
@@ -1676,7 +1735,9 @@ temporal convergence studies, reduce the rational contribution separately
 and keep the same mean recurrence in all references. The validations
 above create no saved data or figures and change no existing experiment.
 
-## 10. Reusable zero-shift convergence-experiment helpers
+::: {.custom-box}
+## Reusable zero-shift convergence-experiment helpers
+:::
 
 The four `true_diff_*.Rmd` notebooks use this section in addition to the
 operator above. They retain the original studies' consistent-mass FEM,
@@ -1716,7 +1777,7 @@ that subspace; it does not call the connected full-space constructor,
 whose check `G %*% one = 0` does not hold after Dirichlet restriction.
 A separate full-tadpole comparison in the internal test directory verifies this reduction.
 
-```{r kappa0-experiment-reference-functions}
+```{r kappa0-experiment-reference-functions, eval = TRUE}
 kappa0_prepare_reference_error <- function(Psi, reference_C, reference_basis) {
     E <- as.matrix(reference_basis)
     stopifnot(nrow(Psi) == nrow(reference_C), nrow(E) == nrow(Psi))
@@ -1963,7 +2024,7 @@ For the mean-zero experiment the reference has exactly 17 active
 columns. Only an explicitly requested nonzero-mean test appends the
 function one with coefficient `initial_mean + forcing_mean*t`.
 
-```{r kappa0-experiment-data-functions}
+```{r kappa0-experiment-data-functions, eval = TRUE}
 kappa0_mode_table <- function(max_mode = 21L) {
     table <- data.frame(k = 0L, kind = "constant")
     for (k in seq_len(max_mode)) {
@@ -2184,7 +2245,7 @@ finite reference uses a fixed cutoff `K >= max(J)` on every solver mesh
 and a spatial grid `reference_J >= K+2`. The cutoff bound is checked
 against every squared measured error, not just its largest value.
 
-```{r kappa0-experiment-runners}
+```{r kappa0-experiment-runners, eval = TRUE}
 kappa0_rough_mesh <- function(J) {
     stopifnot(J>=3L, J<=20L, J==as.integer(J))
     h <- 2^-J; n <- 2^(J-1L)-1L
@@ -2436,7 +2497,7 @@ Both workflows record the parameter values, source hashes, package versions,
 and generation time. The mass-balance measurements and integer-power control
 are part of the numerical results.
 
-```{r kappa0-experiment-computation-function}
+```{r kappa0-experiment-computation-function, eval = TRUE}
 kappa0_compute_study <- function(cfg,notebook_file,output_file) {
     stopifnot(all(is.finite(cfg$alpha)),all(cfg$alpha>0),all(cfg$alpha<2),
               !anyDuplicated(cfg$alpha),cfg$kappa==0,cfg$gamma_star>0)
@@ -2466,7 +2527,9 @@ kappa0_study_result <- function(result, cfg, notebook_file, started) {
 }
 ```
 
+::: {.custom-box}
 ## Positive-shift mean-zero studies
+:::
 
 The shifted operator above takes the shift as a parameter. The full-graph
 smooth studies use the mean-zero update, and the rough study uses the
@@ -2474,7 +2537,7 @@ antisymmetric quarter-loop. The original MetricGraph mesh, analytic loads,
 and discrete reference for the order sweep are retained. The rough study
 retains its compiled per-sample error calculation and sparse LDLT solves.
 
-```{r kappa0-positive-shift-studies}
+```{r kappa0-positive-shift-studies, eval = TRUE}
 gets.graph.tadpole <- function(h) {
   stopifnot(length(h)==1L, is.finite(h), h>0)
   if ("edges" %in% names(formals(MetricGraph::metric_graph$public_methods$initialize))) {
@@ -2908,7 +2971,9 @@ kappa0_positive_rough_error <- function(mesh, reference, projection, alpha, grid
 }
 ```
 
-## 11. Separate nonzero-mean zero-shift benchmark
+::: {.custom-box}
+## Separate nonzero-mean zero-shift benchmark
+:::
 
 `true_diff_zero_shift_benchmark.Rmd` uses the following parameterized
 functions for its three experiments. They are separate from the mean-zero
@@ -2928,7 +2993,7 @@ matrix-vector updates in the spectral benchmark. The sparse rational
 benchmark advances every step through the cached shifted solves.
 No internal implementation tests are run by these functions.
 
-```{r kappa0-benchmark-functions}
+```{r kappa0-benchmark-functions, eval = TRUE}
 kappa0_benchmark_scalar <- function(rate,t,N=NULL) {
     if(rate==0) return(1+t)
     log_decay <- if(is.null(N)) -rate*t else -N*log1p(rate*t/N)
@@ -3143,9 +3208,11 @@ kappa0_compute_benchmark <- function(cfg,notebook_file,output_file) {
 }
 ```
 
+::: {.custom-box}
 ## Displaying saved report figures
+:::
 
-```{r kappa0-display-figure}
+```{r kappa0-display-figure, eval = TRUE}
 show_saved_png <- function(path) {
     if (isTRUE(getOption("knitr.in.progress"))) {
         return(knitr::include_graphics(path))
@@ -3156,7 +3223,9 @@ show_saved_png <- function(path) {
 }
 ```
 
-# References
+::: {.custom-box}
+## References
+:::
 
 ```{r, eval = TRUE, echo = FALSE, purl = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")

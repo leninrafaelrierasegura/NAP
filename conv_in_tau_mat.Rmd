@@ -23,28 +23,67 @@ bibliography:
   - grateful-refs.bib
 ---
 
+```{r conv-in-tau-mat-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
+fig_count <- 0
+captioner <- function(caption) {
+  fig_count <<- fig_count + 1
+  paste0("Figure ", fig_count, ": ", caption)
+}
+```
+
+```{css, echo = FALSE, eval = TRUE}
+.custom-box {
+  background-color: #f5f7fa; /* Light grey-blue background */
+  border-color: #e1e8ed; /* Light border color */
+  color: #2c3e50; /* Dark text color */
+  padding: 15px; /* Padding inside the box */
+  border-radius: 5px; /* Rounded corners */
+  margin-bottom: 20px; /* Spacing below the box */
+}
+```
+
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
 
 The notebook reads the saved errors and redraws the plots when knitted.
 To update the saved results, edit the parameters and run the recompute chunk.
 
-```{r setup}
-knitr::opts_chunk$set(engine="R")
+```{r setup, eval = TRUE, error = FALSE}
+knitr::opts_chunk$set(error = FALSE)
 solver_file <- tempfile(fileext = ".R")
 invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
 sys.source(solver_file, envir = environment())
 unlink(solver_file)
 ```
 
-```{r chunk-options}
-knitr::opts_chunk$set(message=FALSE, warning=FALSE, error=FALSE, cache=FALSE)
-```
-
-```{r libraries}
+```{r libraries, eval = TRUE}
 library(ggplot2)
 ```
 
+::: {.custom-box}
 ## Problem and matrix method
+:::
 
 On the tadpole graph with stem length $1$ and loop length $2$, let
 $L=\kappa^2-\Delta_\Gamma$ be the shifted Kirchhoff--Laplacian. We solve
@@ -168,7 +207,9 @@ a mass-matrix solve and is included. For $\alpha=2$, the code directly
 solves $(\mathbf C+\tau\nu\mathbf L)\mathbf U^{k+1}
 =\mathbf C\mathbf U^k+\tau\mathbf F^{k+1}$.
 
+::: {.custom-box}
 ## Error computation
+:::
 
 ### Step 5: Define the space--time error and reconstruction
 
@@ -217,7 +258,9 @@ samples. Spatial reference refinement and reference-time refinement
 check the accuracy of the measured norm separately from the solver's
 spatial, temporal, and rational approximation errors.
 
+::: {.custom-box}
 ## Convergence behavior in tau
+:::
 
 ### Step 7: Identify the first-order temporal contribution
 
@@ -327,9 +370,11 @@ close to one, together with adequate spatial, rational, and reference
 accuracy, support first-order backward Euler convergence for the
 right-constant space--time error.
 
+::: {.custom-box}
 ## Parameters
+:::
 
-```{r parameters}
+```{r parameters, eval = TRUE}
 T_final <- 1
 kappa <- 4
 gamma_star <- 1/3
@@ -351,7 +396,9 @@ workers <- 9L
 result_name <- "errors_projected_tau_mat_K16.RData"
 ```
 
+::: {.custom-box}
 ## Computation
+:::
 
 ```{r recompute, eval=FALSE}
 output_file <- paste0("data_files/", result_name)
@@ -418,9 +465,11 @@ dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 save(errors_projected, file = output_file)
 ```
 
+::: {.custom-box}
 ## Results
+:::
 
-```{r load-results}
+```{r load-results, eval = TRUE}
 load(paste0("data_files/", result_name))
 tau_vector <- attr(errors_projected, "parameters")$axis
 ```
@@ -428,7 +477,7 @@ tau_vector <- attr(errors_projected, "parameters")$axis
 The reference temporal rate is one; the spatial mesh and rational order
 remain fixed throughout each refinement curve.
 
-```{r plot-results, fig.width=4, fig.height=5, out.width="650px"}
+```{r plot-results, fig.width=4, fig.height=5, out.width="650px", eval = TRUE}
 figure_file <- "figures/p_tau_nicer_tadpole_mat_with_mathpazo_K16.png"
 # Average reference curves anchored at every error point, keeping the prescribed slope.
 errors <- errors_projected
@@ -456,19 +505,21 @@ ggplot2::ggsave(figure_file, plot, width = 4, height = 5, dpi = 300, bg = "white
 show_saved_png(figure_file)
 ```
 
-```{r rates}
+```{r rates, eval = TRUE}
 observed <- apply(errors_projected, 2, function(e)
     unname(coef(lm(log10(e) ~ log10(tau_vector)))[2]))
 knitr::kable(data.frame(alpha=alpha_vector, reference=1, observed=observed), digits=5)
 ```
 
-```{r errors}
+```{r errors, eval = TRUE}
 knitr::kable(data.frame(tau=tau_vector, errors_projected, check.names=FALSE),
     col.names=c("tau", paste("alpha =", alpha_vector)),
     format.args=list(scientific=TRUE, digits=5))
 ```
 
-# References
+::: {.custom-box}
+## References
+:::
 
 ```{r, eval = TRUE, echo = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")

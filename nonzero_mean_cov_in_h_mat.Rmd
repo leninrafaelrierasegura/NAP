@@ -23,9 +23,52 @@ bibliography:
   - grateful-refs.bib
 ---
 
+```{r nonzero-mean-cov-in-h-mat-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
+fig_count <- 0
+captioner <- function(caption) {
+  fig_count <<- fig_count + 1
+  paste0("Figure ", fig_count, ": ", caption)
+}
+```
+
+```{css, echo = FALSE, eval = TRUE}
+.custom-box {
+  background-color: #f5f7fa; /* Light grey-blue background */
+  border-color: #e1e8ed; /* Light border color */
+  color: #2c3e50; /* Dark text color */
+  padding: 15px; /* Padding inside the box */
+  border-radius: 5px; /* Rounded corners */
+  margin-bottom: 20px; /* Spacing below the box */
+}
+```
+
 [Experiment index](index.html) · [Zero-shift functions](kappa0func.html) · [m](nonzero_mean_conv_in_m_isolated.html) · [tau](nonzero_mean_conv_in_tau_mat.html) · [h](nonzero_mean_cov_in_h_mat.html) · [Single-mode benchmark](true_diff_zero_shift_benchmark.html)
 
+::: {.custom-box}
 ## Experiment and its relation to the mean-zero studies
+:::
 
 This notebook studies **nonzero-mean** zero-shift diffusion with refined
 settings for the spatial convergence experiment. It is separate from the corrected mean-zero `true_diff_*`
@@ -60,21 +103,24 @@ $$
 in exact arithmetic. The solver handles this constant component exactly
 through the separate mean recurrence.
 
+::: {.custom-box}
 ## Running and knitting
+:::
 
 Edit the parameters and run the recompute chunk to overwrite the saved results.
 Run the remaining chunks to load and plot them. Knitting uses the saved results.
 
-```{r nonzero-mean-cov-in-h-mat-setup}
-knitr::opts_chunk$set(engine = "R", message = FALSE, warning = TRUE,
-                      error = FALSE, cache = FALSE, dev = "png", fig.width = 8, fig.height = 5)
+```{r nonzero-mean-cov-in-h-mat-setup, eval = TRUE, error = FALSE}
+knitr::opts_chunk$set(error = FALSE, dev = "png", fig.width = 8, fig.height = 5)
 solver_file <- tempfile(fileext = ".R")
 invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
 sys.source(solver_file, envir = environment())
 unlink(solver_file)
 ```
 
+::: {.custom-box}
 ## Explicit full-run parameters
+:::
 
 The spatial meshes and all physical data are retained. Compared with the
 restored run, the solver step decreases from 2e-5 to 2e-6, the reference
@@ -82,7 +128,7 @@ time step decreases from 1e-5 to 1e-6, and rational order increases from
 12 to 14. These refinements reduce temporal and rational contamination of
 the finest spatial errors. `workers` affects execution only.
 
-```{r nonzero-mean-cov-in-h-mat-parameters}
+```{r nonzero-mean-cov-in-h-mat-parameters, eval = TRUE}
 T_final <- 1
 gamma_star <- 1/3
 alpha_vector <- seq(0.9,1.7,0.1)
@@ -103,7 +149,9 @@ OMEGA <- pi
 output_file <- "data_files/nonzero_mean_cov_in_h_mat_publication.rds"
 ```
 
+::: {.custom-box}
 ## Reference solution, mean splitting, and error interpretation
+:::
 
 The smooth continuum solution uses the positive modes in
 $\mathcal I=\{5,\ldots,21\}\setminus\{7\}$ for the initial data and $e_7$
@@ -124,7 +172,7 @@ $$
 The shifted sparse solves act on $\mathbf{b}^{k+1}$, and the full coefficient vector is
 $\mathbf{U}_{h,m}^{k+1}=\mathbf{V}_{h,m}^{k+1}+\bar U_{h,m}^{k+1}\mathbf{1}$.
 Here $|\Gamma|=3$ and $\bar U_{h,m}^{k+1}=1+t_{k+1}$ up to roundoff. The algorithm and its
-code mapping are documented in `kappa0func.Rmd`, Section 4.1.
+code mapping are documented in the [theory notebook](kappa0func.html#discrete-means-code-map).
 
 This study measures the sampled continuous-reference space-time error
 with a consistent fine-grid mass matrix and right-constant BE reconstruction.
@@ -156,7 +204,9 @@ matched comparisons. The expected spatial slope is 2. Every solver step
 is advanced (500000 steps per case at T=1). A future extension to finer
 spatial meshes must check temporal contamination again.
 
+::: {.custom-box}
 ## Computation
+:::
 
 ```{r nonzero-mean-cov-in-h-mat-recompute, eval=FALSE}
 invisible(loadNamespace("rSPDE"))
@@ -206,16 +256,20 @@ dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
 
+::: {.custom-box}
 ## Load saved results
+:::
 
-```{r nonzero-mean-cov-in-h-mat-load-results}
+```{r nonzero-mean-cov-in-h-mat-load-results, eval = TRUE}
 result <- readRDS(output_file)
 settings <- result$parameters
 cat("Computation generated:",
     result$generated_at,"\nSaved worker count:",result$parameters$workers,"\n")
 ```
 
+::: {.custom-box}
 ## Results and fitted rates
+:::
 
 The benchmark slopes describe the theoretical rate scale. The observed
 fits use the computed data below; they are not replaced by the benchmark.
@@ -227,11 +281,11 @@ mass law evaluated directly, without an accumulated reference recurrence.
 The column `max_mass_error` retains the original recurrence diagnostic
 for comparison. Both measure mass balance under forcing.
 
-```{r nonzero-mean-cov-in-h-mat-rates}
+```{r nonzero-mean-cov-in-h-mat-rates, eval = TRUE}
 knitr::kable(result$rates,digits=6)
 ```
 
-```{r nonzero-mean-cov-in-h-mat-plot-results}
+```{r nonzero-mean-cov-in-h-mat-plot-results, eval = TRUE}
 d <- result$results
 d$alpha_label <- factor(d$alpha,levels=settings$alpha)
 p <- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
@@ -259,9 +313,11 @@ ggplot2::ggsave(figure_file, p, width = 8, height = 5)
 show_saved_png(figure_file)
 ```
 
+::: {.custom-box}
 ## Numerical values and reproducibility
+:::
 
-```{r nonzero-mean-cov-in-h-mat-error-table}
+```{r nonzero-mean-cov-in-h-mat-error-table, eval = TRUE}
 settings_table <- data.frame(parameter = names(settings),
     value = vapply(settings, function(value) paste(value, collapse = ", "), character(1)))
 knitr::kable(settings_table)
@@ -284,7 +340,9 @@ record the current helper and this notebook as its sources. The archive is
 retained, so the original computation remains recoverable. No profile or
 recompute option causes simulations to run while knitting.
 
-# References
+::: {.custom-box}
+## References
+:::
 
 ```{r, eval = TRUE, echo = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")
