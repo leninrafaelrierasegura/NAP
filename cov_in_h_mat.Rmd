@@ -1,5 +1,5 @@
 ---
-title: "Convergence in h with smooth data"
+title: "Convergence in 𝘩 with smooth data"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:

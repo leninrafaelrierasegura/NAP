@@ -1,5 +1,5 @@
 ---
-title: "Isolated rational convergence in m"
+title: "Convergence in 𝑚 with smooth data"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:

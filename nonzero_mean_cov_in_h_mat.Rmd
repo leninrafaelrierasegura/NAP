@@ -1,5 +1,5 @@
 ---
-title: "Nonzero-mean zero-shift spatial convergence"
+title: "Nonzero-mean zero-shift convergence in 𝘩"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:

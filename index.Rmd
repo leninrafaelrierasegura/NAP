@@ -1,5 +1,5 @@
 ---
-title: "Numerical approximation and optimal control of fractional diffusion equations on metric graphs"
+title: "Rational approximation of fractional diffusion on metric graphss"
 bibliography:
   - references.bib
   - grateful-refs.bib
@@ -48,7 +48,7 @@ captioner <- function(caption) {
 
 This website is a companion to the paper
 
-- *Numerical approximation of fractional diffusion equations on metric graphs*, available on [arXiv](https://arxiv.org/abs/0000.00000).
+- *Rational approximation of fractional diffusion on metric graphs*, available on [arXiv](https://arxiv.org/abs/0000.00000).
 
 by David Bolin, Lenin R. Riera-Segura, and Alexandre B. Simas.
 

@@ -1,5 +1,5 @@
 ---
-title: "Convergence in h with rough forcing: sampled reference mesh"
+title: "Convergence in 𝘩 with rough forcing"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
