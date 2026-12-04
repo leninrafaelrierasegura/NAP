@@ -66,7 +66,7 @@ captioner <- function(caption) {
 }
 ```
 
-[Experiments](index.html)
+<!-- [Home](index.html) -->
 
 The derivation below follows `kappa0case.tex`. It starts from the FEM
 equations, separates the constant mode, and derives the shifted sparse

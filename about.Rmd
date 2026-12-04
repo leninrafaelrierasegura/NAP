@@ -261,7 +261,7 @@ __________
 
 __________
 
-- The [Small-shift benchmark](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes) reports final-time and space–time errors at the three shifts used in the paper, with the mesh, time step, and rational order fixed.
+- [Behavior as 𝜅 vanishes](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes) reports final-time and space–time errors at the three shifts used in the paper, with the mesh, time step, and rational order fixed.
 
 __________
 
