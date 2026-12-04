@@ -66,8 +66,7 @@ captioner <- function(caption) {
 
 <!-- [Home](index.html) · [Functionality](kappa0func.html) · [Convergence in 𝑚](conv_in_m_isolated.html) · [Convergence in 𝜏](conv_in_tau_mat.html) · [Convergence in 𝘩](cov_in_h_mat.html) · [Convergence in 𝘩 (rough data)](cov_in_h_rough_as_in_mat.html) · [Behavior as 𝜅 vanishes](true_diff_zero_shift_benchmark.html) -->
 
-The notebook reads the saved errors and redraws the plots when knitted.
-To update the saved results, edit the parameters and run the recompute chunk.
+We use the saved error data to generate the convergence plots.
 
 ```{r setup, eval = TRUE, error = FALSE}
 knitr::opts_chunk$set(error = FALSE)

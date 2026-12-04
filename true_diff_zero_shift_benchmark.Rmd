@@ -66,8 +66,8 @@ captioner <- function(caption) {
 
 <!-- [Functionality](kappa0func.html) -->
 
-This notebook reproduces **Behavior as the shift vanishes**, Section 7.4 of
-the paper. It measures the final-time and space–time errors of the
+We reproduce **Behavior as the shift vanishes** from Section 7.4 of
+the paper and measure the final-time and space–time errors of the
 rational discrete scheme at three shifts with the mesh, time step, and rational
 order fixed.
 
@@ -135,9 +135,7 @@ orthogonality.
 ## Computation
 :::
 
-Run the recompute chunk manually to overwrite the saved results.
-Knitting reads the saved table. A saved table from the final-time-only
-calculation displays its existing final-time column until recomputed.
+The error table reports the saved benchmark results.
 
 ```{r true-diff-benchmark-recompute, eval=FALSE}
 kappa0_compile_sampled_solver()

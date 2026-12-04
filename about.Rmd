@@ -64,7 +64,7 @@ captioner <- function(caption) {
 }
 ```
 
-This page shows a brief description of the contents of this website.
+We summarize the numerical experiments and supporting material on this site.
 
 ::: {.custom-box}
 # Contents
@@ -111,14 +111,12 @@ $10\sin(\pi t)e_7$. The right panel shows
 the logarithmically corrected rough spatial errors. Each color denotes the same
 value of $\alpha$ in both panels. Dashed curves show the prescribed reference rates.
 
-Run the folded code below to regenerate the figure from the saved experiment results.
-
 ```{r combined-convergence-figure, eval=FALSE}
 library(ggplot2)
 library(gridExtra)
 isolated_file <- file.path("data_files", "isolated_m_results_K16.rds")
 if (!file.exists(isolated_file))
-    stop("Run the recompute chunk in conv_in_m_isolated.Rmd first to generate K=16 results.")
+    stop("Saved rational-order results for K=16 are missing: ", isolated_file)
 isolated <- readRDS(isolated_file)
 stopifnot(identical(isolated$parameters$K, 16L),
     identical(isolated$parameters$initial_modes, c(5L, 6L, 8:21)))
@@ -232,7 +230,7 @@ unlink(paste0(figure_stem, c(".aux", ".log", "-build.log")))
 combined_figure <- file.path("figures",
     "rational-and-spatial-convergence_K16.png")
 if (!file.exists(combined_figure))
-    stop("Run the combined-convergence-figure chunk manually to create the K=16 figure before knitting.")
+    stop("Saved combined convergence figure is missing: ", combined_figure)
 if (isTRUE(getOption("knitr.in.progress")) && knitr::is_html_output()) {
     knitr::include_graphics(combined_figure)
 } else {

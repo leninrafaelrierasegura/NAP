@@ -1,14 +1,14 @@
 # Numerical approximation experiments
 
-[Numerical experiments](index.Rmd) links the retained notebooks.
-The published website is in [docs/](docs/index.html). It is built from the
-notebooks and the eight saved datasets in `data_files/`.
+We describe the [numerical experiments](index.Rmd) in the R Markdown notebooks.
+The [companion site](docs/index.html) is built from these notebooks and the
+eight saved datasets in `data_files/`.
 
 ## Build and recompute
 
-Open `NAP.Rproj` or start R in the repository root. Use the packages in
-`renv.lock`. To install and load the locked project libraries with renv
-installed, run:
+We build the site in R from the repository root using Pandoc and the
+package versions in `renv.lock`. We restore and load that environment
+with `renv`.
 
 ```r
 renv::restore()
@@ -16,12 +16,10 @@ renv::load()
 rmarkdown::render_site()
 ```
 
-Site rendering also needs Pandoc. Knitting uses the saved data. For a fresh
-numerical run, edit the notebook parameters and manually run the recompute
-chunk. It overwrites that notebook's dataset. Run the remaining chunks to
-load and plot the new results. Figure chunks save PNG files under `figures/`
-and display them from disk. Recomputing the compiled studies requires a C++
-compiler.
+Rendering uses the saved datasets. In each notebook, the parameter chunk
+specifies the experiment, and the recompute chunk overwrites the matching
+dataset when executed. The figure chunks load the results and save PNGs in
+`figures/`. The compiled studies require a C++ compiler for recomputation.
 
 `kappa0func.Rmd` contains the shared solver and initial-mode projection.
 The combined figure in `about.Rmd` reads the saved isolated-order and rough

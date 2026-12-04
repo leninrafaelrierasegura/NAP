@@ -70,10 +70,10 @@ captioner <- function(caption) {
 ## Experiment and its relation to the mean-zero studies
 :::
 
-This **nonzero-mean** zero-shift study adds a constant mode to the smooth
-mean-zero data. It uses nine exponents $\alpha=0.9,\ldots,1.7$ on the
-connected length-(1,2) tadpole.
-The full sparse run has its own dataset. Knitting loads the saved result.
+We study **nonzero-mean** zero-shift diffusion by adding a constant mode
+to the smooth mean-zero data. We use nine exponents
+$\alpha=0.9,\ldots,1.7$ on the connected length-(1,2) tadpole. The
+figures and tables use the saved results from the sparse solver.
 
 Let $u_{\rm zero}$ denote the solution with the original smooth mean-zero data.
 Here the initial condition and forcing are
@@ -101,11 +101,10 @@ in exact arithmetic. The solver handles this constant component exactly
 through the separate mean recurrence.
 
 ::: {.custom-box}
-## Running and knitting
+## Solver initialization {#running-and-knitting}
 :::
 
-Edit the parameters and run the recompute chunk to overwrite the saved results.
-Run the remaining chunks to load and plot them. Knitting uses the saved results.
+We use the shared solver from [Functionality](kappa0func.html).
 
 ```{r nonzero-mean-conv-in-m-isolated-setup, eval = TRUE, error = FALSE}
 knitr::opts_chunk$set(error = FALSE, dev = "png", fig.width = 8, fig.height = 5)
@@ -189,9 +188,8 @@ Fit ln(E_m) against sqrt(m); the root-exponential reference exponent is
 The full order range m=2:16 is retained: every saved point was resolved
 above the numerical-noise indicator and every curve decreased. The
 integer-power control and FEM-eigenbasis comparison are reported below.
-The constant cancels in this discrete-BE error, so adding the mean does
-not create a temporal error floor here. No settings are changed merely
-to make fitted slopes match the root-exponential reference guide.
+The constant cancels in the discrete backward Euler error. We fit the
+observed slopes independently of the root-exponential reference guide.
 
 ::: {.custom-box}
 ## Computation

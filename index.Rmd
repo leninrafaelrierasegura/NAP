@@ -52,7 +52,7 @@ This website is a companion to the paper
 
 by David Bolin, Lenin R. Riera-Segura, and Alexandre B. Simas.
 
-Visit the [GitHub repository](https://github.com/leninrafaelrierasegura/NAP) for the files needed to reproduce the results on this website.
+We provide the code and data for reproducing the results in the [GitHub repository](https://github.com/leninrafaelrierasegura/NAP).
 
-Go to the [Contents](about.html) page for a brief description of the contents of this website.
+The [Contents](about.html) page summarizes the numerical experiments and supporting material.
 

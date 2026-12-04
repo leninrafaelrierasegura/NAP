@@ -68,21 +68,21 @@ captioner <- function(caption) {
 
 <!-- [Home](index.html) -->
 
-The derivation below follows the paper. It starts from the FEM
-equations, separates the constant mode, and derives the shifted sparse
+We follow the derivation in the paper. We start from the FEM equations,
+separate the constant mode, and derive the shifted sparse
 systems used to advance the mean-zero component. The same derivation covers
 \(\kappa=0\) and positive shifts. The code below identifies which parts are
 used by the zero-shift solver, the mean-zero convergence studies, and the
 varying-shift benchmark.
 
-Knitting defines the R functions and runs small validation examples. The
+We validate the R implementation on small examples. The
 sparse R step uses `Matrix` and, for \(0<\alpha<2\), rational approximation
 coefficients from `rSPDE`. The compiled convergence routines and the optional
 MetricGraph mesh interface are described in their respective sections.
 
 ```{r kappa0-setup, purl=FALSE, dev="pdf", eval = TRUE}
 knitr::opts_chunk$set(error = FALSE, dev = "pdf")
-if (!requireNamespace("Matrix", quietly = TRUE)) stop("Install Matrix first.")
+if (!requireNamespace("Matrix", quietly = TRUE)) stop("The Matrix package is required.")
 ```
 
 ::: {.custom-box}
@@ -291,7 +291,7 @@ every mesh.
 
 ### Step 10. Normalize the inverse with a scale that stays positive
 
-Use the scaling from the paper.
+We use the scaling from the paper.
 \[
  \gamma_\kappa=\max\{\kappa^2,\gamma_*\},\qquad
  c_\kappa=\gamma_\kappa^\beta,\qquad
@@ -510,7 +510,7 @@ remove the constant introduced by floating-point roundoff.
 
 ### Step 22. Restore the constant mode and recover the mass identity
 
-Restore the constant mode to reconstruct the full coefficient vector.
+We restore the constant mode to reconstruct the full coefficient vector.
 \[
  \mathbf{U}^{k+1}=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1} .
 \]
@@ -1782,12 +1782,11 @@ knitr::kable(rational_check$checks, digits = 12,
 ```
 
 ::: {.custom-box}
-## Use in parallel experiments
+## Solver interface {#use-in-parallel-experiments}
 :::
 
-For a fresh session, extract to a separate output and source it. The
-validation chunks are deliberately excluded from `purl()` below, so
-sourcing defines functions only. Knitting still runs both validations.
+We use `knitr::purl()` to extract the shared solver functions for the
+experiments. The validation examples run when this notebook renders.
 
 ```r
 knitr::purl("kappa0func.Rmd", output = "kappa0func.R", quiet = TRUE)
@@ -1809,24 +1808,18 @@ result <- kappa0_evolution(op, data$initial, grid$N,
 result$max_mass_error
 ```
 
-For new data, construct `initial_load`, then use
-`kappa0_project(op, initial_load)` to obtain the initial coefficients.
-For a MetricGraph mesh, call `graph$compute_fem()`, use `graph$mesh$C`
-and `graph$mesh$G`, assemble loads in its own node order, and supply a
-certified gap bound based on that graph's length and diameter. The sparse
-solver does not depend on the tadpole assembler or spectral routines.
-Do not pass a positive-shift `L` as `G`, or reuse an operator object after
-changing the step size. Existing positive-shift C++ evolution kernels
-call the original solver and do not automatically acquire the new mean
-splitting; use the driver defined here for zero-shift runs.
+The initial coefficients are obtained by projecting the assembled load
+with `kappa0_project(op, initial_load)`. For a MetricGraph mesh,
+`graph$compute_fem()` provides the mass and stiffness matrices
+`graph$mesh$C` and `graph$mesh$G`. The loads follow the mesh's node order,
+and the gap bound is based on the graph's length and diameter. The sparse
+solver accepts the unshifted stiffness matrix `G` and builds a new
+operator when the time step changes. The zero-shift experiments use the
+driver below to split off and evolve the mean.
 
-The independent spectral reference uses dense storage and is intentionally
-limited to moderate meshes; the sparse rational scheme uses no discrete
-eigendecomposition. The helper callback is responsible for accurate
-space and time integration of other forcing data. In further spatial or
-temporal convergence studies, reduce the rational contribution separately
-and keep the same mean recurrence in all references. The validations
-above create no saved data or figures and change no existing experiment.
+We use the dense spectral reference on moderate meshes. The sparse
+rational scheme advances the solution through shifted sparse solves. The
+forcing callback supplies the average spatial load over each time interval.
 
 ::: {.custom-box}
 ## Reusable zero-shift convergence-experiment helpers
@@ -2577,11 +2570,11 @@ kappa0_run_m_study <- function(cfg) {
 }
 ```
 
-### Manual computation and saved-result provenance
+### Computation and provenance {#manual-computation-and-saved-result-provenance}
 
-The nonzero-mean notebooks declare their parameters and run their refinement
-sweeps in manual computation chunks. Knitting loads the saved results and
-redraws the plots. The mean-zero notebooks use the shared study runners below.
+We compute the nonzero-mean refinement sweeps with the parameters in the
+corresponding notebooks. The mean-zero experiments use the shared study
+runners below. The plots use the saved results.
 Both workflows record the parameter values, source hashes, package versions,
 and generation time. The mass-balance measurements and integer-power control
 are part of the numerical results.
@@ -2839,7 +2832,7 @@ isolated_discrete_spectrum <- function(C, L, max_dimension = 1200L, max_dense_mi
     estimated_mib <- 20 * 8 * as.double(n)^2/1024^2
     if (n > max_dimension || estimated_mib > max_dense_mib)
         stop("Complete eigendecomposition refused before dense allocation: dimension ", n, ", estimated temporary storage ",
-            round(estimated_mib, 1), " MiB. Choose a moderate isolated-study mesh or explicitly raise the guards.")
+            round(estimated_mib, 1), " MiB.")
     started <- proc.time()[["elapsed"]]
     dense_C <- as.matrix(C)
     dense_L <- as.matrix(L)
@@ -2875,7 +2868,7 @@ isolated_exact_be_reference <- function(C, spectrum, initial, spatial_load, time
     stopifnot(max(abs(diff(time_seq) - dt)) <= 128 * .Machine$double.eps * max(1, abs(tail(time_seq, 1L))))
     history_mib <- 2 * 8 * as.double(n) * length(time_seq)/1024^2
     if (history_mib > max_history_mib)
-        stop("Exact reference history exceeds max_history_mib; use a moderate time grid.")
+        stop("Exact reference history exceeds max_history_mib.")
     V <- spectrum$vectors
     x <- as.numeric(Matrix::crossprod(V, C %*% initial))
     f <- as.numeric(Matrix::crossprod(V, spatial_load))
@@ -3080,7 +3073,6 @@ For autonomous forcing the closed scalar BE recurrence is exactly the
 same discrete method as repeated BE steps. It avoids 500,000 dense
 matrix-vector updates in the spectral benchmark. The sparse rational
 benchmark advances every step through the cached shifted solves.
-No internal implementation tests are run by these functions.
 
 ```{r kappa0-benchmark-functions, eval = TRUE}
 kappa0_benchmark_scalar <- function(rate,t,N=NULL) {
