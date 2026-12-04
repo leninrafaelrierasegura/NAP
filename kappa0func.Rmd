@@ -68,7 +68,7 @@ captioner <- function(caption) {
 
 <!-- [Home](index.html) -->
 
-The derivation below follows `kappa0case.tex`. It starts from the FEM
+The derivation below follows the paper. It starts from the FEM
 equations, separates the constant mode, and derives the shifted sparse
 systems used to advance the mean-zero component. The same derivation covers
 \(\kappa=0\) and positive shifts. The code below identifies which parts are
@@ -232,8 +232,7 @@ the equation by \(\mathbf{1}^\top\) gives
  (1+\tau\nu\kappa^\alpha)\mathbf{c}^\top\mathbf{U}^{k+1}
  =\mathbf{c}^\top\mathbf{U}^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
 \]
-Dividing by \(M_\Gamma\) yields the scalar recurrence from
-`eq:matrix-mean-update` with the diffusion coefficient as in `eq:nu-mean`:
+Dividing by \(M_\Gamma\) yields the scalar recurrence for the mean.
 \[
  \boxed{\displaystyle
  \bar U^{k+1}=\frac{\bar U^k+\tau\bar f^{k+1}}{1+\tau\nu\kappa^\alpha}.}
@@ -292,7 +291,7 @@ every mesh.
 
 ### Step 10. Normalize the inverse with a scale that stays positive
 
-Use `eq:gamma-scale` of the paper:
+Use the scaling from the paper.
 \[
  \gamma_\kappa=\max\{\kappa^2,\gamma_*\},\qquad
  c_\kappa=\gamma_\kappa^\beta,\qquad
@@ -368,7 +367,7 @@ is performed before those functions act in coefficient coordinates.
 
 ### Step 14. Identify the time-step transfer
 
-The product form defines the scalar rational function in `eq:quotient_form`:
+The product form defines the scalar rational transfer function.
 \[
  H_m(y)=\frac{p_r(y)}{p_r(y)+a p_\ell(y)}
        =\frac{S_m(y)}{S_m(y)+a}.
@@ -467,7 +466,7 @@ For each pole \(z_n\) factor
 \]
 Thus \((\mathbf{D}_h-z_n \mathbf{I})^{-1}=\mathbf{C}(\mathbf{L}/\gamma_\kappa-z_n \mathbf{C})^{-1}\).
 Substituting this identity into \(\mathbf{C}^{-1}H_m(\mathbf{D}_h)\mathbf{b}^{k+1}\) gives the
-paper's update `thenumericalscheme`:
+paper's sparse update.
 \[
  \boxed{\displaystyle
  \mathbf{V}^{k+1}=r_\tau \mathbf{C}^{-1}\mathbf{b}^{k+1}
@@ -511,7 +510,7 @@ remove the constant introduced by floating-point roundoff.
 
 ### Step 22. Restore the constant mode and recover the mass identity
 
-Reconstruct the coefficient vector using `eq:full-coefficient-reconstruction`:
+Restore the constant mode to reconstruct the full coefficient vector.
 \[
  \mathbf{U}^{k+1}=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1} .
 \]
@@ -1054,8 +1053,8 @@ is the same for these inputs and the restored mean is \(11/10\).
 
 ### Detailed mapping of the paper's discrete means to the code {#discrete-means-code-map}
 
-This subsection maps the discrete means, `eq:rational-centered-scheme`,
-and `thenumericalscheme` in the paper to the exact statements in the
+This subsection maps the paper's discrete means, centered scheme,
+and sparse update to the corresponding statements in the
 functions above. Function names and quoted statements are used instead
 of source line numbers, so the mapping remains valid when this notebook
 is edited. The implementation retains a full coefficient vector $\mathbf{U}^k$
@@ -1115,7 +1114,7 @@ $\mathbf{1}^\top\mathbf{C}\mathbf{1}$. The operator stores them as `obj$one`,
 `obj$c_one`, and `obj$volume`, respectively. Since the mesh is fixed,
 they are computed once and reused at every time step. `sum(c_one)`
 means $\mathbf{1}^\top\mathbf{c}$, so it is exactly the denominator in all three
-expressions of `eq:discrete-means`.
+discrete mean formulas.
 
 #### B. The solution mean
 
@@ -1218,7 +1217,7 @@ $$
  &=\mathbf{C}\mathbf{V}^k+\tau \mathbf{F}_Q^{k+1}.
  \end{aligned}
 $$
-This is exactly the load vector in `thenumericalscheme`. Consequently,
+This is the load vector in the sparse update, so
 $$
  \mathbf{1}^\top\mathbf{b}
  =\mathbf{1}^\top\mathbf{v}-\texttt{next\_mean}\,M_\Gamma=0.
@@ -1256,7 +1255,7 @@ The solver's `b` is $\mathbf{Q}_{\mathrm{load}}\mathbf{v}$. The final identity e
 centering the full load combines the two separate projections correctly.
 The implementation never constructs either dense projector matrix.
 
-#### F. Mapping the centered sparse solves to `thenumericalscheme`
+#### F. Mapping the centered sparse solves to the numerical update
 
 At zero shift the common constructor sets `normalized <- G / gamma`
 and stores the shifted matrices and their factorizations:
@@ -1833,11 +1832,10 @@ above create no saved data or figures and change no existing experiment.
 ## Reusable zero-shift convergence-experiment helpers
 :::
 
-The four `true_diff_*.Rmd` notebooks use this section in addition to the
-operator above. They retain the original studies' consistent-mass FEM,
+The nonzero-mean convergence studies and the benchmark for vanishing shifts
+use the helpers below. The convergence studies use consistent-mass FEM,
 analytical data loads, interval-averaged sine forcing, right-constant
-reconstruction, and sampled space-time norm. Their filenames and result
-paths are separate from the positive-shift studies.
+reconstruction, and a sampled space–time norm.
 
 The compiled stepping loop adds the same full-load mean split as
 `my.solver.kappa0()` at every step:
@@ -1845,18 +1843,16 @@ compute `rhs.sum()/volume`, subtract that mean times `C*one`, perform the
 cached shifted solves, remove their residual coefficient mean, and restore
 the saved next mean. It advances **every** backward Euler step, even when
 the reference grid samples fewer times. It records the maximum mass
-balance discrepancy along the trajectory. The R and compiled paths are compared by a separate internal script in
-`/home/rierasl/Desktop/DOCS/NAP/true_diff_internal`; the convergence
-notebooks do not run those tests. C++ uses Eigen sparse Cholesky factorizations of the same matrices;
-the R path uses Matrix's factorizations.
+balance discrepancy along the trajectory. The C++ implementation uses Eigen
+for sparse Cholesky factorizations, and the R implementation uses Matrix
+to factor the same matrices.
 
-The smooth convergence data retain the original 16 normalized initial
-modes and the forced mode 7 from `main.tex`. The default initial and
-forcing means are both zero; no constant components are added. The same
-17 active modes define the analytical reference, with unshifted rates.
-The optional nonzero-mean arguments support separate internal tests, not
-a different default convergence problem. The revised paper's nonzero-mean
-single-mode benchmark is kept distinct from these convergence studies.
+The smooth convergence data use the paper's 16 normalized initial modes
+and forcing in mode 7. The default initial and forcing means are both
+zero. The same 17 active modes define the analytical reference, with
+unshifted rates. Optional arguments allow nonzero initial and forcing
+means. The paper's single-mode benchmark uses a different initial condition
+and forcing.
 
 The rough experiment retains the original quarter-loop symmetry reduction.
 It represents four reflected copies of `[0,1/2]` with homogeneous endpoint
@@ -1869,7 +1865,6 @@ mass. `kappa0_rough_operator()` uses the same source coefficients, positive
 gap scale, shifted matrices, and partial-fraction solver, restricted to
 that subspace; it does not call the connected full-space constructor,
 whose check `G %*% one = 0` does not hold after Dirichlet restriction.
-A separate full-tadpole comparison in the internal test directory verifies this reduction.
 
 ```{r kappa0-experiment-reference-functions, eval = TRUE}
 kappa0_prepare_reference_error <- function(Psi, reference_C, reference_basis) {

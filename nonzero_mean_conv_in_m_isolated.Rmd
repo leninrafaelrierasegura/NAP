@@ -70,10 +70,9 @@ captioner <- function(caption) {
 ## Experiment and its relation to the mean-zero studies
 :::
 
-This notebook computes a **nonzero-mean** zero-shift
-experiment. It is separate from the corrected mean-zero `true_diff_*`
-notebooks and from the single-sine zero-shift benchmark. It uses all nine
-exponents $\alpha=0.9,\ldots,1.7$ and the same connected length-(1,2) tadpole.
+This **nonzero-mean** zero-shift study adds a constant mode to the smooth
+mean-zero data. It uses nine exponents $\alpha=0.9,\ldots,1.7$ on the
+connected length-(1,2) tadpole.
 The full sparse run has its own dataset. Knitting loads the saved result.
 
 Let $u_{\rm zero}$ denote the solution with the original smooth mean-zero data.
@@ -120,9 +119,8 @@ unlink(solver_file)
 ## Explicit parameters of the full run
 :::
 
-The defaults below match the archived numerical run. They are not silently
-replaced with the current mean-zero study's defaults. `workers` affects
-execution only. All outputs have a distinct `nonzero_mean_` prefix.
+`workers` controls parallel execution. The results are saved at the path
+specified below.
 
 ```{r nonzero-mean-conv-in-m-isolated-parameters, eval = TRUE}
 T_final <- 1

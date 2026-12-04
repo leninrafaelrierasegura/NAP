@@ -152,7 +152,7 @@ $$
 $$
 The bound is recorded as a diagnostic and **is not added to the plotted
 error**. Reference-mesh and reference-time quadrature errors must be checked
-separately. The original eight-alpha run passed those checks in DOCS/NAP.
+separately. The original eight-exponent run passed those checks.
 
 ### The same sampled norm as the smooth notebook
 
@@ -712,9 +712,7 @@ knitr::kable(data.frame(h=axis, errors, check.names=FALSE),
 ## Checks for the original eight-alpha run
 :::
 
-The diagnostics and rejected parameter choices are in
-`/home/rierasl/Desktop/DOCS/NAP/rough_h_sampled_reference_2026-11-01`.
-They include comparison with the existing analytic-error method at the
+The checks included a comparison with the analytic-error method at the
 same solver settings, doubling the reference spatial resolution, increasing
 the series cutoff, halving the reference-time step, and checking solver-time
 refinement. A complete numerical spectrum bounds the isolated rational
@@ -722,9 +720,8 @@ contribution. Small cases compare the sampled kernel with the smooth
 notebook's error routine, direct reference-grid integration, and full-graph mass
 integration.
 
-The original selected parameters kept those discrepancies below the documented
-diagnostic thresholds. They do not turn the sampled norm into an exact
-continuum norm.
+The selected parameters kept those discrepancies within the validation
+thresholds. The reported norm is evaluated on a sampled reference grid.
 
 ::: {.custom-box}
 ## References

@@ -64,10 +64,10 @@ captioner <- function(caption) {
 }
 ```
 
-[Functionality](kappa0func.html)
+<!-- [Functionality](kappa0func.html) -->
 
-This notebook reproduces Section 7.4, **Behavior as the shift vanishes**,
-of `kappa0case.tex`. It measures the final-time and space–time errors of the
+This notebook reproduces **Behavior as the shift vanishes**, Section 7.4 of
+the paper. It measures the final-time and space–time errors of the
 rational discrete scheme at three shifts with the mesh, time step, and rational
 order fixed.
 
