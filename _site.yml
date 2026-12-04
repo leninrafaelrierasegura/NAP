@@ -30,8 +30,14 @@ navbar:
           href: nonzero_mean_cov_in_h_mat.html
         - text: "Small-shift benchmark"
           href: true_diff_zero_shift_benchmark.html
+  right:
+    - icon: fa-file-pdf
+      href: https://arxiv.org/abs/0000.00000
+    - icon: fa-github
+      href: https://github.com/leninrafaelrierasegura/NAFDEMG
 output:
   html_document:
     theme: flatly
+    highlight: textmate
     self_contained: true
-    css: visual.css
+    css: style.css

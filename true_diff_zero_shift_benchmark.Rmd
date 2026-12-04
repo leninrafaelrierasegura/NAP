@@ -23,8 +23,9 @@ always_allow_html: true
 [Theory and functions](kappa0func.html)
 
 This notebook reproduces Section 7.4, **Behavior as the shift vanishes**,
-of `kappa0case.tex`. It measures the final-time error of the rational
-discrete scheme at three shifts with the mesh, time step, and BRASIL order fixed.
+of `kappa0case.tex`. It measures the final-time and space–time errors of the
+rational discrete scheme at three shifts with the mesh, time step, and BRASIL
+order fixed.
 
 ## Data and exact solution
 
@@ -77,10 +78,17 @@ The error in \(L_2(\Gamma)\) is evaluated
 against \(u_\kappa(\cdot,T)\) by ten-point Gauss–Legendre quadrature
 on every element.
 
+The space–time error uses the piecewise constant reconstruction on each solver
+interval. It applies midpoint quadrature in time, with the centered error
+accumulated during the same sparse time stepping. The mean error is computed
+from the scalar backward Euler recurrence and added in quadrature using spatial
+orthogonality.
+
 ## Computation
 
 Run the recompute chunk manually to overwrite the saved results.
-Knitting reads the saved table.
+Knitting reads the saved table. A saved table from the final-time-only
+calculation displays its existing final-time column until recomputed.
 
 ```{r true-diff-benchmark-recompute, eval=FALSE}
 kappa0_compile_sampled_solver()
@@ -88,13 +96,60 @@ data <- kappa0_tadpole_data(h)
 grid <- kappa0_time_grid(T_final, tau)
 quadrature <- kappa0_gauss(10L)
 
+C <- data$C
+one <- rep(1, nrow(C))
+c_one <- as.numeric(C %*% one)
+volume <- sum(c_one)
+initial_mean <- sum(c_one * data$initial) / volume
+forcing_mean <- sum(data$spatial_load) / volume
+centered_initial <- data$initial - initial_mean * one
+centered_load <- data$spatial_load - forcing_mean * c_one
+
+# Use the FEM projection of the exact sine mode and its orthogonal residual.
+phi_projection <- as.numeric(Matrix::solve(C, data$phi_load))
+phi_residual <- kappa0_final_error(data$mesh, phi_projection, kappa0_phi, quadrature)
+reference <- list(projection = matrix(phi_projection, ncol = 1L), metric = C,
+                  residual_gram = matrix(phi_residual^2, 1L, 1L),
+                  exact_gram = matrix(1, 1L, 1L))
+
+end_times <- grid$times[-1L]
+dt <- diff(grid$times)
+midpoints <- end_times - dt / 2
+centered_forcing <- rep(1, length(grid$times))
+
 continuity <- do.call(rbind, lapply(kappa_vector, function(kappa) {
-    solution <- kappa0_benchmark_shifted_final(data, grid, alpha, diffusion,
-                                               kappa, gamma_star, m)
-    exact <- function(edge, x) kappa0_benchmark_exact(edge, x, T_final,
-                                                     alpha, diffusion, kappa)
-    error <- kappa0_final_error(data$mesh, solution$final, exact, quadrature)
-    data.frame(kappa = kappa, error = error)
+    mean_rate <- diffusion * kappa^alpha
+    phi_rate <- diffusion * (kappa^2 + (2 * pi)^2)^(alpha / 2)
+    op <- kappa0_shifted_operator(data$G, C, alpha / 2, kappa, gamma_star,
+                                 m, grid$time_step, diffusion)
+
+    # The sampler selects U^k and the interval width using its right endpoint.
+    # Evaluate the exact coefficient at the midpoint of that same interval.
+    evolved <- kappa0_sampled_error(
+        op, grid, centered_initial, centered_load, centered_forcing, grid,
+        function(t) matrix(kappa0_benchmark_scalar(phi_rate, t - dt / 2), nrow = 1L),
+        reference, split_mean = FALSE
+    )
+
+    if (mean_rate == 0) {
+        discrete_mean <- initial_mean + end_times * forcing_mean
+    } else {
+        log_decay <- -seq_len(grid$N) * log1p(grid$time_step * mean_rate)
+        discrete_mean <- exp(log_decay) * initial_mean -
+            expm1(log_decay) * forcing_mean / mean_rate
+    }
+    exact_mean <- kappa0_benchmark_scalar(mean_rate, midpoints)
+    mean_error_squared <- volume * sum(dt * (discrete_mean - exact_mean)^2)
+
+    centered_final <- evolved$final_state
+    centered_final <- centered_final - sum(c_one * centered_final) / volume * one
+    final <- centered_final + tail(discrete_mean, 1L) * one
+    exact_final <- function(edge, x) {
+        kappa0_benchmark_exact(edge, x, T_final, alpha, diffusion, kappa)
+    }
+    error <- kappa0_final_error(data$mesh, final, exact_final, quadrature)
+    data.frame(kappa = kappa, error = error,
+               space_time_error = sqrt(evolved$error^2 + mean_error_squared))
 }))
 
 parameters <- list(alpha = alpha, T_final = T_final, diffusion = diffusion,
@@ -111,14 +166,19 @@ continuity <- result$continuity
 ```
 
 ```{r true-diff-benchmark-small-shift}
-knitr::kable(
-    data.frame(kappa = format(continuity$kappa, scientific = TRUE, trim = TRUE),
-               error = formatC(continuity$error, format = "e", digits = 5)),
-    col.names = c("Shift", "Final-time L2 error"),
-    caption = "Final-time error of the rational discrete scheme as the shift vanishes")
+table <- data.frame(
+    kappa = format(continuity$kappa, scientific = TRUE, trim = TRUE),
+    final_time = formatC(continuity$error, format = "e", digits = 5)
+)
+labels <- c("Shift", "Final-time L2 error")
+if ("space_time_error" %in% names(continuity)) {
+    table$space_time <- formatC(continuity$space_time_error, format = "e", digits = 5)
+    labels <- c(labels, "Space-time L2 error")
+}
+knitr::kable(table, col.names = labels, caption = "Errors of the rational discrete scheme as the shift vanishes")
 ```
 
 For the paper settings, the error changes by about \(1.44\times10^{-9}\)
 from \(\kappa=10^{-2}\) to zero. The errors at \(\kappa=10^{-4}\) and
-\(\kappa=0\) agree at the displayed precision. This is consistent with
-the paper's uniform space–time error bound.
+\(\kappa=0\) agree at the displayed precision. The space–time error is measured in the norm used in
+the uniform error bound.

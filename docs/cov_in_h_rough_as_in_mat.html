@@ -13,7 +13,7 @@
 
 <title>Convergence in h with rough forcing: sampled reference mesh</title>
 
-<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -37,6 +37,8 @@
 <script src="site_libs/navigation-1.1/sourceembed.js"></script>
 <link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet" />
 <script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+<link href="site_libs/font-awesome-6.4.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet" />
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -483,7 +485,18 @@ div.tocify {
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
-        
+        <li>
+  <a href="https://arxiv.org/abs/0000.00000">
+    <span class="fa fa-file-pdf"></span>
+     
+  </a>
+</li>
+<li>
+  <a href="https://github.com/leninrafaelrierasegura/NAFDEMG">
+    <span class="fa fa-github"></span>
+     
+  </a>
+</li>
       </ul>
     </div><!--/.nav-collapse -->
   </div><!--/.container -->
@@ -505,7 +518,7 @@ div.tocify {
 
 <h1 class="title toc-ignore">Convergence in h with rough forcing:
 sampled reference mesh</h1>
-<h4 class="date">Last modified: 30-11-2026.</h4>
+<h4 class="date">Last modified: 04-12-2026.</h4>
 
 </div>
 
@@ -1224,7 +1237,7 @@ axes, and reference curves</h2>
 <span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a>        <span class="at">width =</span> <span class="dv">7</span>, <span class="at">height =</span> <span class="dv">5</span>, <span class="at">bg =</span> <span class="st">&quot;white&quot;</span>)</span>
 <span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a>}</span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">show_saved_png</span>(<span class="fu">file.path</span>(figure_dir, <span class="st">&quot;raw.png&quot;</span>))</span></code></pre></div>
-<p><img src="figures/rough_h_as_in_mat/raw.png" width="800px" /></p>
+<p><img src="figures/rough_h_as_in_mat/raw.png" alt="" width="800px" /></p>
 <p>Both axes use base-10 logarithmic scales, with ticks labelled by h
 and the error itself. Solid lines and markers show the sampled errors.
 Dashed curves are <span class="math inline">\(C_\alpha
@@ -1236,7 +1249,7 @@ class="math inline">\(C_\alpha\)</span> is the arithmetic mean of <span
 class="math inline">\(E_h/(h^\alpha/J)\)</span> over all plotted meshes.
 The rate model is prescribed.</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">show_saved_png</span>(<span class="fu">file.path</span>(figure_dir, <span class="st">&quot;corrected.png&quot;</span>))</span></code></pre></div>
-<p><img src="figures/rough_h_as_in_mat/corrected.png" width="800px" /></p>
+<p><img src="figures/rough_h_as_in_mat/corrected.png" alt="" width="800px" /></p>
 <p>The second plot has the same h axis and uses <span
 class="math inline">\(J E_h\)</span> on the logarithmic vertical axis.
 Its dashed lines are <span class="math inline">\(C_\alpha

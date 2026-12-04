@@ -13,7 +13,7 @@
 
 <title>Convergence in τ with smooth data</title>
 
-<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -37,6 +37,8 @@
 <script src="site_libs/navigation-1.1/sourceembed.js"></script>
 <link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet" />
 <script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+<link href="site_libs/font-awesome-6.4.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet" />
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -483,7 +485,18 @@ div.tocify {
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
-        
+        <li>
+  <a href="https://arxiv.org/abs/0000.00000">
+    <span class="fa fa-file-pdf"></span>
+     
+  </a>
+</li>
+<li>
+  <a href="https://github.com/leninrafaelrierasegura/NAFDEMG">
+    <span class="fa fa-github"></span>
+     
+  </a>
+</li>
       </ul>
     </div><!--/.nav-collapse -->
   </div><!--/.container -->
@@ -504,7 +517,7 @@ div.tocify {
 
 
 <h1 class="title toc-ignore">Convergence in τ with smooth data</h1>
-<h4 class="date">Last modified: 30-11-2026.</h4>
+<h4 class="date">Last modified: 04-12-2026.</h4>
 
 </div>
 
@@ -970,7 +983,7 @@ order remain fixed throughout each refinement curve.</p>
 <span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, plot, <span class="at">width =</span> <span class="dv">4</span>, <span class="at">height =</span> <span class="dv">5</span>, <span class="at">dpi =</span> <span class="dv">300</span>, <span class="at">bg =</span> <span class="st">&quot;white&quot;</span>)</span>
 <span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a></span>
 <span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/p_tau_nicer_tadpole_mat_with_mathpazo_K16.png" width="650px" /></p>
+<p><img src="figures/p_tau_nicer_tadpole_mat_with_mathpazo_K16.png" alt="" width="650px" /></p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>observed <span class="ot">&lt;-</span> <span class="fu">apply</span>(errors_projected, <span class="dv">2</span>, <span class="cf">function</span>(e)</span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>    <span class="fu">unname</span>(<span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log10</span>(e) <span class="sc">~</span> <span class="fu">log10</span>(tau_vector)))[<span class="dv">2</span>]))</span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">alpha=</span>alpha_vector, <span class="at">reference=</span><span class="dv">1</span>, <span class="at">observed=</span>observed), <span class="at">digits=</span><span class="dv">5</span>)</span></code></pre></div>

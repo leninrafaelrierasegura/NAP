@@ -13,7 +13,7 @@
 
 <title>Nonzero-mean zero-shift convergence in m</title>
 
-<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
@@ -37,6 +37,8 @@
 <script src="site_libs/navigation-1.1/sourceembed.js"></script>
 <link href="site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet" />
 <script src="site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+<link href="site_libs/font-awesome-6.4.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet" />
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -483,7 +485,18 @@ div.tocify {
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
-        
+        <li>
+  <a href="https://arxiv.org/abs/0000.00000">
+    <span class="fa fa-file-pdf"></span>
+     
+  </a>
+</li>
+<li>
+  <a href="https://github.com/leninrafaelrierasegura/NAFDEMG">
+    <span class="fa fa-github"></span>
+     
+  </a>
+</li>
       </ul>
     </div><!--/.nav-collapse -->
   </div><!--/.container -->
@@ -505,7 +518,7 @@ div.tocify {
 
 <h1 class="title toc-ignore">Nonzero-mean zero-shift convergence in
 m</h1>
-<h4 class="date">Last modified: 30-11-2026.</h4>
+<h4 class="date">Last modified: 04-12-2026.</h4>
 
 </div>
 
@@ -831,7 +844,7 @@ forcing.</p>
 <span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;convergence.png&quot;</span>)</span>
 <span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, p, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
 <span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/nonzero_mean_conv_in_m_isolated_publication/convergence.png" width="1200" /></p>
+<p><img src="figures/nonzero_mean_conv_in_m_isolated_publication/convergence.png" alt="" width="1200" /></p>
 <div id="source-approximation-and-numerical-noise-diagnostics"
 class="section level3" number="8.1">
 <h3><span class="header-section-number">8.1</span> Source approximation
@@ -846,7 +859,7 @@ and numerical-noise diagnostics</h3>
 <span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;direct_power.png&quot;</span>)</span>
 <span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>ggplot2<span class="sc">::</span><span class="fu">ggsave</span>(figure_file, power_plot, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>)</span>
 <span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/nonzero_mean_conv_in_m_isolated_publication/direct_power.png" width="1200" /></p>
+<p><img src="figures/nonzero_mean_conv_in_m_isolated_publication/direct_power.png" alt="" width="1200" /></p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>control,<span class="at">digits=</span><span class="dv">12</span>,<span class="at">caption=</span><span class="st">&quot;Integer-power control: no rational approximation&quot;</span>)</span></code></pre></div>
 <table>
 <caption>Integer-power control: no rational approximation</caption>
