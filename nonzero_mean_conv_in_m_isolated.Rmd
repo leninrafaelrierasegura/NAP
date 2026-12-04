@@ -18,6 +18,9 @@ output:
     css: visual.css
     self_contained: true
 always_allow_html: true
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
 [Experiment index](index.html) · [Zero-shift functions](kappa0func.html) · [m](nonzero_mean_conv_in_m_isolated.html) · [tau](nonzero_mean_conv_in_tau_mat.html) · [h](nonzero_mean_cov_in_h_mat.html) · [Single-mode benchmark](true_diff_zero_shift_benchmark.html)
@@ -53,7 +56,7 @@ $$
  \mathbf{U}_{\rm added}^k=\mathbf{U}_{\rm zero}^k+(1+t_k)\mathbf{1}
 $$
 in exact arithmetic. The solver handles this constant component exactly
-through the separate mean recurrence; it does not approximate it using BRASIL.
+through the separate mean recurrence.
 
 ## Running and knitting
 
@@ -283,3 +286,9 @@ knitr::kable(data.frame(package=names(result$package_versions),
 ```
 
 The production dataset records its settings, source hashes, package versions and computation date.
+
+# References
+
+```{r, eval = TRUE, echo = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
+```

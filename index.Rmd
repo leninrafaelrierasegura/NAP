@@ -1,34 +1,17 @@
 ---
 title: "Numerical approximation and optimal control of fractional diffusion equations on metric graphs"
-output:
-  html_document:
-    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
-This website is a companion to the paper *Numerical approximation of fractional diffusion equations on metric graphs*, available on [arXiv](https://arxiv.org/abs/0000.00000), by David Bolin, Lenin R. Riera-Segura, and Alexandre B. Simas.
+This website is a companion to the paper
 
-Visit this [GitHub](https://github.com/leninrafaelrierasegura/NAFDEMG) repository for all the necessary files to reproduce the results presented in this website and paper.
+- *Numerical approximation of fractional diffusion equations on metric graphs*, available on [arXiv](https://arxiv.org/abs/0000.00000).
+
+by David Bolin, Lenin R. Riera-Segura, and Alexandre B. Simas.
+
+Visit the [GitHub repository](https://github.com/leninrafaelrierasegura/NAP) for the files needed to reproduce the results on this website.
 
 Go to the [Contents](about.html) page for a brief description of the contents of this website.
 
-
-[Theory and functions](kappa0func.html) · [Combined figure](about.html#rational-and-spatial-convergence)
-
-## Positive shift with mean-zero data
-
-- [Rational-order convergence](conv_in_m_isolated.html)
-- [Temporal convergence](conv_in_tau_mat.html)
-- [Smooth spatial convergence](cov_in_h_mat.html)
-- [Rough spatial convergence](cov_in_h_rough_as_in_mat.html)
-
-## Zero shift with nonzero-mean data
-
-- [Rational-order convergence](nonzero_mean_conv_in_m_isolated.html)
-- [Temporal convergence](nonzero_mean_conv_in_tau_mat.html)
-- [Spatial convergence](nonzero_mean_cov_in_h_mat.html)
-
-## Behavior as the shift vanishes
-
-[Small-shift benchmark](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes)
-reports the final-time errors of the fixed-order BRASIL scheme at the three
-shifts used in the paper.

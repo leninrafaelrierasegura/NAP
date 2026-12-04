@@ -1,4 +1,4 @@
-# BRASIL matrix experiments
+# Numerical approximation experiments
 
 [Numerical experiments](index.Rmd) links the retained notebooks.
 The published website is in [docs/](docs/index.html). It is built from the

@@ -170,6 +170,29 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 }
 </style>
 
+<style type="text/css">
+/* for pandoc --citeproc since 2.11 */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}
+</style>
 
 <link rel="stylesheet" href="visual.css" type="text/css" />
 
@@ -428,12 +451,12 @@ div.tocify {
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
       </button>
-      <a class="navbar-brand" href="index.html">BRASIL</a>
+      <a class="navbar-brand" href="index.html">NAP</a>
     </div>
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
-  <a href="index.html">Experiments</a>
+  <a href="index.html">Home</a>
 </li>
 <li>
   <a href="about.html">Contents</a>
@@ -492,7 +515,7 @@ div.tocify {
   </a>
 </li>
 <li>
-  <a href="https://github.com/leninrafaelrierasegura/NAFDEMG">
+  <a href="https://github.com/leninrafaelrierasegura/NAP">
     <span class="fa fa-github"></span>
      
   </a>
@@ -526,9 +549,9 @@ div.tocify {
 <p>This notebook reproduces Section 7.4, <strong>Behavior as the shift
 vanishes</strong>, of <code>kappa0case.tex</code>. It measures the
 final-time and space–time errors of the rational discrete scheme at
-three shifts with the mesh, time step, and BRASIL order fixed.</p>
-<div id="data-and-exact-solution" class="section level2" number="1">
-<h2><span class="header-section-number">1</span> Data and exact
+three shifts with the mesh, time step, and rational order fixed.</p>
+<div id="data-and-exact-solution" class="section level2" number="0.1">
+<h2><span class="header-section-number">0.1</span> Data and exact
 solution</h2>
 <p>On the tadpole graph, take <span
 class="math inline">\(u_0=f=1+\phi_1\)</span>, where <span
@@ -556,8 +579,8 @@ class="math inline">\(\nu(2\pi)^\alpha\)</span>.</p>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">sys.source</span>(solver_file, <span class="at">envir =</span> <span class="fu">environment</span>())</span>
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">unlink</span>(solver_file)</span></code></pre></div>
 </div>
-<div id="parameters" class="section level2" number="2">
-<h2><span class="header-section-number">2</span> Parameters</h2>
+<div id="parameters" class="section level2" number="0.2">
+<h2><span class="header-section-number">0.2</span> Parameters</h2>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>alpha <span class="ot">&lt;-</span> <span class="fl">1.2</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>T_final <span class="ot">&lt;-</span> <span class="fl">0.5</span></span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>diffusion <span class="ot">&lt;-</span> <span class="dv">1</span></span>
@@ -569,9 +592,9 @@ class="math inline">\(\nu(2\pi)^\alpha\)</span>.</p>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="st">&quot;data_files/true_diff_zero_shift_benchmark.rds&quot;</span></span></code></pre></div>
 <p>For these three shifts, <span
 class="math inline">\(\gamma_\kappa=\max(\kappa^2,\gamma_*)=1/3\)</span>.
-The centered component uses the BRASIL shifted sparse solves. The
-constant mode follows scalar backward Euler, and the full solution is
-reconstructed at <span class="math inline">\(T\)</span> as <span
+The centered component uses shifted sparse solves. The constant mode
+follows scalar backward Euler, and the full solution is reconstructed at
+<span class="math inline">\(T\)</span> as <span
 class="math inline">\(\mathbf{U}_{h,m}^N=\mathbf{V}_{h,m}^N+\bar
 U_{h,m}^N\mathbf{1}\)</span>. The error in <span
 class="math inline">\(L_2(\Gamma)\)</span> is evaluated against <span
@@ -583,8 +606,8 @@ centered error accumulated during the same sparse time stepping. The
 mean error is computed from the scalar backward Euler recurrence and
 added in quadrature using spatial orthogonality.</p>
 </div>
-<div id="computation" class="section level2" number="3">
-<h2><span class="header-section-number">3</span> Computation</h2>
+<div id="computation" class="section level2" number="0.3">
+<h2><span class="header-section-number">0.3</span> Computation</h2>
 <p>Run the recompute chunk manually to overwrite the saved results.
 Knitting reads the saved table. A saved table from the final-time-only
 calculation displays its existing final-time column until
@@ -656,8 +679,8 @@ recomputed.</p>
 <span id="cb3-65"><a href="#cb3-65" tabindex="-1"></a><span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">parameters =</span> parameters, <span class="at">continuity =</span> continuity), output_file)</span></code></pre></div>
 </div>
 <div id="behavior-as-the-shift-vanishes" class="section level2"
-number="4">
-<h2><span class="header-section-number">4</span> Results</h2>
+number="0.4">
+<h2><span class="header-section-number">0.4</span> Results</h2>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(output_file)</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> result<span class="sc">$</span>continuity</span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
@@ -706,8 +729,171 @@ class="math inline">\(\kappa=0\)</span> agree at the displayed
 precision. The space–time error is measured in the norm used in the
 uniform error bound.</p>
 </div>
+<div id="references" class="section level1" number="1">
+<h1><span class="header-section-number">1</span> References</h1>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>grateful<span class="sc">::</span><span class="fu">cite_packages</span>(<span class="at">output =</span> <span class="st">&quot;paragraph&quot;</span>, <span class="at">out.dir =</span> <span class="st">&quot;.&quot;</span>)</span></code></pre></div>
+<p>We used R version 4.5.2 <span class="citation">(R Core Team
+2025a)</span> and the following R packages: grid v. 4.5.2 <span
+class="citation">(R Core Team 2025b)</span>, knitr v. 1.51 <span
+class="citation">(Xie 2014, 2015, 2025)</span>, Matrix v. 1.7.3 <span
+class="citation">(Bates, Maechler, and Jagan 2025)</span>, MetricGraph
+v. 1.6.0.9000 <span class="citation">(Bolin, Simas, and Wallin 2023a,
+2023b, 2024, 2025; Bolin et al. 2024)</span>, parallel v. 4.5.2 <span
+class="citation">(R Core Team 2025c)</span>, png v. 0.1.8 <span
+class="citation">(Urbanek 2022)</span>, Rcpp v. 1.1.2 <span
+class="citation">(Eddelbuettel and François 2011; Eddelbuettel 2013;
+Eddelbuettel and Balamuta 2018; Eddelbuettel et al. 2026)</span>, renv
+v. 1.1.7 <span class="citation">(Ushey and Wickham 2026)</span>,
+rmarkdown v. 2.31 <span class="citation">(Xie, Allaire, and Grolemund
+2018; Xie, Dervieux, and Riederer 2020; Allaire et al. 2026)</span>,
+scales v. 1.4.0 <span class="citation">(Wickham, Pedersen, and Seidel
+2025)</span>, tidyverse v. 2.0.0 <span class="citation">(Wickham et al.
+2019)</span>, tools v. 4.5.2 <span class="citation">(R Core Team
+2025d)</span>.</p>
+<div id="refs" class="references csl-bib-body hanging-indent"
+entry-spacing="0">
+<div id="ref-rmarkdown2026" class="csl-entry">
+Allaire, JJ, Yihui Xie, Christophe Dervieux, Jonathan McPherson, Javier
+Luraschi, Kevin Ushey, Aron Atkins, et al. 2026. <em><span
+class="nocase">rmarkdown</span>: Dynamic Documents for r</em>. <a
+href="https://github.com/rstudio/rmarkdown">https://github.com/rstudio/rmarkdown</a>.
+</div>
+<div id="ref-Matrix" class="csl-entry">
+Bates, Douglas, Martin Maechler, and Mikael Jagan. 2025.
+<em><span>Matrix</span>: Sparse and Dense Matrix Classes and
+Methods</em>. <a
+href="https://doi.org/10.32614/CRAN.package.Matrix">https://doi.org/10.32614/CRAN.package.Matrix</a>.
+</div>
+<div id="ref-MetricGraph2024c" class="csl-entry">
+Bolin, David, Mihály Kovács, Vivek Kumar, and Alexandre B. Simas. 2024.
+<span>“Regularity and Numerical Approximation of Fractional Elliptic
+Differential Equations on Compact Metric Graphs.”</span> <em>Mathematics
+of Computation</em> 93 (349): 2439–72. <a
+href="https://doi.org/10.1090/mcom/3929">https://doi.org/10.1090/mcom/3929</a>.
+</div>
+<div id="ref-MetricGraph2023a" class="csl-entry">
+Bolin, David, Alexandre B. Simas, and Jonas Wallin. 2023a.
+<em><span>MetricGraph</span>: Random Fields on Metric Graphs</em>. <a
+href="https://CRAN.R-project.org/package=MetricGraph">https://CRAN.R-project.org/package=MetricGraph</a>.
+</div>
+<div id="ref-MetricGraph2023e" class="csl-entry">
+———. 2023b. <span>“Statistical Inference for Gaussian Whittle-Matérn
+Fields on Metric Graphs.”</span> <em>arXiv Preprint
+arXiv:2304.10372</em>. <a
+href="https://doi.org/10.48550/arXiv.2304.10372">https://doi.org/10.48550/arXiv.2304.10372</a>.
+</div>
+<div id="ref-MetricGraph2024b" class="csl-entry">
+———. 2024. <span>“Gaussian Whittle-Matérn Fields on Metric
+Graphs.”</span> <em>Bernoulli</em> 30 (2): 1611–39. <a
+href="https://doi.org/10.3150/23-BEJ1647">https://doi.org/10.3150/23-BEJ1647</a>.
+</div>
+<div id="ref-MetricGraph2025d" class="csl-entry">
+———. 2025. <span>“Markov Properties of Gaussian Random Fields on Compact
+Metric Graphs.”</span> <em>Bernoulli</em>. <a
+href="https://doi.org/10.48550/arXiv.2304.03190">https://doi.org/10.48550/arXiv.2304.03190</a>.
+</div>
+<div id="ref-Rcpp2013" class="csl-entry">
+Eddelbuettel, Dirk. 2013. <em>Seamless <span>R</span> and
+<span>C++</span> Integration with <span>Rcpp</span></em>. New York:
+Springer. <a
+href="https://doi.org/10.1007/978-1-4614-6868-4">https://doi.org/10.1007/978-1-4614-6868-4</a>.
+</div>
+<div id="ref-Rcpp2018" class="csl-entry">
+Eddelbuettel, Dirk, and James Joseph Balamuta. 2018. <span>“<span
+class="nocase">Extending <span>R</span> with <span>C++</span>: A Brief
+Introduction to <span>Rcpp</span></span>.”</span> <em>The American
+Statistician</em> 72 (1): 28–36. <a
+href="https://doi.org/10.1080/00031305.2017.1375990">https://doi.org/10.1080/00031305.2017.1375990</a>.
+</div>
+<div id="ref-Rcpp2026" class="csl-entry">
+Eddelbuettel, Dirk, Romain Francois, JJ Allaire, Kevin Ushey, Qiang Kou,
+Nathan Russell, Iñaki Ucar, Doug Bates, and John Chambers. 2026.
+<em><span>Rcpp</span>: Seamless r and c++ Integration</em>. <a
+href="https://doi.org/10.32614/CRAN.package.Rcpp">https://doi.org/10.32614/CRAN.package.Rcpp</a>.
+</div>
+<div id="ref-Rcpp2011" class="csl-entry">
+Eddelbuettel, Dirk, and Romain François. 2011. <span>“<span>Rcpp</span>:
+Seamless <span>R</span> and <span>C++</span> Integration.”</span>
+<em>Journal of Statistical Software</em> 40 (8): 1–18. <a
+href="https://doi.org/10.18637/jss.v040.i08">https://doi.org/10.18637/jss.v040.i08</a>.
+</div>
+<div id="ref-base" class="csl-entry">
+R Core Team. 2025a. <em><span>R</span>: A Language and Environment for
+Statistical Computing</em>. Vienna, Austria: R Foundation for
+Statistical Computing. <a
+href="https://www.R-project.org/">https://www.R-project.org/</a>.
+</div>
+<div id="ref-grid" class="csl-entry">
+———. 2025b. <em><span>R</span>: A Language and Environment for
+Statistical Computing</em>. Vienna, Austria: R Foundation for
+Statistical Computing. <a
+href="https://www.R-project.org/">https://www.R-project.org/</a>.
+</div>
+<div id="ref-parallel" class="csl-entry">
+———. 2025c. <em><span>R</span>: A Language and Environment for
+Statistical Computing</em>. Vienna, Austria: R Foundation for
+Statistical Computing. <a
+href="https://www.R-project.org/">https://www.R-project.org/</a>.
+</div>
+<div id="ref-tools" class="csl-entry">
+———. 2025d. <em><span>R</span>: A Language and Environment for
+Statistical Computing</em>. Vienna, Austria: R Foundation for
+Statistical Computing. <a
+href="https://www.R-project.org/">https://www.R-project.org/</a>.
+</div>
+<div id="ref-png" class="csl-entry">
+Urbanek, Simon. 2022. <em><span class="nocase">png</span>: Read and
+Write PNG Images</em>. <a
+href="http://www.rforge.net/png/">http://www.rforge.net/png/</a>.
+</div>
+<div id="ref-renv" class="csl-entry">
+Ushey, Kevin, and Hadley Wickham. 2026. <em><span
+class="nocase">renv</span>: Project Environments</em>. <a
+href="https://doi.org/10.32614/CRAN.package.renv">https://doi.org/10.32614/CRAN.package.renv</a>.
+</div>
+<div id="ref-tidyverse" class="csl-entry">
+Wickham, Hadley, Mara Averick, Jennifer Bryan, Winston Chang, Lucy
+D’Agostino McGowan, Romain François, Garrett Grolemund, et al. 2019.
+<span>“Welcome to the <span class="nocase">tidyverse</span>.”</span>
+<em>Journal of Open Source Software</em> 4 (43): 1686. <a
+href="https://doi.org/10.21105/joss.01686">https://doi.org/10.21105/joss.01686</a>.
+</div>
+<div id="ref-scales" class="csl-entry">
+Wickham, Hadley, Thomas Lin Pedersen, and Dana Seidel. 2025. <em><span
+class="nocase">scales</span>: Scale Functions for Visualization</em>. <a
+href="https://doi.org/10.32614/CRAN.package.scales">https://doi.org/10.32614/CRAN.package.scales</a>.
+</div>
+<div id="ref-knitr2014" class="csl-entry">
+Xie, Yihui. 2014. <span>“<span class="nocase">knitr</span>: A
+Comprehensive Tool for Reproducible Research in <span>R</span>.”</span>
+In <em>Implementing Reproducible Computational Research</em>, edited by
+Victoria Stodden, Friedrich Leisch, and Roger D. Peng. Chapman;
+Hall/CRC.
+</div>
+<div id="ref-knitr2015" class="csl-entry">
+———. 2015. <em>Dynamic Documents with <span>R</span> and Knitr</em>. 2nd
+ed. Boca Raton, Florida: Chapman; Hall/CRC. <a
+href="https://yihui.org/knitr/">https://yihui.org/knitr/</a>.
+</div>
+<div id="ref-knitr2025" class="csl-entry">
+———. 2025. <em><span class="nocase">knitr</span>: A General-Purpose
+Package for Dynamic Report Generation in <span>R</span></em>. <a
+href="https://yihui.org/knitr/">https://yihui.org/knitr/</a>.
+</div>
+<div id="ref-rmarkdown2018" class="csl-entry">
+Xie, Yihui, J. J. Allaire, and Garrett Grolemund. 2018. <em>R Markdown:
+The Definitive Guide</em>. Boca Raton, Florida: Chapman; Hall/CRC. <a
+href="https://yihui.org/rmarkdown/">https://yihui.org/rmarkdown/</a>.
+</div>
+<div id="ref-rmarkdown2020" class="csl-entry">
+Xie, Yihui, Christophe Dervieux, and Emily Riederer. 2020. <em>R
+Markdown Cookbook</em>. Boca Raton, Florida: Chapman; Hall/CRC. <a
+href="https://yihui.org/rmarkdown-cookbook">https://yihui.org/rmarkdown-cookbook</a>.
+</div>
+</div>
+</div>
 
-<div id="rmd-source-code">LS0tCnRpdGxlOiAiQmVoYXZpb3IgYXMgdGhlIHNoaWZ0IHZhbmlzaGVzIgpkYXRlOiAiTGFzdCBtb2RpZmllZDogYHIgZm9ybWF0KFN5cy50aW1lKCksICclZC0lbS0lWS4nKWAiCm91dHB1dDoKICBodG1sX2RvY3VtZW50OgogICAgbWF0aGpheDogImh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vbWF0aGpheEAzL2VzNS90ZXgtbW1sLXN2Zy5qcyIKICAgIGhpZ2hsaWdodDogcHlnbWVudHMKICAgIHRoZW1lOiBmbGF0bHkKICAgIGNvZGVfZm9sZGluZzogc2hvdyAjIGNsYXNzLnNvdXJjZSA9ICJmb2xkLWhpZGUiIHRvIGhpZGUgY29kZSBhbmQgYWRkIGEgYnV0dG9uIHRvIHNob3cgaXQKICAgIGRmX3ByaW50OiBwYWdlZAogICAgdG9jOiB0cnVlCiAgICB0b2NfZmxvYXQ6CiAgICAgIGNvbGxhcHNlZDogdHJ1ZQogICAgICBzbW9vdGhfc2Nyb2xsOiB0cnVlCiAgICBudW1iZXJfc2VjdGlvbnM6IHRydWUKICAgIGZpZ19jYXB0aW9uOiB0cnVlCiAgICBjb2RlX2Rvd25sb2FkOiB0cnVlCiAgICBjc3M6IHZpc3VhbC5jc3MKICAgIHNlbGZfY29udGFpbmVkOiB0cnVlCmFsd2F5c19hbGxvd19odG1sOiB0cnVlCi0tLQoKW1RoZW9yeSBhbmQgZnVuY3Rpb25zXShrYXBwYTBmdW5jLmh0bWwpCgpUaGlzIG5vdGVib29rIHJlcHJvZHVjZXMgU2VjdGlvbiA3LjQsICoqQmVoYXZpb3IgYXMgdGhlIHNoaWZ0IHZhbmlzaGVzKiosCm9mIGBrYXBwYTBjYXNlLnRleGAuIEl0IG1lYXN1cmVzIHRoZSBmaW5hbC10aW1lIGFuZCBzcGFjZeKAk3RpbWUgZXJyb3JzIG9mIHRoZQpyYXRpb25hbCBkaXNjcmV0ZSBzY2hlbWUgYXQgdGhyZWUgc2hpZnRzIHdpdGggdGhlIG1lc2gsIHRpbWUgc3RlcCwgYW5kIEJSQVNJTApvcmRlciBmaXhlZC4KCiMjIERhdGEgYW5kIGV4YWN0IHNvbHV0aW9uCgpPbiB0aGUgdGFkcG9sZSBncmFwaCwgdGFrZSBcKHVfMD1mPTErXHBoaV8xXCksIHdoZXJlIFwoXHBoaV8xXCkgdmFuaXNoZXMgb24KdGhlIHN0ZW0gYW5kIGVxdWFscyBcKFxzaW4oMlxwaSB4KVwpIG9uIHRoZSBsb29wLiBUaGUgY29uc3RhbnQgbW9kZSBhbmQKXChccGhpXzFcKSBoYXZlIGRlY2F5IHJhdGVzClxbCiBkX1xrYXBwYT1cbnVca2FwcGFeXGFscGhhLFxxcXVhZAogYV9ca2FwcGE9XG51XGJpZ2woXGthcHBhXjIrKDJccGkpXjJcYmlncilee1xhbHBoYS8yfS4KXF0KV3JpdGluZyBcKGdfdChhKT0oMS1lXnstYXR9KS9hXCkgZm9yIFwoYT4wXCkgYW5kIFwoZ190KDApPXRcKSwgdGhlCnJlZmVyZW5jZSBzb2x1dGlvbiBpcwpcWwogdV9ca2FwcGEocyx0KT1lXnstZF9ca2FwcGEgdH0rZ190KGRfXGthcHBhKQogICArXGJpZ2woZV57LWFfXGthcHBhIHR9K2dfdChhX1xrYXBwYSlcYmlncilccGhpXzEocykuClxdCkFzIFwoXGthcHBhXCkgdGVuZHMgdG8gemVybywgdGhlIG1lYW4gdGVuZHMgdG8gXCgxK3RcKSBhbmQgXChhX1xrYXBwYVwpCnRlbmRzIHRvIFwoXG51KDJccGkpXlxhbHBoYVwpLgoKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstc2V0dXB9CmtuaXRyOjpvcHRzX2NodW5rJHNldChlbmdpbmUgPSAiUiIsIG1lc3NhZ2UgPSBGQUxTRSwgd2FybmluZyA9IFRSVUUsCiAgICAgICAgICAgICAgICAgICAgICBlcnJvciA9IEZBTFNFLCBjYWNoZSA9IEZBTFNFKQpzb2x2ZXJfZmlsZSA8LSB0ZW1wZmlsZShmaWxlZXh0ID0gIi5SIikKaW52aXNpYmxlKGtuaXRyOjpwdXJsKCJrYXBwYTBmdW5jLlJtZCIsIG91dHB1dCA9IHNvbHZlcl9maWxlLCBxdWlldCA9IFRSVUUsIGRvY3VtZW50YXRpb24gPSAwTCkpCnN5cy5zb3VyY2Uoc29sdmVyX2ZpbGUsIGVudmlyID0gZW52aXJvbm1lbnQoKSkKdW5saW5rKHNvbHZlcl9maWxlKQpgYGAKCiMjIFBhcmFtZXRlcnMKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstcGFyYW1ldGVyc30KYWxwaGEgPC0gMS4yClRfZmluYWwgPC0gMC41CmRpZmZ1c2lvbiA8LSAxCmggPC0gMl4tNQp0YXUgPC0gMWUtNgptIDwtIDE2TApnYW1tYV9zdGFyIDwtIDEvMwprYXBwYV92ZWN0b3IgPC0gYygxZS0yLCAxZS00LCAwKQpvdXRwdXRfZmlsZSA8LSAiZGF0YV9maWxlcy90cnVlX2RpZmZfemVyb19zaGlmdF9iZW5jaG1hcmsucmRzIgpgYGAKCkZvciB0aGVzZSB0aHJlZSBzaGlmdHMsIFwoXGdhbW1hX1xrYXBwYT1cbWF4KFxrYXBwYV4yLFxnYW1tYV8qKT0xLzNcKS4KVGhlIGNlbnRlcmVkIGNvbXBvbmVudCB1c2VzIHRoZSBCUkFTSUwgc2hpZnRlZCBzcGFyc2Ugc29sdmVzLiBUaGUKY29uc3RhbnQgbW9kZSBmb2xsb3dzIHNjYWxhciBiYWNrd2FyZCBFdWxlciwgYW5kIHRoZSBmdWxsIHNvbHV0aW9uCmlzIHJlY29uc3RydWN0ZWQgYXQgXChUXCkgYXMKXChcbWF0aGJme1V9X3toLG19Xk49XG1hdGhiZntWfV97aCxtfV5OK1xiYXIgVV97aCxtfV5OXG1hdGhiZnsxfVwpLgpUaGUgZXJyb3IgaW4gXChMXzIoXEdhbW1hKVwpIGlzIGV2YWx1YXRlZAphZ2FpbnN0IFwodV9ca2FwcGEoXGNkb3QsVClcKSBieSB0ZW4tcG9pbnQgR2F1c3PigJNMZWdlbmRyZSBxdWFkcmF0dXJlCm9uIGV2ZXJ5IGVsZW1lbnQuCgpUaGUgc3BhY2XigJN0aW1lIGVycm9yIHVzZXMgdGhlIHBpZWNld2lzZSBjb25zdGFudCByZWNvbnN0cnVjdGlvbiBvbiBlYWNoIHNvbHZlcgppbnRlcnZhbC4gSXQgYXBwbGllcyBtaWRwb2ludCBxdWFkcmF0dXJlIGluIHRpbWUsIHdpdGggdGhlIGNlbnRlcmVkIGVycm9yCmFjY3VtdWxhdGVkIGR1cmluZyB0aGUgc2FtZSBzcGFyc2UgdGltZSBzdGVwcGluZy4gVGhlIG1lYW4gZXJyb3IgaXMgY29tcHV0ZWQKZnJvbSB0aGUgc2NhbGFyIGJhY2t3YXJkIEV1bGVyIHJlY3VycmVuY2UgYW5kIGFkZGVkIGluIHF1YWRyYXR1cmUgdXNpbmcgc3BhdGlhbApvcnRob2dvbmFsaXR5LgoKIyMgQ29tcHV0YXRpb24KClJ1biB0aGUgcmVjb21wdXRlIGNodW5rIG1hbnVhbGx5IHRvIG92ZXJ3cml0ZSB0aGUgc2F2ZWQgcmVzdWx0cy4KS25pdHRpbmcgcmVhZHMgdGhlIHNhdmVkIHRhYmxlLiBBIHNhdmVkIHRhYmxlIGZyb20gdGhlIGZpbmFsLXRpbWUtb25seQpjYWxjdWxhdGlvbiBkaXNwbGF5cyBpdHMgZXhpc3RpbmcgZmluYWwtdGltZSBjb2x1bW4gdW50aWwgcmVjb21wdXRlZC4KCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstcmVjb21wdXRlLCBldmFsPUZBTFNFfQprYXBwYTBfY29tcGlsZV9zYW1wbGVkX3NvbHZlcigpCmRhdGEgPC0ga2FwcGEwX3RhZHBvbGVfZGF0YShoKQpncmlkIDwtIGthcHBhMF90aW1lX2dyaWQoVF9maW5hbCwgdGF1KQpxdWFkcmF0dXJlIDwtIGthcHBhMF9nYXVzcygxMEwpCgpDIDwtIGRhdGEkQwpvbmUgPC0gcmVwKDEsIG5yb3coQykpCmNfb25lIDwtIGFzLm51bWVyaWMoQyAlKiUgb25lKQp2b2x1bWUgPC0gc3VtKGNfb25lKQppbml0aWFsX21lYW4gPC0gc3VtKGNfb25lICogZGF0YSRpbml0aWFsKSAvIHZvbHVtZQpmb3JjaW5nX21lYW4gPC0gc3VtKGRhdGEkc3BhdGlhbF9sb2FkKSAvIHZvbHVtZQpjZW50ZXJlZF9pbml0aWFsIDwtIGRhdGEkaW5pdGlhbCAtIGluaXRpYWxfbWVhbiAqIG9uZQpjZW50ZXJlZF9sb2FkIDwtIGRhdGEkc3BhdGlhbF9sb2FkIC0gZm9yY2luZ19tZWFuICogY19vbmUKCiMgVXNlIHRoZSBGRU0gcHJvamVjdGlvbiBvZiB0aGUgZXhhY3Qgc2luZSBtb2RlIGFuZCBpdHMgb3J0aG9nb25hbCByZXNpZHVhbC4KcGhpX3Byb2plY3Rpb24gPC0gYXMubnVtZXJpYyhNYXRyaXg6OnNvbHZlKEMsIGRhdGEkcGhpX2xvYWQpKQpwaGlfcmVzaWR1YWwgPC0ga2FwcGEwX2ZpbmFsX2Vycm9yKGRhdGEkbWVzaCwgcGhpX3Byb2plY3Rpb24sIGthcHBhMF9waGksIHF1YWRyYXR1cmUpCnJlZmVyZW5jZSA8LSBsaXN0KHByb2plY3Rpb24gPSBtYXRyaXgocGhpX3Byb2plY3Rpb24sIG5jb2wgPSAxTCksIG1ldHJpYyA9IEMsCiAgICAgICAgICAgICAgICAgIHJlc2lkdWFsX2dyYW0gPSBtYXRyaXgocGhpX3Jlc2lkdWFsXjIsIDFMLCAxTCksCiAgICAgICAgICAgICAgICAgIGV4YWN0X2dyYW0gPSBtYXRyaXgoMSwgMUwsIDFMKSkKCmVuZF90aW1lcyA8LSBncmlkJHRpbWVzWy0xTF0KZHQgPC0gZGlmZihncmlkJHRpbWVzKQptaWRwb2ludHMgPC0gZW5kX3RpbWVzIC0gZHQgLyAyCmNlbnRlcmVkX2ZvcmNpbmcgPC0gcmVwKDEsIGxlbmd0aChncmlkJHRpbWVzKSkKCmNvbnRpbnVpdHkgPC0gZG8uY2FsbChyYmluZCwgbGFwcGx5KGthcHBhX3ZlY3RvciwgZnVuY3Rpb24oa2FwcGEpIHsKICAgIG1lYW5fcmF0ZSA8LSBkaWZmdXNpb24gKiBrYXBwYV5hbHBoYQogICAgcGhpX3JhdGUgPC0gZGlmZnVzaW9uICogKGthcHBhXjIgKyAoMiAqIHBpKV4yKV4oYWxwaGEgLyAyKQogICAgb3AgPC0ga2FwcGEwX3NoaWZ0ZWRfb3BlcmF0b3IoZGF0YSRHLCBDLCBhbHBoYSAvIDIsIGthcHBhLCBnYW1tYV9zdGFyLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBtLCBncmlkJHRpbWVfc3RlcCwgZGlmZnVzaW9uKQoKICAgICMgVGhlIHNhbXBsZXIgc2VsZWN0cyBVXmsgYW5kIHRoZSBpbnRlcnZhbCB3aWR0aCB1c2luZyBpdHMgcmlnaHQgZW5kcG9pbnQuCiAgICAjIEV2YWx1YXRlIHRoZSBleGFjdCBjb2VmZmljaWVudCBhdCB0aGUgbWlkcG9pbnQgb2YgdGhhdCBzYW1lIGludGVydmFsLgogICAgZXZvbHZlZCA8LSBrYXBwYTBfc2FtcGxlZF9lcnJvcigKICAgICAgICBvcCwgZ3JpZCwgY2VudGVyZWRfaW5pdGlhbCwgY2VudGVyZWRfbG9hZCwgY2VudGVyZWRfZm9yY2luZywgZ3JpZCwKICAgICAgICBmdW5jdGlvbih0KSBtYXRyaXgoa2FwcGEwX2JlbmNobWFya19zY2FsYXIocGhpX3JhdGUsIHQgLSBkdCAvIDIpLCBucm93ID0gMUwpLAogICAgICAgIHJlZmVyZW5jZSwgc3BsaXRfbWVhbiA9IEZBTFNFCiAgICApCgogICAgaWYgKG1lYW5fcmF0ZSA9PSAwKSB7CiAgICAgICAgZGlzY3JldGVfbWVhbiA8LSBpbml0aWFsX21lYW4gKyBlbmRfdGltZXMgKiBmb3JjaW5nX21lYW4KICAgIH0gZWxzZSB7CiAgICAgICAgbG9nX2RlY2F5IDwtIC1zZXFfbGVuKGdyaWQkTikgKiBsb2cxcChncmlkJHRpbWVfc3RlcCAqIG1lYW5fcmF0ZSkKICAgICAgICBkaXNjcmV0ZV9tZWFuIDwtIGV4cChsb2dfZGVjYXkpICogaW5pdGlhbF9tZWFuIC0KICAgICAgICAgICAgZXhwbTEobG9nX2RlY2F5KSAqIGZvcmNpbmdfbWVhbiAvIG1lYW5fcmF0ZQogICAgfQogICAgZXhhY3RfbWVhbiA8LSBrYXBwYTBfYmVuY2htYXJrX3NjYWxhcihtZWFuX3JhdGUsIG1pZHBvaW50cykKICAgIG1lYW5fZXJyb3Jfc3F1YXJlZCA8LSB2b2x1bWUgKiBzdW0oZHQgKiAoZGlzY3JldGVfbWVhbiAtIGV4YWN0X21lYW4pXjIpCgogICAgY2VudGVyZWRfZmluYWwgPC0gZXZvbHZlZCRmaW5hbF9zdGF0ZQogICAgY2VudGVyZWRfZmluYWwgPC0gY2VudGVyZWRfZmluYWwgLSBzdW0oY19vbmUgKiBjZW50ZXJlZF9maW5hbCkgLyB2b2x1bWUgKiBvbmUKICAgIGZpbmFsIDwtIGNlbnRlcmVkX2ZpbmFsICsgdGFpbChkaXNjcmV0ZV9tZWFuLCAxTCkgKiBvbmUKICAgIGV4YWN0X2ZpbmFsIDwtIGZ1bmN0aW9uKGVkZ2UsIHgpIHsKICAgICAgICBrYXBwYTBfYmVuY2htYXJrX2V4YWN0KGVkZ2UsIHgsIFRfZmluYWwsIGFscGhhLCBkaWZmdXNpb24sIGthcHBhKQogICAgfQogICAgZXJyb3IgPC0ga2FwcGEwX2ZpbmFsX2Vycm9yKGRhdGEkbWVzaCwgZmluYWwsIGV4YWN0X2ZpbmFsLCBxdWFkcmF0dXJlKQogICAgZGF0YS5mcmFtZShrYXBwYSA9IGthcHBhLCBlcnJvciA9IGVycm9yLAogICAgICAgICAgICAgICBzcGFjZV90aW1lX2Vycm9yID0gc3FydChldm9sdmVkJGVycm9yXjIgKyBtZWFuX2Vycm9yX3NxdWFyZWQpKQp9KSkKCnBhcmFtZXRlcnMgPC0gbGlzdChhbHBoYSA9IGFscGhhLCBUX2ZpbmFsID0gVF9maW5hbCwgZGlmZnVzaW9uID0gZGlmZnVzaW9uLAogICAgaCA9IGgsIHRhdSA9IGdyaWQkdGltZV9zdGVwLCBtID0gbSwgZ2FtbWFfc3RhciA9IGdhbW1hX3N0YXIsIGthcHBhX3ZlY3RvciA9IGthcHBhX3ZlY3RvcikKZGlyLmNyZWF0ZShkaXJuYW1lKG91dHB1dF9maWxlKSwgcmVjdXJzaXZlID0gVFJVRSwgc2hvd1dhcm5pbmdzID0gRkFMU0UpCnNhdmVSRFMobGlzdChwYXJhbWV0ZXJzID0gcGFyYW1ldGVycywgY29udGludWl0eSA9IGNvbnRpbnVpdHkpLCBvdXRwdXRfZmlsZSkKYGBgCgojIyBSZXN1bHRzIHsjYmVoYXZpb3ItYXMtdGhlLXNoaWZ0LXZhbmlzaGVzfQoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1sb2FkLXJlc3VsdHN9CnJlc3VsdCA8LSByZWFkUkRTKG91dHB1dF9maWxlKQpjb250aW51aXR5IDwtIHJlc3VsdCRjb250aW51aXR5CmBgYAoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1zbWFsbC1zaGlmdH0KdGFibGUgPC0gZGF0YS5mcmFtZSgKICAgIGthcHBhID0gZm9ybWF0KGNvbnRpbnVpdHkka2FwcGEsIHNjaWVudGlmaWMgPSBUUlVFLCB0cmltID0gVFJVRSksCiAgICBmaW5hbF90aW1lID0gZm9ybWF0Qyhjb250aW51aXR5JGVycm9yLCBmb3JtYXQgPSAiZSIsIGRpZ2l0cyA9IDUpCikKbGFiZWxzIDwtIGMoIlNoaWZ0IiwgIkZpbmFsLXRpbWUgTDIgZXJyb3IiKQppZiAoInNwYWNlX3RpbWVfZXJyb3IiICVpbiUgbmFtZXMoY29udGludWl0eSkpIHsKICAgIHRhYmxlJHNwYWNlX3RpbWUgPC0gZm9ybWF0Qyhjb250aW51aXR5JHNwYWNlX3RpbWVfZXJyb3IsIGZvcm1hdCA9ICJlIiwgZGlnaXRzID0gNSkKICAgIGxhYmVscyA8LSBjKGxhYmVscywgIlNwYWNlLXRpbWUgTDIgZXJyb3IiKQp9CmtuaXRyOjprYWJsZSh0YWJsZSwgY29sLm5hbWVzID0gbGFiZWxzLCBjYXB0aW9uID0gIkVycm9ycyBvZiB0aGUgcmF0aW9uYWwgZGlzY3JldGUgc2NoZW1lIGFzIHRoZSBzaGlmdCB2YW5pc2hlcyIpCmBgYAoKRm9yIHRoZSBwYXBlciBzZXR0aW5ncywgdGhlIGVycm9yIGNoYW5nZXMgYnkgYWJvdXQgXCgxLjQ0XHRpbWVzMTBeey05fVwpCmZyb20gXChca2FwcGE9MTBeey0yfVwpIHRvIHplcm8uIFRoZSBlcnJvcnMgYXQgXChca2FwcGE9MTBeey00fVwpIGFuZApcKFxrYXBwYT0wXCkgYWdyZWUgYXQgdGhlIGRpc3BsYXllZCBwcmVjaXNpb24uIFRoZSBzcGFjZeKAk3RpbWUgZXJyb3IgaXMgbWVhc3VyZWQgaW4gdGhlIG5vcm0gdXNlZCBpbgp0aGUgdW5pZm9ybSBlcnJvciBib3VuZC4K</div>
+<div id="rmd-source-code">LS0tCnRpdGxlOiAiQmVoYXZpb3IgYXMgdGhlIHNoaWZ0IHZhbmlzaGVzIgpkYXRlOiAiTGFzdCBtb2RpZmllZDogYHIgZm9ybWF0KFN5cy50aW1lKCksICclZC0lbS0lWS4nKWAiCm91dHB1dDoKICBodG1sX2RvY3VtZW50OgogICAgbWF0aGpheDogImh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9ucG0vbWF0aGpheEAzL2VzNS90ZXgtbW1sLXN2Zy5qcyIKICAgIGhpZ2hsaWdodDogcHlnbWVudHMKICAgIHRoZW1lOiBmbGF0bHkKICAgIGNvZGVfZm9sZGluZzogc2hvdyAjIGNsYXNzLnNvdXJjZSA9ICJmb2xkLWhpZGUiIHRvIGhpZGUgY29kZSBhbmQgYWRkIGEgYnV0dG9uIHRvIHNob3cgaXQKICAgIGRmX3ByaW50OiBwYWdlZAogICAgdG9jOiB0cnVlCiAgICB0b2NfZmxvYXQ6CiAgICAgIGNvbGxhcHNlZDogdHJ1ZQogICAgICBzbW9vdGhfc2Nyb2xsOiB0cnVlCiAgICBudW1iZXJfc2VjdGlvbnM6IHRydWUKICAgIGZpZ19jYXB0aW9uOiB0cnVlCiAgICBjb2RlX2Rvd25sb2FkOiB0cnVlCiAgICBjc3M6IHZpc3VhbC5jc3MKICAgIHNlbGZfY29udGFpbmVkOiB0cnVlCmFsd2F5c19hbGxvd19odG1sOiB0cnVlCmJpYmxpb2dyYXBoeToKICAtIHJlZmVyZW5jZXMuYmliCiAgLSBncmF0ZWZ1bC1yZWZzLmJpYgotLS0KCltUaGVvcnkgYW5kIGZ1bmN0aW9uc10oa2FwcGEwZnVuYy5odG1sKQoKVGhpcyBub3RlYm9vayByZXByb2R1Y2VzIFNlY3Rpb24gNy40LCAqKkJlaGF2aW9yIGFzIHRoZSBzaGlmdCB2YW5pc2hlcyoqLApvZiBga2FwcGEwY2FzZS50ZXhgLiBJdCBtZWFzdXJlcyB0aGUgZmluYWwtdGltZSBhbmQgc3BhY2XigJN0aW1lIGVycm9ycyBvZiB0aGUKcmF0aW9uYWwgZGlzY3JldGUgc2NoZW1lIGF0IHRocmVlIHNoaWZ0cyB3aXRoIHRoZSBtZXNoLCB0aW1lIHN0ZXAsIGFuZCByYXRpb25hbApvcmRlciBmaXhlZC4KCiMjIERhdGEgYW5kIGV4YWN0IHNvbHV0aW9uCgpPbiB0aGUgdGFkcG9sZSBncmFwaCwgdGFrZSBcKHVfMD1mPTErXHBoaV8xXCksIHdoZXJlIFwoXHBoaV8xXCkgdmFuaXNoZXMgb24KdGhlIHN0ZW0gYW5kIGVxdWFscyBcKFxzaW4oMlxwaSB4KVwpIG9uIHRoZSBsb29wLiBUaGUgY29uc3RhbnQgbW9kZSBhbmQKXChccGhpXzFcKSBoYXZlIGRlY2F5IHJhdGVzClxbCiBkX1xrYXBwYT1cbnVca2FwcGFeXGFscGhhLFxxcXVhZAogYV9ca2FwcGE9XG51XGJpZ2woXGthcHBhXjIrKDJccGkpXjJcYmlncilee1xhbHBoYS8yfS4KXF0KV3JpdGluZyBcKGdfdChhKT0oMS1lXnstYXR9KS9hXCkgZm9yIFwoYT4wXCkgYW5kIFwoZ190KDApPXRcKSwgdGhlCnJlZmVyZW5jZSBzb2x1dGlvbiBpcwpcWwogdV9ca2FwcGEocyx0KT1lXnstZF9ca2FwcGEgdH0rZ190KGRfXGthcHBhKQogICArXGJpZ2woZV57LWFfXGthcHBhIHR9K2dfdChhX1xrYXBwYSlcYmlncilccGhpXzEocykuClxdCkFzIFwoXGthcHBhXCkgdGVuZHMgdG8gemVybywgdGhlIG1lYW4gdGVuZHMgdG8gXCgxK3RcKSBhbmQgXChhX1xrYXBwYVwpCnRlbmRzIHRvIFwoXG51KDJccGkpXlxhbHBoYVwpLgoKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstc2V0dXB9CmtuaXRyOjpvcHRzX2NodW5rJHNldChlbmdpbmUgPSAiUiIsIG1lc3NhZ2UgPSBGQUxTRSwgd2FybmluZyA9IFRSVUUsCiAgICAgICAgICAgICAgICAgICAgICBlcnJvciA9IEZBTFNFLCBjYWNoZSA9IEZBTFNFKQpzb2x2ZXJfZmlsZSA8LSB0ZW1wZmlsZShmaWxlZXh0ID0gIi5SIikKaW52aXNpYmxlKGtuaXRyOjpwdXJsKCJrYXBwYTBmdW5jLlJtZCIsIG91dHB1dCA9IHNvbHZlcl9maWxlLCBxdWlldCA9IFRSVUUsIGRvY3VtZW50YXRpb24gPSAwTCkpCnN5cy5zb3VyY2Uoc29sdmVyX2ZpbGUsIGVudmlyID0gZW52aXJvbm1lbnQoKSkKdW5saW5rKHNvbHZlcl9maWxlKQpgYGAKCiMjIFBhcmFtZXRlcnMKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstcGFyYW1ldGVyc30KYWxwaGEgPC0gMS4yClRfZmluYWwgPC0gMC41CmRpZmZ1c2lvbiA8LSAxCmggPC0gMl4tNQp0YXUgPC0gMWUtNgptIDwtIDE2TApnYW1tYV9zdGFyIDwtIDEvMwprYXBwYV92ZWN0b3IgPC0gYygxZS0yLCAxZS00LCAwKQpvdXRwdXRfZmlsZSA8LSAiZGF0YV9maWxlcy90cnVlX2RpZmZfemVyb19zaGlmdF9iZW5jaG1hcmsucmRzIgpgYGAKCkZvciB0aGVzZSB0aHJlZSBzaGlmdHMsIFwoXGdhbW1hX1xrYXBwYT1cbWF4KFxrYXBwYV4yLFxnYW1tYV8qKT0xLzNcKS4KVGhlIGNlbnRlcmVkIGNvbXBvbmVudCB1c2VzIHNoaWZ0ZWQgc3BhcnNlIHNvbHZlcy4gVGhlCmNvbnN0YW50IG1vZGUgZm9sbG93cyBzY2FsYXIgYmFja3dhcmQgRXVsZXIsIGFuZCB0aGUgZnVsbCBzb2x1dGlvbgppcyByZWNvbnN0cnVjdGVkIGF0IFwoVFwpIGFzClwoXG1hdGhiZntVfV97aCxtfV5OPVxtYXRoYmZ7Vn1fe2gsbX1eTitcYmFyIFVfe2gsbX1eTlxtYXRoYmZ7MX1cKS4KVGhlIGVycm9yIGluIFwoTF8yKFxHYW1tYSlcKSBpcyBldmFsdWF0ZWQKYWdhaW5zdCBcKHVfXGthcHBhKFxjZG90LFQpXCkgYnkgdGVuLXBvaW50IEdhdXNz4oCTTGVnZW5kcmUgcXVhZHJhdHVyZQpvbiBldmVyeSBlbGVtZW50LgoKVGhlIHNwYWNl4oCTdGltZSBlcnJvciB1c2VzIHRoZSBwaWVjZXdpc2UgY29uc3RhbnQgcmVjb25zdHJ1Y3Rpb24gb24gZWFjaCBzb2x2ZXIKaW50ZXJ2YWwuIEl0IGFwcGxpZXMgbWlkcG9pbnQgcXVhZHJhdHVyZSBpbiB0aW1lLCB3aXRoIHRoZSBjZW50ZXJlZCBlcnJvcgphY2N1bXVsYXRlZCBkdXJpbmcgdGhlIHNhbWUgc3BhcnNlIHRpbWUgc3RlcHBpbmcuIFRoZSBtZWFuIGVycm9yIGlzIGNvbXB1dGVkCmZyb20gdGhlIHNjYWxhciBiYWNrd2FyZCBFdWxlciByZWN1cnJlbmNlIGFuZCBhZGRlZCBpbiBxdWFkcmF0dXJlIHVzaW5nIHNwYXRpYWwKb3J0aG9nb25hbGl0eS4KCiMjIENvbXB1dGF0aW9uCgpSdW4gdGhlIHJlY29tcHV0ZSBjaHVuayBtYW51YWxseSB0byBvdmVyd3JpdGUgdGhlIHNhdmVkIHJlc3VsdHMuCktuaXR0aW5nIHJlYWRzIHRoZSBzYXZlZCB0YWJsZS4gQSBzYXZlZCB0YWJsZSBmcm9tIHRoZSBmaW5hbC10aW1lLW9ubHkKY2FsY3VsYXRpb24gZGlzcGxheXMgaXRzIGV4aXN0aW5nIGZpbmFsLXRpbWUgY29sdW1uIHVudGlsIHJlY29tcHV0ZWQuCgpgYGB7ciB0cnVlLWRpZmYtYmVuY2htYXJrLXJlY29tcHV0ZSwgZXZhbD1GQUxTRX0Ka2FwcGEwX2NvbXBpbGVfc2FtcGxlZF9zb2x2ZXIoKQpkYXRhIDwtIGthcHBhMF90YWRwb2xlX2RhdGEoaCkKZ3JpZCA8LSBrYXBwYTBfdGltZV9ncmlkKFRfZmluYWwsIHRhdSkKcXVhZHJhdHVyZSA8LSBrYXBwYTBfZ2F1c3MoMTBMKQoKQyA8LSBkYXRhJEMKb25lIDwtIHJlcCgxLCBucm93KEMpKQpjX29uZSA8LSBhcy5udW1lcmljKEMgJSolIG9uZSkKdm9sdW1lIDwtIHN1bShjX29uZSkKaW5pdGlhbF9tZWFuIDwtIHN1bShjX29uZSAqIGRhdGEkaW5pdGlhbCkgLyB2b2x1bWUKZm9yY2luZ19tZWFuIDwtIHN1bShkYXRhJHNwYXRpYWxfbG9hZCkgLyB2b2x1bWUKY2VudGVyZWRfaW5pdGlhbCA8LSBkYXRhJGluaXRpYWwgLSBpbml0aWFsX21lYW4gKiBvbmUKY2VudGVyZWRfbG9hZCA8LSBkYXRhJHNwYXRpYWxfbG9hZCAtIGZvcmNpbmdfbWVhbiAqIGNfb25lCgojIFVzZSB0aGUgRkVNIHByb2plY3Rpb24gb2YgdGhlIGV4YWN0IHNpbmUgbW9kZSBhbmQgaXRzIG9ydGhvZ29uYWwgcmVzaWR1YWwuCnBoaV9wcm9qZWN0aW9uIDwtIGFzLm51bWVyaWMoTWF0cml4Ojpzb2x2ZShDLCBkYXRhJHBoaV9sb2FkKSkKcGhpX3Jlc2lkdWFsIDwtIGthcHBhMF9maW5hbF9lcnJvcihkYXRhJG1lc2gsIHBoaV9wcm9qZWN0aW9uLCBrYXBwYTBfcGhpLCBxdWFkcmF0dXJlKQpyZWZlcmVuY2UgPC0gbGlzdChwcm9qZWN0aW9uID0gbWF0cml4KHBoaV9wcm9qZWN0aW9uLCBuY29sID0gMUwpLCBtZXRyaWMgPSBDLAogICAgICAgICAgICAgICAgICByZXNpZHVhbF9ncmFtID0gbWF0cml4KHBoaV9yZXNpZHVhbF4yLCAxTCwgMUwpLAogICAgICAgICAgICAgICAgICBleGFjdF9ncmFtID0gbWF0cml4KDEsIDFMLCAxTCkpCgplbmRfdGltZXMgPC0gZ3JpZCR0aW1lc1stMUxdCmR0IDwtIGRpZmYoZ3JpZCR0aW1lcykKbWlkcG9pbnRzIDwtIGVuZF90aW1lcyAtIGR0IC8gMgpjZW50ZXJlZF9mb3JjaW5nIDwtIHJlcCgxLCBsZW5ndGgoZ3JpZCR0aW1lcykpCgpjb250aW51aXR5IDwtIGRvLmNhbGwocmJpbmQsIGxhcHBseShrYXBwYV92ZWN0b3IsIGZ1bmN0aW9uKGthcHBhKSB7CiAgICBtZWFuX3JhdGUgPC0gZGlmZnVzaW9uICoga2FwcGFeYWxwaGEKICAgIHBoaV9yYXRlIDwtIGRpZmZ1c2lvbiAqIChrYXBwYV4yICsgKDIgKiBwaSleMileKGFscGhhIC8gMikKICAgIG9wIDwtIGthcHBhMF9zaGlmdGVkX29wZXJhdG9yKGRhdGEkRywgQywgYWxwaGEgLyAyLCBrYXBwYSwgZ2FtbWFfc3RhciwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbSwgZ3JpZCR0aW1lX3N0ZXAsIGRpZmZ1c2lvbikKCiAgICAjIFRoZSBzYW1wbGVyIHNlbGVjdHMgVV5rIGFuZCB0aGUgaW50ZXJ2YWwgd2lkdGggdXNpbmcgaXRzIHJpZ2h0IGVuZHBvaW50LgogICAgIyBFdmFsdWF0ZSB0aGUgZXhhY3QgY29lZmZpY2llbnQgYXQgdGhlIG1pZHBvaW50IG9mIHRoYXQgc2FtZSBpbnRlcnZhbC4KICAgIGV2b2x2ZWQgPC0ga2FwcGEwX3NhbXBsZWRfZXJyb3IoCiAgICAgICAgb3AsIGdyaWQsIGNlbnRlcmVkX2luaXRpYWwsIGNlbnRlcmVkX2xvYWQsIGNlbnRlcmVkX2ZvcmNpbmcsIGdyaWQsCiAgICAgICAgZnVuY3Rpb24odCkgbWF0cml4KGthcHBhMF9iZW5jaG1hcmtfc2NhbGFyKHBoaV9yYXRlLCB0IC0gZHQgLyAyKSwgbnJvdyA9IDFMKSwKICAgICAgICByZWZlcmVuY2UsIHNwbGl0X21lYW4gPSBGQUxTRQogICAgKQoKICAgIGlmIChtZWFuX3JhdGUgPT0gMCkgewogICAgICAgIGRpc2NyZXRlX21lYW4gPC0gaW5pdGlhbF9tZWFuICsgZW5kX3RpbWVzICogZm9yY2luZ19tZWFuCiAgICB9IGVsc2UgewogICAgICAgIGxvZ19kZWNheSA8LSAtc2VxX2xlbihncmlkJE4pICogbG9nMXAoZ3JpZCR0aW1lX3N0ZXAgKiBtZWFuX3JhdGUpCiAgICAgICAgZGlzY3JldGVfbWVhbiA8LSBleHAobG9nX2RlY2F5KSAqIGluaXRpYWxfbWVhbiAtCiAgICAgICAgICAgIGV4cG0xKGxvZ19kZWNheSkgKiBmb3JjaW5nX21lYW4gLyBtZWFuX3JhdGUKICAgIH0KICAgIGV4YWN0X21lYW4gPC0ga2FwcGEwX2JlbmNobWFya19zY2FsYXIobWVhbl9yYXRlLCBtaWRwb2ludHMpCiAgICBtZWFuX2Vycm9yX3NxdWFyZWQgPC0gdm9sdW1lICogc3VtKGR0ICogKGRpc2NyZXRlX21lYW4gLSBleGFjdF9tZWFuKV4yKQoKICAgIGNlbnRlcmVkX2ZpbmFsIDwtIGV2b2x2ZWQkZmluYWxfc3RhdGUKICAgIGNlbnRlcmVkX2ZpbmFsIDwtIGNlbnRlcmVkX2ZpbmFsIC0gc3VtKGNfb25lICogY2VudGVyZWRfZmluYWwpIC8gdm9sdW1lICogb25lCiAgICBmaW5hbCA8LSBjZW50ZXJlZF9maW5hbCArIHRhaWwoZGlzY3JldGVfbWVhbiwgMUwpICogb25lCiAgICBleGFjdF9maW5hbCA8LSBmdW5jdGlvbihlZGdlLCB4KSB7CiAgICAgICAga2FwcGEwX2JlbmNobWFya19leGFjdChlZGdlLCB4LCBUX2ZpbmFsLCBhbHBoYSwgZGlmZnVzaW9uLCBrYXBwYSkKICAgIH0KICAgIGVycm9yIDwtIGthcHBhMF9maW5hbF9lcnJvcihkYXRhJG1lc2gsIGZpbmFsLCBleGFjdF9maW5hbCwgcXVhZHJhdHVyZSkKICAgIGRhdGEuZnJhbWUoa2FwcGEgPSBrYXBwYSwgZXJyb3IgPSBlcnJvciwKICAgICAgICAgICAgICAgc3BhY2VfdGltZV9lcnJvciA9IHNxcnQoZXZvbHZlZCRlcnJvcl4yICsgbWVhbl9lcnJvcl9zcXVhcmVkKSkKfSkpCgpwYXJhbWV0ZXJzIDwtIGxpc3QoYWxwaGEgPSBhbHBoYSwgVF9maW5hbCA9IFRfZmluYWwsIGRpZmZ1c2lvbiA9IGRpZmZ1c2lvbiwKICAgIGggPSBoLCB0YXUgPSBncmlkJHRpbWVfc3RlcCwgbSA9IG0sIGdhbW1hX3N0YXIgPSBnYW1tYV9zdGFyLCBrYXBwYV92ZWN0b3IgPSBrYXBwYV92ZWN0b3IpCmRpci5jcmVhdGUoZGlybmFtZShvdXRwdXRfZmlsZSksIHJlY3Vyc2l2ZSA9IFRSVUUsIHNob3dXYXJuaW5ncyA9IEZBTFNFKQpzYXZlUkRTKGxpc3QocGFyYW1ldGVycyA9IHBhcmFtZXRlcnMsIGNvbnRpbnVpdHkgPSBjb250aW51aXR5KSwgb3V0cHV0X2ZpbGUpCmBgYAoKIyMgUmVzdWx0cyB7I2JlaGF2aW9yLWFzLXRoZS1zaGlmdC12YW5pc2hlc30KCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstbG9hZC1yZXN1bHRzfQpyZXN1bHQgPC0gcmVhZFJEUyhvdXRwdXRfZmlsZSkKY29udGludWl0eSA8LSByZXN1bHQkY29udGludWl0eQpgYGAKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstc21hbGwtc2hpZnR9CnRhYmxlIDwtIGRhdGEuZnJhbWUoCiAgICBrYXBwYSA9IGZvcm1hdChjb250aW51aXR5JGthcHBhLCBzY2llbnRpZmljID0gVFJVRSwgdHJpbSA9IFRSVUUpLAogICAgZmluYWxfdGltZSA9IGZvcm1hdEMoY29udGludWl0eSRlcnJvciwgZm9ybWF0ID0gImUiLCBkaWdpdHMgPSA1KQopCmxhYmVscyA8LSBjKCJTaGlmdCIsICJGaW5hbC10aW1lIEwyIGVycm9yIikKaWYgKCJzcGFjZV90aW1lX2Vycm9yIiAlaW4lIG5hbWVzKGNvbnRpbnVpdHkpKSB7CiAgICB0YWJsZSRzcGFjZV90aW1lIDwtIGZvcm1hdEMoY29udGludWl0eSRzcGFjZV90aW1lX2Vycm9yLCBmb3JtYXQgPSAiZSIsIGRpZ2l0cyA9IDUpCiAgICBsYWJlbHMgPC0gYyhsYWJlbHMsICJTcGFjZS10aW1lIEwyIGVycm9yIikKfQprbml0cjo6a2FibGUodGFibGUsIGNvbC5uYW1lcyA9IGxhYmVscywgY2FwdGlvbiA9ICJFcnJvcnMgb2YgdGhlIHJhdGlvbmFsIGRpc2NyZXRlIHNjaGVtZSBhcyB0aGUgc2hpZnQgdmFuaXNoZXMiKQpgYGAKCkZvciB0aGUgcGFwZXIgc2V0dGluZ3MsIHRoZSBlcnJvciBjaGFuZ2VzIGJ5IGFib3V0IFwoMS40NFx0aW1lczEwXnstOX1cKQpmcm9tIFwoXGthcHBhPTEwXnstMn1cKSB0byB6ZXJvLiBUaGUgZXJyb3JzIGF0IFwoXGthcHBhPTEwXnstNH1cKSBhbmQKXChca2FwcGE9MFwpIGFncmVlIGF0IHRoZSBkaXNwbGF5ZWQgcHJlY2lzaW9uLiBUaGUgc3BhY2XigJN0aW1lIGVycm9yIGlzIG1lYXN1cmVkIGluIHRoZSBub3JtIHVzZWQgaW4KdGhlIHVuaWZvcm0gZXJyb3IgYm91bmQuCgojIFJlZmVyZW5jZXMKCmBgYHtyLCBldmFsID0gVFJVRX0KZ3JhdGVmdWw6OmNpdGVfcGFja2FnZXMob3V0cHV0ID0gInBhcmFncmFwaCIsIG91dC5kaXIgPSAiLiIpCmBgYAo=</div>
 
 
 </div>

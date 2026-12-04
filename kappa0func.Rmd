@@ -18,6 +18,9 @@ output:
     css: visual.css
     self_contained: true
 always_allow_html: true
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
 [Experiments](index.html)
@@ -30,9 +33,9 @@ used by the zero-shift solver, the mean-zero convergence studies, and the
 varying-shift benchmark.
 
 Knitting defines the R functions and runs small validation examples. The
-sparse R step uses `Matrix` and, for \(0<\alpha<2\), the BRASIL tables in
-`rSPDE`. The compiled convergence routines and the optional MetricGraph
-mesh interface are described in their respective sections.
+sparse R step uses `Matrix` and, for \(0<\alpha<2\), rational approximation
+coefficients from `rSPDE`. The compiled convergence routines and the optional
+MetricGraph mesh interface are described in their respective sections.
 
 ```{r kappa0-setup, purl=FALSE, dev="pdf"}
 knitr::opts_chunk$set(message = FALSE, warning = TRUE, error = FALSE,
@@ -218,7 +221,7 @@ The load subtraction uses \(q^{k+1}\), **the undamped mean**. Subtracting
 solve. At zero shift the two scalars coincide. This accounts for the
 `next_mean` name used by the zero-shift code.
 
-## 2. Derivation of the sparse BRASIL update
+## 2. Derivation of the sparse rational update
 
 ### Step 9. Bound the spectrum on the centered subspace
 
@@ -264,7 +267,7 @@ zero eigenvalue on the full space, while \(\mathbf{Y}_0\) is invertible and uses
 ### Step 11. Introduce the source rational approximation
 
 For \(0<\beta<1\), let \(r_m(x)=q_1(x)/q_2(x)\) be the type-\((m,m)\)
-BRASIL approximation to \(x^\beta\) on \([0,1]\). On the centered coefficient
+rational approximation to \(x^\beta\) on \([0,1]\). On the centered coefficient
 space define
 \[
  R_{h,m}=r_m(\mathbf{Y}_0^{-1})\approx \mathbf{Y}_0^{-\beta}.
@@ -386,7 +389,7 @@ Since \(S_m(y)\to d_m\) as \(y\to\infty\), the polynomial part of
 \]
 Subtracting the simple fractions and this scalar leaves a rational
 function with no poles and zero limit at infinity. It is identically zero,
-so `eq:brasil_residues` gives
+so the partial-fraction expansion is
 \[
  H_m(y)=r_\tau+\sum_{n=1}^m\frac{a_n}{y-z_n}.
 \]
@@ -507,7 +510,7 @@ If the implementation uses the split, it solves
 This is equivalent because
 \((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{1}=(1+\tau\nu\kappa^2)\mathbf{c}\).
 At zero shift the matrix reduces to \(\mathbf{C}+\tau\nu \mathbf{G}\). The integer branch
-of the code bypasses the BRASIL tables.
+uses the corresponding finite-element matrix directly.
 
 ### Step 25. Relate the new and old positive-shift updates
 
@@ -525,6 +528,7 @@ constant by its exact scalar rate at every shift.
 
 ### Step 26. Read the source coefficients from rSPDE
 
+The package tabulates coefficients computed with the BRASIL algorithm.
 The internal table named `m_brasil<m>t` fixes the order \(m\). Its rows
 index the power \(\beta\) of the source approximation. The column name
 `alpha` in the package table therefore corresponds to \(\beta=\alpha/2\)
@@ -1271,7 +1275,7 @@ separately when comparing with a continuous mass formula.
 
 The tadpole has a stem of length 1 and a loop of length 2. Number the
 free stem endpoint 1 and the junction 2, then the internal stem and loop
-nodes, just as in the fallback tadpole construction in `brasilfunc.Rmd`.
+nodes.
 Both loop endpoints map to node 2. On an interval of length $\ell$,
 $$
  \mathbf{C}_e=\frac\ell6\begin{pmatrix}2&1\\1&2\end{pmatrix},\qquad
@@ -1372,9 +1376,7 @@ kappa0_final_error <- function(mesh, u, exact, quadrature = kappa0_gauss()) {
 
 ## 6. Exact discrete spectrum and autonomous reference
 
-This is a **verification** routine, not the production sparse BRASIL
-method. As in the isolated-$m$ reference in `brasilfunc.Rmd`, solve the
-complete generalized FEM eigenproblem
+This verification routine solves the complete generalized FEM eigenproblem
 $\mathbf{G}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda}$, $\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I}$ on a moderate mesh.
 Writing $\mathbf{C}=\mathbf{R}^\top\mathbf{R}$, the symmetric matrix is $\mathbf{R}^{-\top}\mathbf{G}\mathbf{R}^{-1}$.
 Here we first put the known normalized constant vector in the first
@@ -1527,11 +1529,10 @@ knitr::kable(paper_check$temporal, digits = 10,
              caption = "Spectral FEM: isolated backward Euler time errors")
 ```
 
-## 8. Sparse BRASIL validation at zero shift
+## 8. Sparse rational solver validation at zero shift
 
-The paper explicitly distinguishes its independent spectral check from
-a dedicated zero-shift BRASIL study. This additional small experiment
-exercises the new sparse implementation on the same nonzero-mean data.
+This experiment validates the sparse rational solver on the same nonzero-mean
+data as the paper’s independent spectral check.
 At fixed $h=1/32$, $\tau=0.01$ and $T=0.5$, compare every rational
 trajectory with exact-discrete BE on the same mesh, time grid, initial
 projection, and load. Compute
@@ -1635,7 +1636,6 @@ knitr::kable(rational_check$checks, digits = 12,
 For a fresh session, extract to a separate output and source it. The
 validation chunks are deliberately excluded from `purl()` below, so
 sourcing defines functions only. Knitting still runs both validations.
-Do not write the extracted script to `brasilfunc.R`.
 
 ```r
 knitr::purl("kappa0func.Rmd", output = "kappa0func.R", quiet = TRUE)
@@ -1682,12 +1682,10 @@ The four `true_diff_*.Rmd` notebooks use this section in addition to the
 operator above. They retain the original studies' consistent-mass FEM,
 analytical data loads, interval-averaged sine forcing, right-constant
 reconstruction, and sampled space-time norm. Their filenames and result
-paths are separate from the positive-shift studies. No original notebook
-or extracted `brasilfunc.R` is sourced or regenerated.
+paths are separate from the positive-shift studies.
 
-The copied reference-norm and forcing-convolution algorithms below come
-from `brasilfunc.Rmd`, with a `kappa0_` prefix. The compiled stepping loop
-adds the same full-load mean split as `my.solver.kappa0()` at every step:
+The compiled stepping loop adds the same full-load mean split as
+`my.solver.kappa0()` at every step:
 compute `rhs.sum()/volume`, subtract that mean times `C*one`, perform the
 cached shifted solves, remove their residual coefficient mean, and restore
 the saved next mean. It advances **every** backward Euler step, even when
@@ -1813,7 +1811,7 @@ using Eigen::MatrixXd;
 using Eigen::SparseMatrix;
 typedef Eigen::SimplicialLLT<SparseMatrix<double> > SmoothFactor;
 
-// Backward Euler/BRASIL updates and the same centered sampled-error identity
+// Backward Euler rational updates and the same centered sampled-error identity
 // as the R reference implementation. Every solver step is advanced.
 // [[Rcpp::export]]
 Rcpp::List kappa0_sampled_evolve_cpp(
@@ -2926,8 +2924,8 @@ spectral comparison uses the same mass-orthonormal numerical eigenbasis,
 with the constant eigenvalue set analytically before taking its power.
 For autonomous forcing the closed scalar BE recurrence is exactly the
 same discrete method as repeated BE steps. It avoids 500,000 dense
-matrix-vector updates in the spectral benchmark. The BRASIL benchmark
-instead advances every step through the cached shifted sparse solves.
+matrix-vector updates in the spectral benchmark. The sparse rational
+benchmark advances every step through the cached shifted solves.
 No internal implementation tests are run by these functions.
 
 ```{r kappa0-benchmark-functions}
@@ -3156,4 +3154,10 @@ show_saved_png <- function(path) {
     grid::grid.newpage()
     grid::grid.raster(png::readPNG(path))
 }
+```
+
+# References
+
+```{r, eval = TRUE, echo = FALSE, purl = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
 ```

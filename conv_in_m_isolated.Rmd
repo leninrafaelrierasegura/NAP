@@ -18,6 +18,9 @@ output:
     css: visual.css
     self_contained: true
 always_allow_html: true
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
@@ -123,7 +126,7 @@ S_m(y)=r_m(y^{-1})=d_m+\sum_{j=1}^m\frac{\rho_j}{y-\eta_j},
 \qquad
 H_m(y)=\frac{S_m(y)}{S_m(y)+a},\qquad a=\tau\nu\gamma_\kappa^\beta.
 $$
-The BRASIL source poles $\eta_j<0$, residues $\rho_j>0$, and constant
+The source poles $\eta_j<0$, residues $\rho_j>0$, and constant
 $d_m\ge0$ determine the time-step partial fractions
 $$
 H_m(y)=r_\tau+\sum_{n=1}^m\frac{a_n}{y-z_n},
@@ -437,7 +440,6 @@ r <- readRDS(paste0("data_files/", result_name))
 m_vector <- seq.int(m_min, m_max)
 results <- r$results
 errors <- r$errors
-coefficient_source <- "brasil"
 figure_dir <- "figures/isolated_m_K16"
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 ```
@@ -462,7 +464,7 @@ p_m_isolated <- ggplot(plot_data, aes(sqrt(m), error, colour = alpha_label, grou
     scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 16)) + scale_x_continuous(breaks = sqrt(m_vector),
     labels = m_vector) + scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
     labs(x = "m (square-root positions)", y = "Isolated space-time error (log scale)", colour = "alpha",
-        shape = "Resolved", subtitle = sprintf("%s coefficients; h = %g; tau = %g", coefficient_source,
+        shape = "Resolved", subtitle = sprintf("h = %g, tau = %g",
             h, r$parameters$tau)) + theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
     colour = NA))
 ggsave(file.path(figure_dir, "plot.png"), p_m_isolated,
@@ -499,11 +501,17 @@ if (NROW(unit_max_errors) > 0L) {
         linetype = "dashed") + scale_x_continuous(breaks = sqrt(m_vector), labels = m_vector) +
         scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
         labs(x = "m (square-root positions)", y = "Sampled maximum absolute error on [0.001,1] (natural-log scale)",
-            colour = "alpha", subtitle = sprintf("%s coefficients; target x^(alpha/2)", coefficient_source)) +
+            colour = "alpha", subtitle = "Target: x^(alpha/2)") +
         theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
         colour = NA))
     ggsave(file.path(figure_dir, "unit-interval-error-convergence.png"), p_unit_error_m,
         width = 8, height = 5, dpi = 144)
     show_saved_png(file.path(figure_dir, "unit-interval-error-convergence.png"))
 }
+```
+
+# References
+
+```{r, eval = TRUE, echo = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
 ```

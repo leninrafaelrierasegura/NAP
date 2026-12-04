@@ -18,6 +18,9 @@ output:
     css: visual.css
     self_contained: true
 always_allow_html: true
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
@@ -144,7 +147,7 @@ $$
 \left(\mathbf{U}_h^k+\tau\mathbf{C}^{-1}\mathbf{F}^{k+1}\right).
 $$
 For $0<\alpha<2$, the implementation replaces this fractional inverse
-by a BRASIL rational function. If $r_m(x)$ approximates $x^\beta$, set
+with a rational approximation. If $r_m(x)$ approximates $x^\beta$, set
 $$
 S_m(y)=r_m(y^{-1}),\qquad
 a=\tau\nu\gamma_\kappa^\beta,\qquad
@@ -463,4 +466,10 @@ knitr::kable(data.frame(alpha=alpha_vector, reference=1, observed=observed), dig
 knitr::kable(data.frame(tau=tau_vector, errors_projected, check.names=FALSE),
     col.names=c("tau", paste("alpha =", alpha_vector)),
     format.args=list(scientific=TRUE, digits=5))
+```
+
+# References
+
+```{r, eval = TRUE, echo = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
 ```

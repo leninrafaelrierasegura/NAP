@@ -1,10 +1,10 @@
-name: "BRASIL matrix experiments"
+name: "NAP"
 output_dir: "docs"
 exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "Rplots.pdf"]
 navbar:
-  title: "BRASIL"
+  title: "NAP"
   left:
-    - text: "Experiments"
+    - text: "Home"
       href: index.html
     - text: "Contents"
       href: about.html
@@ -34,9 +34,10 @@ navbar:
     - icon: fa-file-pdf
       href: https://arxiv.org/abs/0000.00000
     - icon: fa-github
-      href: https://github.com/leninrafaelrierasegura/NAFDEMG
+      href: https://github.com/leninrafaelrierasegura/NAP
 output:
   html_document:
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
     theme: flatly
     highlight: textmate
     self_contained: true

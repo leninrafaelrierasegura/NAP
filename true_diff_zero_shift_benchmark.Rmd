@@ -18,13 +18,16 @@ output:
     css: visual.css
     self_contained: true
 always_allow_html: true
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
 [Theory and functions](kappa0func.html)
 
 This notebook reproduces Section 7.4, **Behavior as the shift vanishes**,
 of `kappa0case.tex`. It measures the final-time and space–time errors of the
-rational discrete scheme at three shifts with the mesh, time step, and BRASIL
+rational discrete scheme at three shifts with the mesh, time step, and rational
 order fixed.
 
 ## Data and exact solution
@@ -70,7 +73,7 @@ output_file <- "data_files/true_diff_zero_shift_benchmark.rds"
 ```
 
 For these three shifts, \(\gamma_\kappa=\max(\kappa^2,\gamma_*)=1/3\).
-The centered component uses the BRASIL shifted sparse solves. The
+The centered component uses shifted sparse solves. The
 constant mode follows scalar backward Euler, and the full solution
 is reconstructed at \(T\) as
 \(\mathbf{U}_{h,m}^N=\mathbf{V}_{h,m}^N+\bar U_{h,m}^N\mathbf{1}\).
@@ -182,3 +185,9 @@ For the paper settings, the error changes by about \(1.44\times10^{-9}\)
 from \(\kappa=10^{-2}\) to zero. The errors at \(\kappa=10^{-4}\) and
 \(\kappa=0\) agree at the displayed precision. The space–time error is measured in the norm used in
 the uniform error bound.
+
+# References
+
+```{r, eval = TRUE, echo = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
+```

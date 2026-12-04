@@ -16,18 +16,11 @@ output:
     fig_caption: true
     code_download: true
     css: visual.css
+    self_contained: true
 always_allow_html: true
-# bibliography: 
-#   - references.bib
-#   - grateful-refs.bib
-header-includes:
-  - \newcommand{\ar}{\mathbb{R}}
-  - \newcommand{\llav}[1]{\left\{#1\right\}}
-  - \newcommand{\pare}[1]{\left(#1\right)}
-  - \newcommand{\Ncal}{\mathcal{N}}
-  - \newcommand{\Vcal}{\mathcal{V}}
-  - \newcommand{\Ecal}{\mathcal{E}}
-  - \newcommand{\Wcal}{\mathcal{W}}
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
 ```{r, echo = FALSE}
@@ -60,22 +53,42 @@ This page shows a brief description of the contents of this website.
 
 __________
 
-  - [Contents](about.html): The current page.
-  
+- [Contents](about.html) is the current page.
+
 __________
 
+::: {.custom-box}
+# Theory and functions
+:::
 
-## Rational and spatial convergence
+__________
+
+- [Theory and functions](kappa0func.html) derives the sparse time-stepping scheme, documents its implementation, and compares it with spectral reference solutions.
+
+__________
+
+::: {.custom-box}
+# Positive shift with mean-zero data
+:::
+
+__________
+
+- [Convergence in $m$](conv_in_m_isolated.html) studies the order of the rational approximation.
+- [Convergence in $\tau$](conv_in_tau_mat.html) studies the time step.
+- [Convergence in $h$ for smooth data](cov_in_h_mat.html) studies the spatial mesh size.
+- [Convergence in $h$ for rough data](cov_in_h_rough_as_in_mat.html) shows the effect of a logarithmic correction on the spatial errors.
+
+__________
+
+## Rational and spatial convergence {#rational-and-spatial-convergence}
 
 The left panel shows the isolated rational-order study with $K=16$ and
 $u_0=(10/\sqrt{16})(e_5+e_6+e_8+\cdots+e_{21})$. The forcing remains
 $10\sin(\pi t)e_7$. The right panel shows
-the logarithmically corrected rough spatial errors. Colors identify the same
-alpha in both panels; dashed curves retain the prescribed reference rates.
+the logarithmically corrected rough spatial errors. Each color denotes the same
+value of $\alpha$ in both panels. Dashed curves show the prescribed reference rates.
 
-The creation chunk below reads the saved results from `conv_in_m_isolated.Rmd`
-and `cov_in_h_rough_as_in_mat.Rmd`. Run it manually to regenerate the combined
-figure. Knitting displays the saved PNG.
+Run the folded code below to regenerate the figure from the saved experiment results.
 
 ```{r combined-convergence-figure, eval=FALSE}
 library(ggplot2)
@@ -192,7 +205,7 @@ if(status!=0L) stop("LaTeX figure PNG conversion failed.")
 unlink(paste0(figure_stem, c(".aux", ".log", "-build.log")))
 ```
 
-```{r combined-convergence-display, echo=FALSE, out.width="100%", fig.alt="Rational-order and rough spatial convergence"}
+```{r combined-convergence-display, echo=FALSE, fig.align="center", out.width="100%", fig.cap=captioner("Isolated rational-order convergence (left) and logarithmically corrected spatial convergence for rough data (right)."), fig.alt="Rational-order and rough spatial convergence"}
 combined_figure <- file.path("figures",
     "rational-and-spatial-convergence_K16.png")
 if (!file.exists(combined_figure))
@@ -205,3 +218,32 @@ if (isTRUE(getOption("knitr.in.progress")) && knitr::is_html_output()) {
 }
 ```
 
+__________
+
+::: {.custom-box}
+# Zero shift with nonzero-mean data
+:::
+
+__________
+
+- [Convergence in $m$](nonzero_mean_conv_in_m_isolated.html) studies the order of the rational approximation.
+- [Convergence in $\tau$](nonzero_mean_conv_in_tau_mat.html) studies the time step.
+- [Convergence in $h$](nonzero_mean_cov_in_h_mat.html) studies the spatial mesh size.
+
+__________
+
+::: {.custom-box}
+# Behavior as the shift vanishes
+:::
+
+__________
+
+- The [Small-shift benchmark](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes) reports final-time and space–time errors at the three shifts used in the paper, with the mesh, time step, and rational order fixed.
+
+__________
+
+# References
+
+```{r, eval = TRUE, echo = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
+```

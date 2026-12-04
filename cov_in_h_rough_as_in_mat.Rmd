@@ -18,6 +18,9 @@ output:
     css: visual.css
     self_contained: true
 always_allow_html: true
+bibliography:
+  - references.bib
+  - grateful-refs.bib
 ---
 
 [Experiments](index.html) · [Theory and functions](kappa0func.html)
@@ -66,7 +69,7 @@ The stages are:
    and reference time grid.
 2. Assemble zero initial data, consistent P1 FEM matrices, and the analytic
    hat-function loads on each solver mesh.
-3. Advance backward Euler using installed `rSPDE` BRASIL coefficients and
+3. Advance backward Euler using the rational approximation coefficients and
    shifted sparse matrix solves, including the constant contribution.
 4. Measure the sampled reference-grid space-time error as h varies.
 5. Fit raw and logarithmically corrected convergence slopes.
@@ -669,3 +672,9 @@ integration.
 The original selected parameters kept those discrepancies below the documented
 diagnostic thresholds. They do not turn the sampled norm into an exact
 continuum norm.
+
+# References
+
+```{r, eval = TRUE, echo = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
+```
