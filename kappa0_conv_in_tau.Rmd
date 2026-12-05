@@ -134,7 +134,7 @@ initial_mean <- 1
 forcing_mean <- 1
 AAA <- 1
 OMEGA <- pi
-output_file <- here::here("data_files", "nonzero_mean_conv_in_tau_mat_publication.rds")
+output_file <- here::here("data_files", "kappa0_conv_in_tau.rds")
 ```
 
 ::: {.custom-box}
@@ -277,8 +277,8 @@ p <- ggplot2::ggplot(d, ggplot2::aes(axis, error, colour = alpha_label, group = 
     ggplot2::labs(title = "Temporal convergence at zero shift", x = "$\\tau\\quad(\\log_{10}\\mbox{ scale})$",
         y = "$E\\quad(\\log_{10}\\mbox{ scale})$", subtitle = sprintf("$h_0=%s,\\quad m_0=%d$", convergence_latex_number(settings$h), settings$m)) +
     convergence_panel_style(settings$alpha)
-figure_file <- here::here("figures", "nonzero_mean_conv_in_tau_mat_publication", "convergence.png")
-save_convergence_panel(p, figure_file, here::here("data_files", "nonzero_mean_conv_in_tau_mat_publication", "convergence.pdf"))
+figure_file <- here::here("figures", "kappa0_conv_in_tau", "convergence.png")
+save_convergence_panel(p, figure_file, here::here("data_files", "kappa0_conv_in_tau", "convergence.pdf"))
 show_saved_png(figure_file)
 ```
 

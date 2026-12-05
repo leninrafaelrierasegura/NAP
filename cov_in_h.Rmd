@@ -164,7 +164,7 @@ forcing_amplitude <- 10
 AAA <- 1
 OMEGA <- pi
 workers <- 9L
-result_name <- "errors_projected_h_mat_K16.RData"
+result_name <- "cov_in_h.RData"
 ```
 
 ::: {.custom-box}
@@ -240,7 +240,7 @@ For smooth finite-mode data, the spatial reference slope is two. Temporal
 and rational error floors can mask this rate.
 
 ```{r plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
-figure_file <- here::here("figures", "p_h_nicer_tadpole_mat_with_mathpazo_K16.png")
+figure_file <- here::here("figures", "cov_in_h.png")
 # Average reference curves anchored at every error point, keeping the prescribed slope.
 errors <- errors_projected
 axis <- h_vector

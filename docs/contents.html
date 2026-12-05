@@ -1083,20 +1083,19 @@ class="math inline">\(\alpha\)</span> in both panels. Dashed curves show
 the prescribed reference rates.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">library</span>(gridExtra)</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>isolated_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="st">&quot;data_files&quot;</span>, <span class="st">&quot;isolated_m_results_K16.rds&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>isolated_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="st">&quot;data_files&quot;</span>, <span class="st">&quot;conv_in_m.rds&quot;</span>)</span>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(isolated_file))</span>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">&quot;Saved rational-order results for K=16 are missing: &quot;</span>, isolated_file)</span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>isolated <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(isolated_file)</span>
 <span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(isolated<span class="sc">$</span>parameters<span class="sc">$</span>K, <span class="dv">16</span><span class="dt">L</span>),</span>
 <span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>    <span class="fu">identical</span>(isolated<span class="sc">$</span>parameters<span class="sc">$</span>initial_modes, <span class="fu">c</span>(<span class="dv">5</span><span class="dt">L</span>, <span class="dv">6</span><span class="dt">L</span>, <span class="dv">8</span><span class="sc">:</span><span class="dv">21</span>)))</span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>rough <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(<span class="st">&quot;data_files&quot;</span>, <span class="st">&quot;rough_h_as_in_mat_results.rds&quot;</span>))</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>rough <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(<span class="st">&quot;data_files&quot;</span>, <span class="st">&quot;cov_in_h_rough.rds&quot;</span>))</span>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>alpha_vector <span class="ot">&lt;-</span> rough<span class="sc">$</span>parameters<span class="sc">$</span>alpha</span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>J_vector <span class="ot">&lt;-</span> rough<span class="sc">$</span>parameters<span class="sc">$</span>J</span>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>axis <span class="ot">&lt;-</span> rough<span class="sc">$</span>parameters<span class="sc">$</span>h</span>
 <span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>m_fixed <span class="ot">&lt;-</span> rough<span class="sc">$</span>parameters<span class="sc">$</span>m</span>
 <span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>time_step <span class="ot">&lt;-</span> rough<span class="sc">$</span>parameters<span class="sc">$</span>time_steps[<span class="dv">1</span><span class="dt">L</span>]</span>
 <span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>alpha_colors <span class="ot">&lt;-</span> <span class="fu">setNames</span>(scales<span class="sc">::</span><span class="fu">hue_pal</span>()(<span class="fu">length</span>(alpha_vector)), <span class="fu">as.character</span>(alpha_vector))</span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;data_files/rough_h_as_in_mat&quot;</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;data_files/contents&quot;</span></span>
 <span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="fu">dir.create</span>(figure_dir, <span class="at">recursive=</span><span class="cn">TRUE</span>, <span class="at">showWarnings=</span><span class="cn">FALSE</span>)</span>
 <span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>isolated_data <span class="ot">&lt;-</span> isolated<span class="sc">$</span>results[isolated<span class="sc">$</span>results<span class="sc">$</span>alpha <span class="sc">%in%</span> alpha_vector, ]</span>
 <span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>isolated_data<span class="sc">$</span>alpha_label <span class="ot">&lt;-</span> <span class="fu">factor</span>(isolated_data<span class="sc">$</span>alpha, <span class="at">levels=</span>alpha_vector)</span>
@@ -1134,7 +1133,7 @@ the prescribed reference rates.</p>
 <span id="cb3-51"><a href="#cb3-51" tabindex="-1"></a>            <span class="fu">latex_scientific</span>(isolated<span class="sc">$</span>parameters<span class="sc">$</span>h), <span class="fu">latex_scientific</span>(isolated<span class="sc">$</span>parameters<span class="sc">$</span>tau))) <span class="sc">+</span> panel_theme</span>
 <span id="cb3-52"><a href="#cb3-52" tabindex="-1"></a>spatial_data <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">row=</span><span class="fu">seq_along</span>(axis), <span class="at">column=</span><span class="fu">seq_along</span>(alpha_vector))</span>
 <span id="cb3-53"><a href="#cb3-53" tabindex="-1"></a>spatial_data<span class="sc">$</span>h <span class="ot">&lt;-</span> axis[spatial_data<span class="sc">$</span>row]</span>
-<span id="cb3-54"><a href="#cb3-54" tabindex="-1"></a>spatial_data<span class="sc">$</span>error <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(rough<span class="sc">$</span>errors <span class="sc">*</span> J_vector)</span>
+<span id="cb3-54"><a href="#cb3-54" tabindex="-1"></a>spatial_data<span class="sc">$</span>error <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(rough<span class="sc">$</span>corrected_errors)</span>
 <span id="cb3-55"><a href="#cb3-55" tabindex="-1"></a>spatial_data<span class="sc">$</span>alpha_label <span class="ot">&lt;-</span> <span class="fu">factor</span>(alpha_vector[spatial_data<span class="sc">$</span>column], <span class="at">levels=</span>alpha_vector)</span>
 <span id="cb3-56"><a href="#cb3-56" tabindex="-1"></a>spatial_guides <span class="ot">&lt;-</span> spatial_data</span>
 <span id="cb3-57"><a href="#cb3-57" tabindex="-1"></a><span class="cf">for</span>(j <span class="cf">in</span> <span class="fu">seq_along</span>(alpha_vector)) {</span>
@@ -1186,15 +1185,15 @@ the prescribed reference rates.</p>
 <span id="cb3-103"><a href="#cb3-103" tabindex="-1"></a>    <span class="fu">paste0</span>(<span class="st">&quot;-output-directory=&quot;</span>, <span class="fu">shQuote</span>(figure_dir)), <span class="fu">shQuote</span>(tex_file)),</span>
 <span id="cb3-104"><a href="#cb3-104" tabindex="-1"></a>    <span class="at">stdout=</span>latex_log, <span class="at">stderr=</span>latex_log)</span>
 <span id="cb3-105"><a href="#cb3-105" tabindex="-1"></a><span class="cf">if</span>(status<span class="sc">!=</span><span class="dv">0</span><span class="dt">L</span>) <span class="fu">stop</span>(<span class="st">&quot;LaTeX figure compilation failed; see &quot;</span>, latex_log)</span>
-<span id="cb3-106"><a href="#cb3-106" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">&quot;figures&quot;</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-107"><a href="#cb3-107" tabindex="-1"></a>preview_stem <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="st">&quot;figures&quot;</span>, <span class="fu">basename</span>(figure_stem))</span>
+<span id="cb3-106"><a href="#cb3-106" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">&quot;figures/contents&quot;</span>, <span class="at">recursive=</span><span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-107"><a href="#cb3-107" tabindex="-1"></a>preview_stem <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="st">&quot;figures/contents&quot;</span>, <span class="fu">basename</span>(figure_stem))</span>
 <span id="cb3-108"><a href="#cb3-108" tabindex="-1"></a>status <span class="ot">&lt;-</span> <span class="fu">system2</span>(<span class="st">&quot;pdftoppm&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;-png&quot;</span>, <span class="st">&quot;-singlefile&quot;</span>, <span class="st">&quot;-r&quot;</span>, <span class="st">&quot;300&quot;</span>,</span>
 <span id="cb3-109"><a href="#cb3-109" tabindex="-1"></a>    <span class="fu">shQuote</span>(<span class="fu">paste0</span>(figure_stem, <span class="st">&quot;.pdf&quot;</span>)), <span class="fu">shQuote</span>(preview_stem)),</span>
 <span id="cb3-110"><a href="#cb3-110" tabindex="-1"></a>    <span class="at">stdout=</span><span class="cn">FALSE</span>, <span class="at">stderr=</span><span class="cn">FALSE</span>)</span>
 <span id="cb3-111"><a href="#cb3-111" tabindex="-1"></a><span class="cf">if</span>(status<span class="sc">!=</span><span class="dv">0</span><span class="dt">L</span>) <span class="fu">stop</span>(<span class="st">&quot;LaTeX figure PNG conversion failed.&quot;</span>)</span>
 <span id="cb3-112"><a href="#cb3-112" tabindex="-1"></a><span class="fu">unlink</span>(<span class="fu">paste0</span>(figure_stem, <span class="fu">c</span>(<span class="st">&quot;.aux&quot;</span>, <span class="st">&quot;.log&quot;</span>, <span class="st">&quot;-build.log&quot;</span>)))</span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/rational-and-spatial-convergence_K16.png" alt="Rational-order and rough spatial convergence" width="100%" />
+<img src="figures/contents/rational-and-spatial-convergence_K16.png" alt="Rational-order and rough spatial convergence" width="100%" />
 <p class="caption">
 Figure 1: Isolated rational-order convergence (left) and logarithmically
 corrected spatial convergence for rough data (right).

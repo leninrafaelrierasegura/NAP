@@ -627,7 +627,7 @@ Parameters</h2>
 <span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>forcing_mean <span class="ot">&lt;-</span> <span class="dv">1</span></span>
 <span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>AAA <span class="ot">&lt;-</span> <span class="dv">1</span></span>
 <span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>OMEGA <span class="ot">&lt;-</span> pi</span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="st">&quot;data_files/nonzero_mean_cov_in_h_mat_publication.rds&quot;</span></span></code></pre></div>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="st">&quot;data_files/kappa0_cov_in_h.rds&quot;</span></span></code></pre></div>
 </div>
 <div id="reference-error-and-slope" class="section level2 custom-box"
 number="4">
@@ -820,10 +820,10 @@ node. The largest discrepancy across all saved runs is 2.880e-10.</p>
 <span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a>    ggplot2<span class="sc">::</span><span class="fu">labs</span>(<span class="at">title =</span> <span class="st">&quot;Spatial convergence at zero shift&quot;</span>, <span class="at">x =</span> <span class="st">&quot;$h</span><span class="sc">\\</span><span class="st">quad(</span><span class="sc">\\</span><span class="st">log_{10}</span><span class="sc">\\</span><span class="st">mbox{ scale})$&quot;</span>,</span>
 <span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">&quot;$E</span><span class="sc">\\</span><span class="st">quad(</span><span class="sc">\\</span><span class="st">log_{10}</span><span class="sc">\\</span><span class="st">mbox{ scale})$&quot;</span>, <span class="at">subtitle =</span> <span class="fu">sprintf</span>(<span class="st">&quot;$m_0=%d,</span><span class="sc">\\</span><span class="st">quad</span><span class="sc">\\</span><span class="st">tau_0=%s$&quot;</span>, settings<span class="sc">$</span>m, <span class="fu">convergence_latex_number</span>(settings<span class="sc">$</span>tau))) <span class="sc">+</span></span>
 <span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>    <span class="fu">convergence_panel_style</span>(settings<span class="sc">$</span>alpha)</span>
-<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="st">&quot;figures/nonzero_mean_cov_in_h_mat_publication/convergence.png&quot;</span></span>
-<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="fu">save_convergence_panel</span>(p, figure_file, <span class="st">&quot;data_files/nonzero_mean_cov_in_h_mat_publication/convergence.pdf&quot;</span>)</span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="st">&quot;figures/kappa0_cov_in_h/convergence.png&quot;</span></span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="fu">save_convergence_panel</span>(p, figure_file, <span class="st">&quot;data_files/kappa0_cov_in_h/convergence.pdf&quot;</span>)</span>
 <span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/nonzero_mean_cov_in_h_mat_publication/convergence.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
+<p><img src="figures/kappa0_cov_in_h/convergence.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
 <pre><code>## [1] &quot;Successfully connected to Slack&quot;</code></pre>
 </div>
 </div>

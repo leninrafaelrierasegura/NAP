@@ -132,7 +132,7 @@ initial_mean <- 1
 forcing_mean <- 1
 AAA <- 1
 OMEGA <- pi
-output_file <- here::here("data_files", "nonzero_mean_conv_in_m_isolated_publication.rds")
+output_file <- here::here("data_files", "kappa0_conv_in_m.rds")
 ```
 
 ::: {.custom-box}
@@ -276,8 +276,8 @@ p <- ggplot2::ggplot(d, ggplot2::aes(sqrt(m), error, colour = alpha_label, group
     ggplot2::labs(title = "Rational-order convergence at zero shift", x = "$m\\quad(\\sqrt{\\phantom{x}}\\mbox{ scale})$",
         y = "$E_m\\quad(\\ln\\mbox{ scale})$", subtitle = sprintf("$h_0=%s,\\quad\\tau_0=%s$", convergence_latex_number(settings$h), convergence_latex_number(settings$tau))) +
     convergence_panel_style(settings$alpha)
-figure_file <- here::here("figures", "nonzero_mean_conv_in_m_isolated_publication", "convergence.png")
-save_convergence_panel(p, figure_file, here::here("data_files", "nonzero_mean_conv_in_m_isolated_publication", "convergence.pdf"))
+figure_file <- here::here("figures", "kappa0_conv_in_m", "convergence.png")
+save_convergence_panel(p, figure_file, here::here("data_files", "kappa0_conv_in_m", "convergence.pdf"))
 show_saved_png(figure_file)
 ```
 

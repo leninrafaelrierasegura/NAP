@@ -167,7 +167,7 @@ reference_J <- 18L
 tau_star <- 4e-7
 fit_J <- 5:9
 workers <- 9L
-result_name <- "rough_h_as_in_mat_results.rds"
+result_name <- "cov_in_h_rough.rds"
 ```
 
 ::: {.custom-box}
@@ -257,8 +257,8 @@ corrected <- r$corrected_errors
 axis <- r$parameters$h
 alpha_plot <- r$parameters$alpha
 rates <- r$rates
-figure_dir <- here::here("figures", "rough_h_as_in_mat")
-pdf_dir <- here::here("data_files", "rough_h_as_in_mat")
+figure_dir <- here::here("figures", "cov_in_h_rough")
+pdf_dir <- here::here("data_files", "cov_in_h_rough")
 ```
 
 ```{r corrected-figure, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}

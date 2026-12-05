@@ -666,7 +666,7 @@ Parameters</h2>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>fit_J <span class="ot">&lt;-</span> <span class="dv">5</span><span class="sc">:</span><span class="dv">9</span></span>
 <span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>workers <span class="ot">&lt;-</span> <span class="dv">9</span><span class="dt">L</span></span>
 <span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>max_tail_squared_fraction <span class="ot">&lt;-</span> <span class="fl">0.002</span></span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>result_name <span class="ot">&lt;-</span> <span class="st">&quot;rough_h_as_in_mat_results.rds&quot;</span></span></code></pre></div>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>result_name <span class="ot">&lt;-</span> <span class="st">&quot;cov_in_h_rough.rds&quot;</span></span></code></pre></div>
 </div>
 <div id="computation" class="section level2 custom-box" number="4">
 <h2 class="custom-box"><span class="header-section-number">4</span>
@@ -779,8 +779,8 @@ Results</h2>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>axis <span class="ot">&lt;-</span> r<span class="sc">$</span>parameters<span class="sc">$</span>h</span>
 <span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>alpha_plot <span class="ot">&lt;-</span> r<span class="sc">$</span>parameters<span class="sc">$</span>alpha</span>
 <span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>rates <span class="ot">&lt;-</span> r<span class="sc">$</span>rates</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;figures/rough_h_as_in_mat&quot;</span></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>pdf_dir <span class="ot">&lt;-</span> <span class="st">&quot;data_files/rough_h_as_in_mat&quot;</span></span></code></pre></div>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;figures/cov_in_h_rough&quot;</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>pdf_dir <span class="ot">&lt;-</span> <span class="st">&quot;data_files/cov_in_h_rough&quot;</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>frame <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">row =</span> <span class="fu">seq_along</span>(axis), <span class="at">column =</span> <span class="fu">seq_along</span>(alpha_plot))</span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>frame<span class="sc">$</span>h <span class="ot">&lt;-</span> axis[frame<span class="sc">$</span>row]</span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>frame<span class="sc">$</span>error <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(corrected)</span>
@@ -803,7 +803,7 @@ Results</h2>
 <span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;corrected.png&quot;</span>)</span>
 <span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a><span class="fu">save_convergence_panel</span>(plot, figure_file, <span class="fu">file.path</span>(pdf_dir, <span class="st">&quot;corrected.pdf&quot;</span>))</span>
 <span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/rough_h_as_in_mat/corrected.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
+<p><img src="figures/cov_in_h_rough/corrected.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(rates[<span class="fu">c</span>(<span class="st">&quot;alpha&quot;</span>, <span class="st">&quot;reference&quot;</span>, <span class="st">&quot;corrected&quot;</span>)], <span class="at">digits =</span> <span class="dv">5</span>,</span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;$</span><span class="sc">\\</span><span class="st">alpha$&quot;</span>, <span class="st">&quot;Reference slope&quot;</span>, <span class="st">&quot;$s_{h_J}$&quot;</span>))</span></code></pre></div>
 <table>

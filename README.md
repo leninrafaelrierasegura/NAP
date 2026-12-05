@@ -24,5 +24,5 @@ dataset when executed. The figure chunks load the results and save PNGs in
 `funcionality.Rmd` contains the shared solver and initial-mode projection.
 The combined figure in `contents.Rmd` reads the saved isolated-order and rough
 spatial results. Its manual figure chunk uses `gridExtra`, `tikzDevice`,
-LaTeX with TikZ and mathpazo, and Poppler's `pdftoppm`. The saved PNG is in `figures/` and the
-PDF is in `data_files/rough_h_as_in_mat/`.
+LaTeX with TikZ and mathpazo, and Poppler's `pdftoppm`. The saved PNG is in
+`figures/contents/` and the PDF is in `data_files/contents/`.

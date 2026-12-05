@@ -649,7 +649,7 @@ Parameters</h2>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>forcing_amplitude <span class="ot">&lt;-</span> <span class="dv">10</span></span>
 <span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>AAA <span class="ot">&lt;-</span> <span class="dv">1</span></span>
 <span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>OMEGA <span class="ot">&lt;-</span> pi</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>result_name <span class="ot">&lt;-</span> <span class="st">&quot;isolated_m_results_K16.rds&quot;</span></span></code></pre></div>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>result_name <span class="ot">&lt;-</span> <span class="st">&quot;conv_in_m.rds&quot;</span></span></code></pre></div>
 <p>The rational orders are <span class="math inline">\(m=\)</span> 2, …,
 16.</p>
 </div>
@@ -719,7 +719,7 @@ Matrix results</h2>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">paste0</span>(<span class="st">&quot;data_files/&quot;</span>, result_name))</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>m_vector <span class="ot">&lt;-</span> <span class="fu">seq.int</span>(m_min, m_max)</span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>results <span class="ot">&lt;-</span> r<span class="sc">$</span>results</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;figures/isolated_m_K16&quot;</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>figure_dir <span class="ot">&lt;-</span> <span class="st">&quot;figures/conv_in_m&quot;</span></span>
 <span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="fu">dir.create</span>(figure_dir, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># Plot the matrix error and fit slopes in sqrt(m).</span></span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>plot_data <span class="ot">&lt;-</span> results</span>
@@ -744,10 +744,10 @@ Matrix results</h2>
 <span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>        <span class="at">subtitle =</span> <span class="fu">sprintf</span>(<span class="st">&quot;$h_0=%s,</span><span class="sc">\\</span><span class="st">quad</span><span class="sc">\\</span><span class="st">tau_0=%s$&quot;</span>,</span>
 <span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a>            <span class="fu">convergence_latex_number</span>(r<span class="sc">$</span>parameters<span class="sc">$</span>h), <span class="fu">convergence_latex_number</span>(r<span class="sc">$</span>parameters<span class="sc">$</span>tau))) <span class="sc">+</span></span>
 <span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a>    <span class="fu">convergence_panel_style</span>(alpha_vector)</span>
-<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;plot.png&quot;</span>)</span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(figure_dir, <span class="st">&quot;convergence.png&quot;</span>)</span>
 <span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a><span class="fu">save_convergence_panel</span>(p_m_isolated, figure_file)</span>
 <span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/isolated_m_K16/plot.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
+<p><img src="figures/conv_in_m/convergence.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
 <p>Dashed lines show the reference slopes.</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(r<span class="sc">$</span>slopes[<span class="fu">c</span>(<span class="st">&quot;alpha&quot;</span>, <span class="st">&quot;benchmark&quot;</span>, <span class="st">&quot;all_orders_slope&quot;</span>)], <span class="at">digits =</span> <span class="dv">5</span>,</span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;$</span><span class="sc">\\</span><span class="st">alpha$&quot;</span>, <span class="st">&quot;$c_</span><span class="sc">\\</span><span class="st">alpha$&quot;</span>, <span class="st">&quot;$s_m$&quot;</span>))</span></code></pre></div>

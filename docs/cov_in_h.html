@@ -664,7 +664,7 @@ Parameters</h2>
 <span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>AAA <span class="ot">&lt;-</span> <span class="dv">1</span></span>
 <span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>OMEGA <span class="ot">&lt;-</span> pi</span>
 <span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>workers <span class="ot">&lt;-</span> <span class="dv">9</span><span class="dt">L</span></span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>result_name <span class="ot">&lt;-</span> <span class="st">&quot;errors_projected_h_mat_K16.RData&quot;</span></span></code></pre></div>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>result_name <span class="ot">&lt;-</span> <span class="st">&quot;cov_in_h.RData&quot;</span></span></code></pre></div>
 </div>
 <div id="computation" class="section level2 custom-box" number="4">
 <h2 class="custom-box"><span class="header-section-number">4</span>
@@ -730,7 +730,7 @@ Results</h2>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">load</span>(<span class="fu">paste0</span>(<span class="st">&quot;data_files/&quot;</span>, result_name))</span></code></pre></div>
 <p>For smooth finite-mode data, the spatial reference slope is two.
 Temporal and rational error floors can mask this rate.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="st">&quot;figures/p_h_nicer_tadpole_mat_with_mathpazo_K16.png&quot;</span></span>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> <span class="st">&quot;figures/cov_in_h.png&quot;</span></span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co"># Average reference curves anchored at every error point, keeping the prescribed slope.</span></span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>errors <span class="ot">&lt;-</span> errors_projected</span>
 <span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>axis <span class="ot">&lt;-</span> h_vector</span>
@@ -758,7 +758,7 @@ Temporal and rational error floors can mask this rate.</p>
 <span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a>    <span class="fu">convergence_panel_style</span>(alpha)</span>
 <span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a><span class="fu">save_convergence_panel</span>(plot, figure_file)</span>
 <span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="fu">show_saved_png</span>(figure_file)</span></code></pre></div>
-<p><img src="figures/p_h_nicer_tadpole_mat_with_mathpazo_K16.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
+<p><img src="figures/cov_in_h.png" alt="" width="800px" style="display: block; margin: auto;" /></p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>observed <span class="ot">&lt;-</span> <span class="fu">apply</span>(errors_projected, <span class="dv">2</span>, <span class="cf">function</span>(e)</span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>    <span class="fu">unname</span>(<span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log10</span>(e) <span class="sc">~</span> <span class="fu">log10</span>(h_vector)))[<span class="dv">2</span>]))</span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>spatial_rates <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">alpha =</span> alpha_vector, <span class="at">reference =</span> <span class="dv">2</span>, <span class="at">observed =</span> observed)</span>
