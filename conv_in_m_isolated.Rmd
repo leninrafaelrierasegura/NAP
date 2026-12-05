@@ -195,7 +195,8 @@ H_m(y)=r_\tau+\sum_{n=1}^m\frac{a_n}{y-z_n},
 $$
 The time-step poles $z_n$ and residues $a_n$ belong to $H_m$, and
 are recomputed from the source coefficients for the chosen $\tau$.
-The actual matrix evolution is
+The solver applies the centered and scalar mean updates. For the
+mean-zero data here, their exact-arithmetic reduction is
 $$
 \mathbf{U}_{h,m}^{k+1}
 =\left[r_\tau\mathbf{C}^{-1}
@@ -454,6 +455,7 @@ data <- list(C = C, G = G, L = L,
 spectrum <- isolated_discrete_spectrum(data$C, data$L)
 
 # Compare sparse rational evolution with exact-discrete backward Euler.
+kappa0_compile_sampled_solver()
 m_vector <- seq.int(m_min, m_max)
 rows <- list()
 for (alpha in alpha_vector) {

@@ -645,8 +645,8 @@ Substituting into the centered sparse update gives the direct update
  \bigl(\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\bigr).}
 \]
 For \(\kappa=4\), the shifted matrices are
-\(\mathbf{G}/16+(1-z_n)\mathbf{C}\). This is the direct nodal update used
-in the isolated rational-order notebook.
+\(\mathbf{G}/16+(1-z_n)\mathbf{C}\). The smooth notebooks run the split solver. The boxed equation is its
+exact-arithmetic reduction for these mean-zero data.
 
 For \(0<\kappa^2<\gamma_*\), the centered scheme uses
 \(\mathbf{L}/\gamma_*\) and \(a=\tau\nu\gamma_*^\beta\), so normalizing
@@ -847,7 +847,9 @@ kappa0_shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
                                     diffusion = 1, cache_factors = FALSE) {
     gamma <- max(kappa^2, gamma_star)
     L <- G + kappa^2 * C
-    op <- list(C = C, beta = beta, m = m, time_step = time_step, diffusion = diffusion, gamma = gamma)
+    mean_factor <- 1 / (1 + time_step * diffusion * kappa^(2 * beta))
+    op <- list(C = C, beta = beta, m = m, time_step = time_step, diffusion = diffusion,
+               L = L, gamma = gamma, mean_factor = mean_factor)
     if (beta == 1) {
         op$LHS <- C + time_step * diffusion * L
     } else {
@@ -870,7 +872,7 @@ kappa0_shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
 }
 
 my.fractional.operators.kappa0 <- function(G, beta, C, scale.factor,
-                                         m = 1L, time_step, diffusion = 1) {
+                                         m = 1L, time_step, diffusion = 1, kappa = 0) {
     stopifnot(kappa0_positive_scalar(beta), beta <= 1,
               kappa0_positive_scalar(scale.factor),
               kappa0_positive_scalar(time_step),
@@ -886,9 +888,9 @@ my.fractional.operators.kappa0 <- function(G, beta, C, scale.factor,
     null_error <- max(abs(as.numeric(G %*% one)))
     if (null_error > 1e-11 * max(1, Matrix::norm(G, "I")))
         stop("G must annihilate the constant vector (Kirchhoff conditions).")
-    obj <- kappa0_shifted_operator(G, C, beta, kappa = 0, gamma_star = scale.factor,
+    obj <- kappa0_shifted_operator(G, C, beta, kappa, gamma_star = scale.factor,
                                   m = m, time_step = time_step, diffusion = diffusion, cache_factors = TRUE)
-    obj$G <- obj$L <- G
+    obj$G <- G
     obj$scale.factor <- scale.factor
     obj$one <- one
     obj$c_one <- c_one
@@ -916,18 +918,10 @@ kappa0_project <- function(obj, initial_load) {
 
 my.solver.kappa0 <- function(obj, v) {
     v <- kappa0_check_vector(v, length(obj$one))
-    next_mean <- sum(v)/obj$volume
-    b <- v - next_mean * obj$c_one
-    if (obj$beta == 1) {
-        centered <- as.numeric(Matrix::solve(obj$factorization, b, system = "A"))
-    } else {
-        centered <- obj$remainder * as.numeric(
-            Matrix::solve(obj$mass_factor, b, system = "A"))
-        for (i in seq_along(obj$residues)) {
-            centered <- centered + obj$residues[i] * as.numeric(
-                Matrix::solve(obj$factorizations[[i]], b, system = "A"))
-        }
-    }
+    rhs_mean <- sum(v)/obj$volume
+    b <- v - rhs_mean * obj$c_one
+    next_mean <- obj$mean_factor * rhs_mean
+    centered <- kappa0_restricted_solve(obj, b)
     centered <- centered - kappa0_mean(obj, centered)
     centered + next_mean * obj$one
 }
@@ -958,7 +952,7 @@ kappa0_evolution <- function(obj, initial, N, load_average,
     for (k in seq_len(N)) {
         # Callback returns time-averaged integrated FEM loads, not nodal data.
         F <- kappa0_check_vector(load_average(times[k], times[k + 1L]), length(u))
-        expected_mass <- expected_mass + obj$time_step * sum(F)
+        expected_mass <- obj$mean_factor * (expected_mass + obj$time_step * sum(F))
         rhs <- as.numeric(obj$C %*% u) + obj$time_step * F
         u <- my.solver.kappa0(obj, rhs)
         mass[k + 1L] <- sum(obj$c_one * u)
@@ -1162,7 +1156,7 @@ For time-dependent forcing, `F` is the interval average returned by
 `load_average(left, right)`. Therefore its mean is the interval-averaged
 spatial mean, not an endpoint evaluation unless those coincide.
 
-#### D. Why `next_mean` is the exact zero-shift mean update
+#### D. How the solver advances the mean
 
 In `kappa0_evolution()` the driver forms
 
@@ -1174,31 +1168,30 @@ u <- my.solver.kappa0(obj, rhs)
 Inside `my.solver.kappa0()`, the argument `v` is this `rhs`. Hence
 
 ```r
-next_mean <- sum(v)/obj$volume
+rhs_mean <- sum(v)/obj$volume
+next_mean <- obj$mean_factor * rhs_mean
 ```
 
 computes
 $$
  \begin{aligned}
- \texttt{next\_mean}
+ \texttt{rhs\_mean}
  &=\frac{\mathbf{1}^\top(\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1})}{M_\Gamma}\\
  &=\underbrace{\frac{\mathbf{1}^\top\mathbf{C}\mathbf{U}^k}{M_\Gamma}}_{\bar U^k}
    +\tau\underbrace{\frac{\mathbf{1}^\top\mathbf{F}^{k+1}}{M_\Gamma}}_{\bar f^{k+1}}\\
- &=\bar U^k+\tau\bar f^{k+1}=\bar U^{k+1}.
+ &=\bar U^k+\tau\bar f^{k+1}.
  \end{aligned}
 $$
-It is the **next** mean, not just the current solution mean and not
-just the forcing mean. The recurrence has no denominator involving
-$\nu$, $\gamma_*$, $m$, or $\tau\kappa^\alpha$, because here
-$\kappa=0$ and the diffusion operator annihilates constants. The factor
-$\nu$ multiplies diffusion only; it does not multiply the forcing term.
+The stored factor `mean_factor` equals \(1/(1+\tau\nu\kappa^\alpha)\).
+Multiplying the combined load mean by this factor gives
+\(\bar U^{k+1}\). At zero shift the factor is one.
 
 #### E. Why `b` contains exactly the paper's centered forcing
 
-Immediately after computing `next_mean`, the solver executes
+The solver centers the load using the combined load mean before damping.
 
 ```r
-b <- v - next_mean * obj$c_one
+b <- v - rhs_mean * obj$c_one
 ```
 
 Substituting D and rearranging gives
@@ -1234,8 +1227,8 @@ F_Q <- F - f_bar * obj$c_one
 b_expanded <- as.numeric(obj$C %*% V_current) + obj$time_step * F_Q
 
 v <- as.numeric(obj$C %*% u) + obj$time_step * F
-next_mean <- sum(v)/obj$volume
-b_combined <- v - next_mean * obj$c_one
+rhs_mean <- sum(v)/obj$volume
+b_combined <- v - rhs_mean * obj$c_one
 # b_expanded and b_combined differ only by floating-point roundoff.
 ```
 
@@ -1363,7 +1356,7 @@ The evolution driver independently accumulates the expected mass using
 ```r
 expected_mass <- sum(obj$c_one * u)                 # initial mass
 # Within each time step, after obtaining F:
-expected_mass <- expected_mass + obj$time_step * sum(F)
+expected_mass <- obj$mean_factor * (expected_mass + obj$time_step * sum(F))
 ```
 
 and measures the returned solution's mass using
@@ -1386,12 +1379,13 @@ separately when comparing with a continuous mass formula.
   `volume`. The R step and the compiled step with `split_mean = TRUE`
   subtract the mean of the combined load and restore it after the sparse
   solves. With zero forcing the same update retains the initial mean.
-- **Mean-zero positive shift.** The convergence notebooks use the common
-  shifted operator with their `kappa` parameter. Their data have zero
-  full-graph mean, so in exact arithmetic \(\mathbf{v}=\mathbf{b}\) and the scalar mean
-  remains zero. The rough study solves on the antisymmetric quarter-loop
-  subspace. The full-graph constant is absent there, so subtracting a
-  mean on the quarter-loop would change that experiment.
+- **Smooth positive shift.** The smooth convergence studies use the same
+  compiled time-stepping solver as the zero-shift studies. It centers the
+  combined load and restores the mean after applying the backward Euler
+  factor. For the mean-zero data in these studies the mean stays zero in
+  exact arithmetic.
+- **Rough positive shift.** The antisymmetric quarter-loop subspace has
+  no full-graph constant mode and uses its own sparse solver.
 - **Varying-shift benchmark with nonzero mean.**
   `kappa0_benchmark_shifted_final()` splits the initial coefficients and
   the constant-in-time load once, then advances the centered trajectory
@@ -1825,15 +1819,13 @@ use the helpers below. The convergence studies use consistent-mass FEM,
 analytical data loads, interval-averaged sine forcing, right-constant
 reconstruction, and a sampled space–time norm.
 
-The compiled stepping loop adds the same full-load mean split as
-`my.solver.kappa0()` at every step:
-compute `rhs.sum()/volume`, subtract that mean times `C*one`, perform the
-cached shifted solves, remove their residual coefficient mean, and restore
-the saved next mean. It advances **every** backward Euler step, even when
-the reference grid samples fewer times. It records the maximum mass
-balance discrepancy along the trajectory. The C++ implementation uses Eigen
-for sparse Cholesky factorizations, and the R implementation uses Matrix
-to factor the same matrices.
+The compiled solver factors the mass and shifted matrices once. Its
+`advance()` step centers the load, applies the cached sparse solves,
+and restores the backward Euler mean. The evolution loop advances every
+time step and calls `sampled_squared_error()` at the reference samples.
+It reuses work vectors and retains only the current state. The nonzero-mean
+studies also request mass diagnostics. The short R step above is used by
+the validation examples.
 
 The smooth convergence data use the paper's 16 normalized initial modes
 and forcing in mode 7. The default initial and forcing means are both
@@ -1871,33 +1863,6 @@ kappa0_prepare_reference_error <- function(Psi, reference_C, reference_basis) {
          residual_gram = as.matrix(Matrix::crossprod(residual, reference_C %*% residual)),
          exact_gram = exact_gram)
 }
-
-kappa0_reference_coefficient_moments <- function(coefficients, weights) {
-    coefficients <- as.matrix(coefficients)
-    stopifnot(nrow(coefficients) >= 1L, ncol(coefficients) == length(weights), length(weights) >= 1L, all(is.finite(coefficients)),
-        all(is.finite(weights)), all(weights > 0))
-    weight <- sum(weights)
-    centered <- sweep(coefficients, 1L, coefficients[, 1L], `-`)
-    shift <- as.numeric(centered %*% (weights/weight))
-    deviations <- sweep(centered, 1L, shift, `-`)
-    list(weight = weight, mean = coefficients[, 1L] + shift, scatter = tcrossprod(sweep(deviations, 2L, sqrt(weights),
-        `*`)))
-}
-
-kappa0_reference_interval_error <- function(u, moments, projection) {
-    delta <- as.numeric(u - projection$projection %*% moments$mean)
-    metric_product <- as.numeric(projection$metric %*% delta)
-    residual_product <- as.numeric(projection$residual_gram %*% moments$mean)
-    variance_terms <- projection$exact_gram * moments$scatter
-    value <- moments$weight * (sum(delta * metric_product) + sum(moments$mean * residual_product)) + sum(variance_terms)
-    scale <- moments$weight * (sum(abs(delta * metric_product)) + sum(abs(moments$mean * residual_product))) +
-        sum(abs(variance_terms))
-    if (!is.finite(value) || value < -128 * .Machine$double.eps * scale)
-        stop("Invalid reference-grid squared error.")
-    max(0, value)
-}
-
-# R reference retained for numerical regression checks.
 
 kappa0_average_sine_forcing <- function(time_seq, A = 1, omega = pi) {
     dt <- diff(time_seq)
@@ -1949,8 +1914,6 @@ using Eigen::MatrixXd;
 using Eigen::SparseMatrix;
 typedef Eigen::SimplicialLLT<SparseMatrix<double> > SmoothFactor;
 
-// Backward Euler rational updates and the same centered sampled-error identity
-// as the R reference implementation. Every solver step is advanced.
 // [[Rcpp::export]]
 Rcpp::List kappa0_sampled_evolve_cpp(
     const Eigen::MappedSparseMatrix<double>& C_in,
@@ -1960,20 +1923,14 @@ Rcpp::List kappa0_sampled_evolve_cpp(
     const Eigen::MappedSparseMatrix<double>& metric_in,
     MatrixXd residual_gram, MatrixXd exact_gram, MatrixXd coefficients,
     Rcpp::IntegerVector target_steps, VectorXd weights,
-    double tau, int n_steps, double forcing_mean, bool split_mean,
-    double exact_mass_initial, double exact_mass_rate) {
+    double tau, double forcing_mean, bool split_mean, double mean_factor,
+    double exact_mass_initial, double exact_mass_rate, bool monitor_mass) {
     Eigen::setNbThreads(1);
     SparseMatrix<double> C=C_in, metric=metric_in;
     const int n=C.rows(), modes=projection.cols();
+    // An empty projection means the reference is already on the solver mesh.
+    const bool nodal_reference=modes==0;
     const int samples=target_steps.size(), m=residues.size();
-    if (n_steps<1 || !std::isfinite(tau) || tau<=0 || samples<1 ||
-        C.cols()!=n || matrices.size()!=m || initial.size()!=n || load.size()!=n ||
-        forcing.size()!=n_steps+1 || projection.rows()!=n || modes<1 ||
-        coefficients.rows()!=modes || coefficients.cols()!=samples ||
-        weights.size()!=samples || metric.rows()!=n || metric.cols()!=n ||
-        residual_gram.rows()!=modes || residual_gram.cols()!=modes ||
-        exact_gram.rows()!=modes || exact_gram.cols()!=modes)
-        Rcpp::stop("Invalid smooth-reference dimensions or time grid.");
     SmoothFactor mass_factor;
     if (remainder!=0) {
         mass_factor.compute(C);
@@ -1983,106 +1940,116 @@ Rcpp::List kappa0_sampled_evolve_cpp(
     std::vector<std::unique_ptr<SmoothFactor> > factors;
     for (int i=0;i<m;++i) {
         SparseMatrix<double> A=Rcpp::as<SparseMatrix<double> >(matrices[i]);
-        if (A.rows()!=n || A.cols()!=n)
-            Rcpp::stop("Invalid shifted matrix dimensions.");
         factors.emplace_back(new SmoothFactor());
         factors.back()->compute(A);
         if (factors.back()->info()!=Eigen::Success)
             Rcpp::stop("Shifted factorization failed.");
     }
-    VectorXd u=initial, rhs(n), next(n), delta(n), metric_product(n);
-    VectorXd c_one=C*VectorXd::Ones(n);
+
+    // Advance the centered component and restore the scalar backward Euler mean.
+    VectorXd u=initial, rhs(n), next(n);
+    const VectorXd c_one=C*VectorXd::Ones(n);
     const double volume=c_one.sum();
-    double expected_mass=c_one.dot(initial), max_mass_error=0;
-    const bool exact_mass_checked=std::isfinite(exact_mass_initial) && std::isfinite(exact_mass_rate);
-    double max_exact_mass_error=exact_mass_checked ? std::abs(expected_mass-exact_mass_initial) : NA_REAL;
-    VectorXd anchor(modes), shift(modes), mean(modes), centered(modes);
-    VectorXd deviation(modes), residual_product(modes);
+    const auto advance = [&](double forcing_value) {
+        rhs.noalias()=C*u;
+        rhs.noalias()+=tau*load*forcing_value;
+        if (forcing_mean!=0) rhs.noalias()+=tau*forcing_mean*c_one;
+        double next_mean=0;
+        if (split_mean) {
+            const double rhs_mean=rhs.sum()/volume;
+            rhs.noalias()-=rhs_mean*c_one;
+            next_mean=mean_factor*rhs_mean;
+        }
+        if (remainder!=0) next=remainder*mass_factor.solve(rhs);
+        else next.setZero();
+        for (int i=0;i<m;++i)
+            next.noalias()+=residues[i]*factors[i]->solve(rhs);
+        if (split_mean) {
+            const double residual_mean=c_one.dot(next)/volume;
+            next.array()+=next_mean-residual_mean;
+        }
+        u.swap(next);
+    };
+
+    // Measure the error at samples sharing the current solver state.
+    VectorXd delta(n), metric_product(n), anchor(modes), shift(modes), mean(modes);
+    VectorXd centered(modes), deviation(modes), residual_product(modes);
     MatrixXd scatter(modes,modes);
+    const auto sampled_squared_error = [&](int first, int last) {
+        double value=0;
+        if (nodal_reference) {
+            for (int q=first;q<last;++q) {
+                delta.noalias()=u-coefficients.col(q);
+                metric_product.noalias()=metric*delta;
+                value+=weights[q]*delta.dot(metric_product);
+            }
+        } else {
+            long double weight_sum=0;
+            for (int q=first;q<last;++q) weight_sum+=weights[q];
+            const double weight=static_cast<double>(weight_sum);
+            anchor=coefficients.col(first);
+            shift.setZero();
+            for (int q=first;q<last;++q) {
+                if ((q & 4095)==0) Rcpp::checkUserInterrupt();
+                centered=coefficients.col(q)-anchor;
+                shift.noalias()+=(weights[q]/weight)*centered;
+            }
+            mean=anchor+shift;
+            scatter.setZero();
+            for (int q=first;q<last;++q) {
+                centered=coefficients.col(q)-anchor;
+                deviation=std::sqrt(weights[q])*(centered-shift);
+                scatter.noalias()+=deviation*deviation.transpose();
+            }
+            delta.noalias()=u-projection*mean;
+            metric_product.noalias()=metric*delta;
+            residual_product.noalias()=residual_gram*mean;
+            const double variance=exact_gram.cwiseProduct(scatter).sum();
+            value=weight*(delta.dot(metric_product)+mean.dot(residual_product))+variance;
+        }
+        return std::max(value,0.0);
+    };
+
+    // The nonzero-mean studies request both mass diagnostics.
+    const double load_sum=monitor_mass ? load.sum() : 0;
+    const bool exact_mass_checked=monitor_mass && std::isfinite(exact_mass_initial) && std::isfinite(exact_mass_rate);
+    double expected_mass=c_one.dot(initial), max_mass_error=0;
+    double max_exact_mass_error=exact_mass_checked ? std::abs(expected_mass-exact_mass_initial) : NA_REAL;
+    const auto measure_mass = [&](int step) {
+        expected_mass=mean_factor*(expected_mass+tau*(load_sum*forcing[step]+forcing_mean*volume));
+        const double mass=c_one.dot(u);
+        max_mass_error=std::max(max_mass_error,std::abs(mass-expected_mass));
+        if (exact_mass_checked) {
+            const double exact_mass=exact_mass_initial+exact_mass_rate*(step*tau);
+            max_exact_mass_error=std::max(max_exact_mass_error,std::abs(mass-exact_mass));
+        }
+    };
+
     int step=0, first=0;
     double total=0, compensation=0;
     while (first<samples) {
-        Rcpp::checkUserInterrupt();
         const int goal=target_steps[first];
-        if (goal<1 || goal<step || goal>n_steps)
-            Rcpp::stop("Invalid reference time-to-step mapping.");
         while (step<goal) {
             if ((step & 4095)==0) Rcpp::checkUserInterrupt();
-            ++step;
-            rhs.noalias()=C*u;
-            rhs.noalias()+=tau*load*forcing[step];
-            if (forcing_mean!=0) rhs.noalias()+=tau*forcing_mean*c_one;
-            double next_mean=0;
-            if (split_mean) {
-                expected_mass+=tau*(load.sum()*forcing[step]+forcing_mean*volume);
-                next_mean=rhs.sum()/volume;
-                rhs.noalias()-=next_mean*c_one;
-            }
-            if (remainder!=0) next=remainder*mass_factor.solve(rhs);
-            else next.setZero();
-            for (int i=0;i<m;++i)
-                next.noalias()+=residues[i]*factors[i]->solve(rhs);
-            if (split_mean) {
-                const double residual_mean=c_one.dot(next)/volume;
-                next.array()+=next_mean-residual_mean;
-            }
-            u.swap(next);
-            if (split_mean)
-                max_mass_error=std::max(max_mass_error,std::abs(c_one.dot(u)-expected_mass));
-            if (exact_mass_checked) {
-                // Direct analytic law at t_k, not an accumulated recurrence.
-                const double exact_mass=exact_mass_initial+exact_mass_rate*(step*tau);
-                max_exact_mass_error=std::max(max_exact_mass_error,std::abs(c_one.dot(u)-exact_mass));
-            }
+            advance(forcing[++step]);
+            if (monitor_mass) measure_mass(step);
         }
         int last=first+1;
         while (last<samples && target_steps[last]==goal) ++last;
-        long double weight_sum=0;
-        for (int q=first;q<last;++q) {
-            if (!std::isfinite(weights[q]) || weights[q]<=0)
-                Rcpp::stop("Reference weights must be positive and finite.");
-            weight_sum+=weights[q];
-        }
-        const double weight=static_cast<double>(weight_sum);
-        anchor=coefficients.col(first);
-        shift.setZero();
-        for (int q=first;q<last;++q) {
-            if ((q & 4095)==0) Rcpp::checkUserInterrupt();
-            centered=coefficients.col(q)-anchor;
-            shift.noalias()+=(weights[q]/weight)*centered;
-        }
-        mean=anchor+shift;
-        scatter.setZero();
-        for (int q=first;q<last;++q) {
-            centered=coefficients.col(q)-anchor;
-            deviation=std::sqrt(weights[q])*(centered-shift);
-            scatter.noalias()+=deviation*deviation.transpose();
-        }
-        delta.noalias()=u-projection*mean;
-        metric_product.noalias()=metric*delta;
-        residual_product.noalias()=residual_gram*mean;
-        const double variance=exact_gram.cwiseProduct(scatter).sum();
-        double value=weight*(delta.dot(metric_product)+mean.dot(residual_product))+variance;
-        const double scale=weight*(delta.cwiseProduct(metric_product).cwiseAbs().sum()+
-            mean.cwiseProduct(residual_product).cwiseAbs().sum())+
-            exact_gram.cwiseProduct(scatter).cwiseAbs().sum();
-        if (!std::isfinite(value) || value < -128*std::numeric_limits<double>::epsilon()*scale)
-            Rcpp::stop("Invalid reference-grid squared error.");
-        value=std::max(0.0,value);
-        const double adjusted=value-compensation;
+        const double adjusted=sampled_squared_error(first,last)-compensation;
         const double updated=total+adjusted;
         compensation=(updated-total)-adjusted;
         total=updated;
         first=last;
     }
-    if (step!=n_steps) Rcpp::stop("Reference grid did not reach the final solver step.");
+    if (!std::isfinite(total)) Rcpp::stop("The accumulated squared error is not finite.");
     return Rcpp::List::create(Rcpp::Named("error")=std::sqrt(total),
         Rcpp::Named("final_state")=u, Rcpp::Named("solver_steps")=step,
         Rcpp::Named("max_mass_error")=max_mass_error,
         Rcpp::Named("max_exact_mass_error")=max_exact_mass_error,
         Rcpp::Named("exact_mass_checked")=exact_mass_checked,
         Rcpp::Named("final_mass")=c_one.dot(u),
-        Rcpp::Named("mass_checked")=split_mean);
+        Rcpp::Named("mass_checked")=monitor_mass);
 }
 )----", env=target, cacheDir=cache_dir, showOutput=FALSE, verbose=FALSE)
     invisible(TRUE)
@@ -2240,10 +2207,11 @@ kappa0_smooth_reference <- function(reference_mesh, data, alpha, diffusion, A = 
 }
 
 kappa0_sampled_error <- function(op, grid, initial, load, forcing, reference_grid,
-                                 coefficients, projection, forcing_mean=0,
-                                 split_mean=TRUE, engine=c("cpp","R"),
-                                 exact_mass_initial=NA_real_, exact_mass_rate=NA_real_) {
-    engine <- match.arg(engine)
+                                 coefficients, projection = NULL, forcing_mean=0,
+                                 split_mean=TRUE, exact_mass_initial=NA_real_, exact_mass_rate=NA_real_,
+                                 monitor_mass = is.finite(exact_mass_initial) && is.finite(exact_mass_rate)) {
+    mean_factor <- if (split_mean) op$mean_factor else 1
+    nodal_reference <- is.null(projection)
     stopifnot(isTRUE(all.equal(grid$time_step, op$time_step)),
               reference_grid$times[1L] == grid$times[1L],
               tail(reference_grid$times, 1L) == tail(grid$times, 1L))
@@ -2251,52 +2219,30 @@ kappa0_sampled_error <- function(op, grid, initial, load, forcing, reference_gri
     weights <- diff(reference_grid$times)
     coef <- as.matrix(coefficients(times))
     targets <- as.integer(findInterval(times,grid$times,left.open=TRUE))
-    if (engine == "R") {
-        stopifnot(length(initial) == nrow(op$C), length(load) == length(initial),
-                  length(forcing) == length(grid$times), ncol(coef) == length(times),
-                  all(is.finite(coef)), all(targets >= 1L & targets <= grid$N))
-        u <- initial
-        total <- compensation <- 0
-        step <- 0L
-        one <- rep(1,length(u)); c_one <- as.numeric(op$C %*% one)
-        expected <- sum(c_one*u); mass_error <- 0
-        exact_checked <- is.finite(exact_mass_initial) && is.finite(exact_mass_rate)
-        exact_error <- if(exact_checked) abs(expected-exact_mass_initial) else NA_real_
-        runs <- rle(targets); first <- 1L
-        for (run in seq_along(runs$values)) {
-            while (step<runs$values[run]) {
-                step <- step+1L
-                F <- load*forcing[step+1L]+forcing_mean*c_one
-                rhs <- as.numeric(op$C %*% u)+grid$time_step*F
-                u <- if (split_mean) my.solver.kappa0(op,rhs) else kappa0_restricted_solve(op,rhs)
-                expected <- expected+grid$time_step*sum(F)
-                if (split_mean) mass_error <- max(mass_error,abs(sum(c_one*u)-expected))
-                if (exact_checked) exact_error <- max(exact_error,
-                    abs(sum(c_one*u)-(exact_mass_initial+exact_mass_rate*grid$times[step+1L])))
-            }
-            last <- first+runs$lengths[run]-1L
-            columns <- seq.int(first,last)
-            moments <- kappa0_reference_coefficient_moments(coef[,columns,drop=FALSE],weights[columns])
-            value <- kappa0_reference_interval_error(u,moments,projection)
-            adjusted <- value-compensation; updated <- total+adjusted
-            compensation <- (updated-total)-adjusted; total <- updated
-            first <- last+1L
-        }
-        return(list(error=sqrt(total),final_state=u,solver_steps=step,
-                    max_mass_error=mass_error,max_exact_mass_error=exact_error,
-                    exact_mass_checked=exact_checked,final_mass=sum(c_one*u),mass_checked=split_mean))
-    }
+    stopifnot(length(initial) == nrow(op$C), length(load) == length(initial),
+              length(forcing) == length(grid$times), ncol(coef) == length(times),
+              all(is.finite(weights) & weights > 0), targets[1L] >= 1L,
+              tail(targets, 1L) == grid$N)
     kappa0_compile_sampled_solver()
     matrices <- if(op$beta==1) list(op$LHS) else op$partial_fraction_terms
     residues <- if(op$beta==1) 1 else op$residues
     remainder <- if(op$beta==1) 0 else op$remainder
     general <- function(x) methods::as(methods::as(x,"generalMatrix"),"CsparseMatrix")
+    if (nodal_reference) {
+        empty <- matrix(0, 0, 0)
+        projection <- list(projection = matrix(0, length(initial), 0), metric = op$C,
+                           residual_gram = empty, exact_gram = empty)
+    }
+    stopifnot(nrow(projection$projection) == length(initial),
+              identical(dim(projection$metric), dim(op$C)),
+              nrow(coef) == if (nodal_reference) length(initial) else ncol(projection$projection))
     kappa0_sampled_evolve_cpp(general(op$C),lapply(matrices,general),residues,remainder,
         as.numeric(initial),as.numeric(load),as.numeric(forcing),projection$projection,
         general(projection$metric),projection$residual_gram,projection$exact_gram,coef,
-        targets,weights,grid$time_step,grid$N,forcing_mean,split_mean,
-        exact_mass_initial,exact_mass_rate)
+        targets,weights,grid$time_step,forcing_mean,split_mean,mean_factor,
+        exact_mass_initial,exact_mass_rate,monitor_mass)
 }
+
 kappa0_smooth_case <- function(data, grid, forcing, ref_grid, reference, projection,
                                alpha, m, diffusion, gamma_star) {
     op <- my.fractional.operators.kappa0(data$G, alpha / 2, data$C, gamma_star,
@@ -2898,22 +2844,20 @@ isolated_beta_bracket <- function(m,beta) {
 kappa0_isolated_rational_error <- function(data, spectrum, reference, m, gamma_star, excitation_tolerance = 1e-8) {
     started <- proc.time()[["elapsed"]]
     op <- kappa0_shifted_operator(data$G, data$C, reference$alpha / 2, data$kappa, gamma_star,
-        m, reference$dt, reference$diffusion, cache_factors = TRUE)
-    rates <- kappa0_isolated_rational_rates(spectrum$values, reference$alpha, op)
+        m, reference$dt, reference$diffusion)
+    grid <- list(N = length(reference$time_seq) - 1L, time_step = reference$dt,
+                 times = reference$time_seq)
+    sparse <- kappa0_sampled_error(op, grid, data$initial, data$spatial_load,
+        reference$g_average, grid, function(t) reference$states[, -1L, drop = FALSE])
+    constant <- which.max(abs(crossprod(spectrum$vectors, Matrix::rowSums(data$C))))
+    rates <- reference$exact_rates
+    rates[-constant] <- kappa0_isolated_rational_rates(spectrum$values[-constant], reference$alpha, op)
     mu <- 1/(1 + reference$dt * rates)
+    mu[constant] <- op$mean_factor
     y <- reference$initial_coefficients
-    u <- as.numeric(data$initial)
-    total <- spectral_total <- compensation <- spectral_compensation <- 0
-    for (k in seq_len(length(reference$time_seq) - 1L)) {
+    spectral_total <- spectral_compensation <- 0
+    for (k in seq_len(grid$N)) {
         forcing <- reference$g_average[k + 1L]
-        rhs <- data$C %*% u + reference$dt * data$spatial_load * forcing
-        u <- kappa0_restricted_solve(op, rhs)
-        delta <- reference$states[, k + 1L] - u
-        value <- reference$dt * sum(delta * (data$C %*% delta))
-        adjusted <- value - compensation
-        updated <- total + adjusted
-        compensation <- (updated - total) - adjusted
-        total <- updated
         y <- mu * (y + reference$dt * reference$forcing_coefficients * forcing)
         dy <- reference$coefficients[, k + 1L] - y
         value <- reference$dt * sum(dy^2)
@@ -2922,9 +2866,9 @@ kappa0_isolated_rational_error <- function(data, spectrum, reference, m, gamma_s
         spectral_compensation <- (updated - spectral_total) - adjusted
         spectral_total <- updated
     }
-    sparse_error <- sqrt(max(0, total))
+    sparse_error <- sparse$error
     product_error <- sqrt(max(0, spectral_total))
-    gap <- u - as.numeric(spectrum$vectors %*% y)
+    gap <- sparse$final_state - as.numeric(spectrum$vectors %*% y)
     final_gap <- sqrt(max(0, sum(gap * (data$C %*% gap))))
     excited <- abs(reference$initial_coefficients) > excitation_tolerance * max(abs(reference$initial_coefficients)) |
         abs(reference$forcing_coefficients) > excitation_tolerance * max(abs(reference$forcing_coefficients))

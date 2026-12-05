@@ -223,7 +223,9 @@ $$
 The time-step poles $z_n$ are negative and the residues $a_n$ positive.
 The shifted matrices are positive definite, so their Cholesky factors
 can be reused at every step of a run. The constant $r_\tau$ contributes
-a mass-matrix solve and is included. For $\alpha=2$, the code directly
+a mass-matrix solve and is included. The solver also advances the scalar mean
+separately and restores it after the centered solve. For these data the
+mean is zero in exact arithmetic. For $\alpha=2$, the code directly
 solves $(\mathbf C+\tau\nu\mathbf L)\mathbf U^{k+1}
 =\mathbf C\mathbf U^k+\tau\mathbf F^{k+1}$.
 
@@ -469,7 +471,7 @@ cases <- kappa0_map_cases(seq_along(alpha_vector), function(j) {
         g_average <- g_averages[[i]]
         op <- kappa0_shifted_operator(G, C, beta, kappa, gamma_star, m_fixed, time_step, diffusion)
         kappa0_sampled_error(op, time_grid, U_0, spatial_load, g_average, reference_grid,
-            function(t) coefficients, error_projection, split_mean = FALSE)$error
+            function(t) coefficients, error_projection)$error
     }, numeric(1))
 }, workers = workers)
 errors_projected <- do.call(cbind, cases)
