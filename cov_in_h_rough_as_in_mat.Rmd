@@ -112,6 +112,9 @@ so the forcing load uses the modes $j=1,\ldots,J-1$.
 We use $\kappa=4$, $\nu=1$, and $T=1$. For each
 $\alpha=0.9,1.0,\ldots,1.7$, we vary $h_J$ over $J\in\{9,8,7,6,5\}$ and
 hold $\tau_0=8\cdot10^{-7}$ and $m_0=14$ fixed.
+We assemble the FEM matrices on the full tadpole graph and advance the
+solution with the same mean-split matrix solver as the smooth studies.
+The initial condition and forcing both have zero spatial mean.
 
 ::: {.custom-box}
 ## Reference, error, and slope
@@ -175,36 +178,65 @@ result_name <- "rough_h_as_in_mat_results.rds"
 ```{r recompute, eval=FALSE}
 output_file <- paste0("data_files/", result_name)
 
-# Assemble the reference and project it onto each solver mesh.
-reference <- kappa0_rough_reference(reference_J, n_ref)
 time_grid <- kappa0_time_grid(T_final, tau_0)
 reference_grid <- kappa0_time_grid(T_final, tau_star)
-meshes <- lapply(J_vector, kappa0_rough_mesh)
-projections <- lapply(meshes, function(mesh) {
-    Psi <- kappa0_rough_basis(mesh$J, reference$x)
-    kappa0_prepare_reference_error(Psi, reference$C, reference$basis)
+reference_times <- reference_grid$times[-1L]
+axis <- 2^-J_vector
+reference_modes <- seq_len(n_ref)
+omega <- kappa^2 + pi^2 * 2^(2 * reference_modes)
+
+# Sample the sine modes on the full reference mesh. They vanish on the stem.
+reference <- kappa0_tadpole_mesh(2^-reference_J)
+reference_locations <- kappa0_mesh_locations(reference)
+reference_loop <- reference_locations[, 1L] == 2L
+reference_x <- 2 * reference_locations[reference_loop, 2L]
+reference_basis <- matrix(0, nrow(reference_locations), n_ref)
+reference_basis[reference_loop, ] <- outer(reference_x, 2^reference_modes,
+    function(x, frequency) sinpi(x * frequency))
+
+# Assemble the analytical P1 load and reference projection on each solver mesh.
+meshes <- lapply(J_vector, function(J) {
+    mesh <- kappa0_tadpole_mesh(2^-J)
+    locations <- kappa0_mesh_locations(mesh)
+    loop <- locations[, 1L] == 2L
+    x <- 2 * locations[loop, 2L]
+    j <- seq_len(J - 1L)
+    z <- pi * 2^j * mesh$h / 2
+    # Modes j >= J have zero load. The sine-hat integral supplies the squared sinc factor.
+    modes <- outer(x, 2^j, function(x, frequency) sinpi(x * frequency))
+    load <- numeric(nrow(mesh$C))
+    load[loop] <- modes %*% (mesh$h * (sin(z) / z)^2 / j)
+    Psi <- kappa0_fem_basis(mesh, reference_locations)
+    list(G = mesh$G, C = mesh$C, load = load,
+        projection = kappa0_prepare_reference_error(Psi, reference$C, reference_basis))
 })
 
-# Advance all alpha and mesh combinations using the compiled time loop.
+# Reuse the exact coefficients across all solver meshes for each alpha.
+forcing <- rep(1, length(time_grid$times))
 invisible(loadNamespace("rSPDE"))
-rough_compile_sampled_solver()
-cases <- expand.grid(mesh_index = seq_along(J_vector), alpha_index = seq_along(alpha_vector))
-values <- kappa0_map_cases(seq_len(nrow(cases)), function(i) {
-    h_index <- cases$mesh_index[i]
-    a <- cases$alpha_index[i]
-    value <- kappa0_positive_rough_error(meshes[[h_index]], reference, projections[[h_index]],
-        alpha_vector[a], time_grid, reference_grid, kappa, gamma_star, m_0, diffusion)
-    value$final_state <- NULL
-    value$J <- J_vector[h_index]
-    value$alpha <- alpha_vector[a]
-    value
+kappa0_compile_sampled_solver()
+cases <- kappa0_map_cases(alpha_vector, function(alpha) {
+    decay <- diffusion * omega^(alpha / 2)
+    coefficients <- -expm1(-outer(decay, reference_times)) / (reference_modes * decay)
+    lapply(seq_along(meshes), function(i) {
+        mesh <- meshes[[i]]
+        op <- kappa0_shifted_operator(mesh$G, mesh$C, alpha / 2, kappa, gamma_star,
+            m_0, time_grid$time_step, diffusion)
+        started <- proc.time()[["elapsed"]]
+        value <- kappa0_evolution(op, time_grid, numeric(nrow(mesh$C)), mesh$load,
+            forcing, reference_grid, function(t) coefficients, mesh$projection)
+        list(error = value$error, sampled_squared = value$error^2,
+            elapsed = proc.time()[["elapsed"]] - started, tau = time_grid$time_step,
+            reference_tau = reference_grid$time_step, N = time_grid$N,
+            reference_N = reference_grid$N, J = J_vector[i], alpha = alpha)
+    })
 }, workers = workers)
+values <- do.call(c, cases)
 
 # Fit the raw error and the logarithmically corrected error.
 errors <- matrix(vapply(values, `[[`, numeric(1), "error"),
     nrow = length(J_vector), ncol = length(alpha_vector))
 corrected <- J_vector * errors
-axis <- 2^-J_vector
 fit <- J_vector %in% fit_J
 slope <- function(e) unname(coef(lm(log10(e[fit]) ~ log10(axis[fit])))[2L])
 rates <- data.frame(alpha = alpha_vector, reference = alpha_vector,
@@ -217,14 +249,15 @@ cutoff_squared_bound <- T_final/(diffusion^2*pi^(2*alpha_vector)) *
 tail_fraction <- sweep(errors^2,2L,cutoff_squared_bound,
                        function(squared,bound) bound/squared)
 
-actual_steps <- rep(values[[1L]]$tau, length(alpha_vector))
+actual_steps <- rep(time_grid$time_step, length(alpha_vector))
 result <- list(parameters=list(study="rough_h_sampled_reference",
     T_final=T_final,kappa=kappa,gamma_star=gamma_star,diffusion=diffusion,alpha=alpha_vector,
     J=J_vector,h=axis,time_steps=actual_steps,m=m_0,
     reference_cutoff=n_ref,reference_J=reference_J,
-    reference_h=reference$h,reference_tau=values[[1L]]$reference_tau,
+    reference_h=reference$h,reference_tau=reference_grid$time_step,
     reference_nodes=nrow(reference$C),fit_J=fit_J,
     max_tail_squared_fraction=max_tail_squared_fraction,
+    solver_mesh="full tadpole",
     forcing="fixed infinite sum phi_j/j; zero on stem",
     reconstruction="right-constant backward Euler",
     error="sampled finite-series reference with consistent P1 reference mass"),
