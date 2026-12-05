@@ -110,7 +110,7 @@ source_if_updated <- function(name) {
 ```
 
 ```{r vanishing-shift-setup, eval = TRUE, error = FALSE}
-source_if_updated("kappa0func")
+source_if_updated("funcionality")
 ```
 
 ::: {.custom-box}

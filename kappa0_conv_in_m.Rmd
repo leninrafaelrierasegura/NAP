@@ -1,5 +1,5 @@
 ---
-title: "Nonzero-mean zero-shift convergence in 𝜏"
+title: "Nonzero-mean zero-shift convergence in 𝑚"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
@@ -23,7 +23,7 @@ bibliography:
   - grateful-refs.bib
 ---
 
-```{r nonzero-mean-conv-in-tau-mat-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+```{r nonzero-mean-conv-in-m-isolated-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
 # Add copy buttons to code blocks in the rendered HTML
 if (knitr::is_html_output()) {
   source(here::here("clipboard.R"), local = TRUE)
@@ -72,14 +72,14 @@ u_0(s)=1+\frac{10}{4}\sum_{j\in\mathcal I}e_j(s),
 $$
 We use $T=1$, $\gamma_\kappa=\gamma_*=1/3$, and
 $\alpha=0.9,1.0,\ldots,1.7$.
-We use $\nu=10^{-3}$, fix $h_0=10^{-3}$ and $m_0=12$, and vary
-$\tau=T/N$ for $N\in\{200,63,20,6,2\}$.
+We fix $\nu=1$, $h_0=2\cdot10^{-2}$, and $\tau_0=5\cdot10^{-3}$,
+and vary the rational order from $m=2$ to $16$.
 
 ::: {.custom-box}
 ## Solver initialization {#running-and-knitting}
 :::
 
-We use the shared solver from [Functionality](kappa0func.html).
+We use the shared solver from [Functionality](funcionality.html).
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
@@ -107,26 +107,24 @@ source_if_updated <- function(name) {
 }
 ```
 
-```{r nonzero-mean-conv-in-tau-mat-setup, eval = TRUE, error = FALSE}
+```{r nonzero-mean-conv-in-m-isolated-setup, eval = TRUE, error = FALSE}
 knitr::opts_chunk$set(dev = "png", fig.width = 8, fig.height = 5)
-source_if_updated("kappa0func")
+source_if_updated("funcionality")
 ```
 
 ::: {.custom-box}
 ## Parameters
 :::
 
-```{r nonzero-mean-conv-in-tau-mat-parameters, eval = TRUE}
+```{r nonzero-mean-conv-in-m-isolated-parameters, eval = TRUE}
 T_final <- 1
 gamma_star <- 1/3
 alpha_vector <- seq(0.9,1.7,0.1)
-diffusion <- 1e-3
-h_0 <- 1e-3
-tau_vector <- T_final/c(200L,63L,20L,6L,2L)
-m_0 <- 12L
-h_star <- 1e-5
-tau_star <- 1e-6
-workers <- 3L
+diffusion <- 1
+h_0 <- 0.02
+tau_0 <- 0.005
+m_vector <- 2:16
+workers <- 1L
 initial_modes <- c(5L,6L,8:21)
 initial_amplitude <- 10
 forcing_amplitude <- 10
@@ -134,96 +132,96 @@ initial_mean <- 1
 forcing_mean <- 1
 AAA <- 1
 OMEGA <- pi
-output_file <- here::here("data_files", "nonzero_mean_conv_in_tau_mat_publication.rds")
+output_file <- here::here("data_files", "nonzero_mean_conv_in_m_isolated_publication.rds")
 ```
 
 ::: {.custom-box}
 ## Reference, error, and slope
 :::
 
-Let $Le_j=\mu_j e_j$ and $a_j=\nu\mu_j^{\alpha/2}$. The exact continuum
-solution is
+Both solutions use the same FEM mesh, time grid, projected initial data,
+and interval-averaged forcing. The reference applies backward Euler
+using the full discrete eigensystem. The rational solution uses the
+sparse update. Their means agree at the solver time nodes and cancel
+from the isolated error in exact arithmetic. With $H=L_2(\Gamma)$,
 $$
 \begin{aligned}
-u(s,t)={}1+t+\frac{10}{4}\sum_{j\in\mathcal I}\mathrm{e}^{-a_jt}e_j(s)+\frac{10}{a_7^2+\pi^2}
-\left(a_7\sin(\pi t)-\pi\cos(\pi t)+\pi\mathrm{e}^{-a_7t}\right)e_7(s).
+E_m &= \|U_h^\tau-U_{h,m}^\tau\|_{L_2(H)},\\
+E_m^2 &= \tau_0\sum_{k=1}^{N}
+(\mathbf U_h^k-\mathbf U_{h,m}^k)^\top
+\mathbf C(\mathbf U_h^k-\mathbf U_{h,m}^k),
+\qquad N=T/\tau_0,
 \end{aligned}
 $$
-We sample the exact solution at the reference nodes $s_i^\star$ on the
-mesh with $h_\star=10^{-5}$ and at times $t_\ell^\star=\ell\tau_\star$,
-where $\tau_\star=10^{-6}$ and $N_\star=T/\tau_\star$.
-Let $\mathbf u^\star(t)=[u(s_i^\star,t)]_i$ and
-$\boldsymbol{\Psi}_{ij}=\psi_h^j(s_i^\star)$. For the right-constant
-numerical reconstruction, choose $k(\ell)$ so that
-$t_\ell^\star\in(t_{k(\ell)-1},t_{k(\ell)}]$. We compute
-$$
-\mathbf d_\ell=\mathbf u^\star(t_\ell^\star)-
-\boldsymbol{\Psi}\mathbf U_{h,m}^{k(\ell)},\qquad
-E^2=\tau_\star\sum_{\ell=1}^{N_\star}
-\mathbf d_\ell^\top\mathbf C^\star\mathbf d_\ell,
-$$
-where $\mathbf C^\star$ is the consistent reference mass matrix. This
-error includes the difference between the reconstructed and exact means
-at the reference times.
+where $\mathbf C$ is the consistent mass matrix.
 
-For each $\alpha$, we fit $\log_{10}E=s_\tau\log_{10}\tau+b_\tau$ by
-least squares and compare the observed slope with $1$.
+For each $\alpha$, we fit $\ln E_m=s_m\sqrt m+b_m$ by least squares and
+compare the observed slope with $c_\alpha=-2\pi\sqrt{\alpha/2}$.
 
 ::: {.custom-box}
 ## Computation
 :::
 
-```{r nonzero-mean-conv-in-tau-mat-recompute, eval=FALSE}
+```{r nonzero-mean-conv-in-m-isolated-recompute, eval=FALSE}
 invisible(loadNamespace("rSPDE"))
 compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
-reference_graph <- gets.graph.tadpole(h_star)
-reference_graph$compute_fem()
-locations <- reference_graph$get_mesh_locations()
-reference_grid <- make_time_grid(T_final, tau_star)
 
-# Assemble the spatial system and reference projection once.
+# Assemble one FEM system and its exact discrete eigensystem.
 graph <- gets.graph.tadpole(h_0)
 graph$compute_fem()
 data <- smooth_data(metricgraph_mesh(graph), initial_modes,
     initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
-reference <- smooth_reference(locations, data, alpha_vector[1L], diffusion, AAA, OMEGA)
-Psi <- graph$fem_basis(locations)
-projection <- prepare_reference_error(Psi, reference_graph$mesh$C, reference$basis)
+grid <- make_time_grid(T_final, tau_0)
+spectrum <- discrete_spectrum(data$C, data$G)
 
-# Vary the time step on the fixed mesh.
-sweep <- lapply(tau_vector, function(tau) {
-    grid <- make_time_grid(T_final, tau)
-    forcing <- average_sine_forcing(grid$times, AAA, OMEGA)
-    mean_error_squared <- sampled_mean_error(grid, reference_grid, forcing_mean)
-    cases <- map_cases(alpha_vector, function(alpha) {
-        exact <- smooth_reference(NULL, data, alpha, diffusion, AAA, OMEGA,
-                                         basis = reference$basis)
-        op <- shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
-            gamma_star, m_0, grid$time_step, diffusion)
-        value <- solve_evolution(op, grid, data$initial, data$spatial_load, forcing,
-            reference_grid, exact$coefficients, projection, forcing_mean = forcing_mean,
-            exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
-        data.frame(alpha = alpha, axis = grid$time_step, error = value$error,
-            max_mass_error = value$max_mass_error, max_exact_mass_error = value$max_exact_mass_error,
-            steps = grid$N, unknowns = nrow(data$C), mean_error_squared = mean_error_squared,
-            mean_squared_error_fraction = mean_error_squared / value$error^2)
-    }, workers)
-    do.call(rbind, cases)
-})
-results <- do.call(rbind, sweep)
+n <- nrow(data$C)
+projection <- list(projection = spectrum$vectors, metric = data$C,
+                   residual_gram = matrix(0, n, n), exact_gram = diag(n))
+run_order <- function(alpha, m, reference) {
+    op <- shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
+        gamma_star, m, grid$time_step, diffusion)
+    exact_coefficients <- function(t) {
+        steps <- pmin(grid$N, as.integer(round(t / grid$time_step)))
+        reference$coefficients[, steps + 1L, drop = FALSE]
+    }
+    value <- solve_evolution(op, grid, data$initial, data$spatial_load, reference$forcing,
+        grid, exact_coefficients, projection, forcing_mean = forcing_mean,
+        exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
+    zero_shift_order_diagnostics(data, spectrum, grid, reference, op, value, alpha)
+}
+
+# Use the same exact backward Euler reference for every order at a given alpha.
+cases <- map_cases(alpha_vector, function(alpha) {
+    reference <- discrete_be_coefficients(data, spectrum, grid, alpha, diffusion, AAA, OMEGA)
+    rows <- lapply(m_vector, function(m) {
+        run_order(alpha, m, reference)
+    })
+    do.call(rbind, rows)
+}, workers)
+results <- do.call(rbind, cases)
+
+# The integer-power case gives a numerical noise scale for the isolated errors.
+reference <- discrete_be_coefficients(data, spectrum, grid, 2, diffusion, AAA, OMEGA)
+control <- run_order(2, min(m_vector), reference)
+results$noise_indicator <- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)
+results$resolved <- results$product_error > 100 * results$noise_indicator
+slope <- function(d) {
+    if (nrow(d) < 2L) return(NA_real_)
+    unname(coef(lm(log(error) ~ sqrt(m), data = d))[2L])
+}
 rates <- do.call(rbind, lapply(alpha_vector, function(alpha) {
     d <- results[results$alpha == alpha, ]
-    data.frame(alpha = alpha, reference = 1,
-        observed = unname(coef(lm(log(error) ~ log(axis), data = d))[2L]))
+    data.frame(alpha = alpha, reference = -2 * pi * sqrt(alpha / 2), observed = slope(d),
+        resolved_only = slope(d[d$resolved, ]), resolved_orders = sum(d$resolved))
 }))
 
-settings <- list(study="tau",T_final=T_final,kappa=0,gamma_star=gamma_star,
+settings <- list(study="m",T_final=T_final,kappa=0,gamma_star=gamma_star,
     alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
     initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
-    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_0,tau=tau_vector,m=m_0,
-    reference_h=h_star,reference_tau=tau_star)
-result <- study_result(list(results = results, rates = rates), settings, "nonzero_mean_conv_in_tau_mat.Rmd", started)
+    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_0,tau=tau_0,m=m_vector)
+result <- study_result(list(results = results, rates = rates, control = control,
+    spectrum = spectrum$diagnostics), settings, "kappa0_conv_in_m.Rmd", started)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
@@ -232,7 +230,7 @@ saveRDS(result, output_file)
 ## Results
 :::
 
-```{r nonzero-mean-conv-in-tau-mat-load-results, eval = TRUE}
+```{r nonzero-mean-conv-in-m-isolated-load-results, eval = TRUE}
 result <- readRDS(output_file)
 settings <- result$parameters
 max_exact_mass_error <- max(result$results$max_exact_mass_error)
@@ -251,34 +249,35 @@ $$
 This includes the initial projection and every solver time node. The
 largest discrepancy across all saved runs is `r formatC(max_exact_mass_error, format = "e", digits = 3)`.
 
-```{r nonzero-mean-conv-in-tau-mat-rates, eval = TRUE}
+```{r nonzero-mean-conv-in-m-isolated-rates, eval = TRUE}
 knitr::kable(result$rates[c("alpha", "reference", "observed")], digits = 5,
-    col.names = c("$\\alpha$", "Reference slope", "$s_\\tau$"))
+    col.names = c("$\\alpha$", "$c_\\alpha$", "$s_m$"))
 ```
 
-```{r nonzero-mean-conv-in-tau-mat-plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
+```{r nonzero-mean-conv-in-m-isolated-plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
 d <- result$results
 d$alpha_label <- factor(d$alpha, levels = settings$alpha)
 # Anchor the reference slope to the plotted errors.
 guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x <- d[d$alpha==a,]
-    power <- 1
-    xx <- log(x$axis)
+    power <- -2 * pi * sqrt(a / 2)
+    xx <- sqrt(x$m)
     x$guide <- exp(mean(log(x$error)-power*xx)+power*xx)
     x
 }))
 guides$alpha_label <- factor(guides$alpha,levels=settings$alpha)
-axis <- sort(unique(d$axis))
-p <- ggplot2::ggplot(d, ggplot2::aes(axis, error, colour = alpha_label, group = alpha_label)) +
+orders <- sort(unique(d$m))
+p <- ggplot2::ggplot(d, ggplot2::aes(sqrt(m), error, colour = alpha_label, group = alpha_label)) +
+    ggplot2::geom_line() + ggplot2::geom_point(ggplot2::aes(shape = resolved), size = 2) +
     ggplot2::geom_line(data = guides, ggplot2::aes(y = guide), linetype = "dashed") +
-    ggplot2::geom_line() + ggplot2::geom_point() +
-    ggplot2::scale_x_log10(breaks = axis, labels = scales::label_scientific()) +
-    ggplot2::scale_y_log10() +
-    ggplot2::labs(title = "Temporal convergence at zero shift", x = "$\\tau\\quad(\\log_{10}\\mbox{ scale})$",
-        y = "$E\\quad(\\log_{10}\\mbox{ scale})$", subtitle = sprintf("$h_0=%s,\\quad m_0=%d$", convergence_latex_number(settings$h), settings$m)) +
+    ggplot2::scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 16), guide = "none") +
+    ggplot2::scale_x_continuous(breaks = sqrt(orders), labels = orders) +
+    ggplot2::scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
+    ggplot2::labs(title = "Rational-order convergence at zero shift", x = "$m\\quad(\\sqrt{\\phantom{x}}\\mbox{ scale})$",
+        y = "$E_m\\quad(\\ln\\mbox{ scale})$", subtitle = sprintf("$h_0=%s,\\quad\\tau_0=%s$", convergence_latex_number(settings$h), convergence_latex_number(settings$tau))) +
     convergence_panel_style(settings$alpha)
-figure_file <- here::here("figures", "nonzero_mean_conv_in_tau_mat_publication", "convergence.png")
-save_convergence_panel(p, figure_file, here::here("data_files", "nonzero_mean_conv_in_tau_mat_publication", "convergence.pdf"))
+figure_file <- here::here("figures", "nonzero_mean_conv_in_m_isolated_publication", "convergence.png")
+save_convergence_panel(p, figure_file, here::here("data_files", "nonzero_mean_conv_in_m_isolated_publication", "convergence.pdf"))
 show_saved_png(figure_file)
 ```
 
@@ -286,10 +285,10 @@ show_saved_png(figure_file)
 library(slackr)
 source(here::here("keys.R"))
 slackr_setup(token = token) # token comes from keys.R
-rate_rows <- with(result$rates, sprintf("%5.1f  %9.5f", alpha, observed))
+rate_rows <- with(result$rates, sprintf("%5.1f  %10.5f  %9.5f", alpha, reference, observed))
 slack_message <- paste(
-    c("*Smooth temporal convergence (kappa = 0, nonzero mean)*", "Reference slope: 1",
-      "```", "alpha   observed", rate_rows, "```"),
+    c("*Rational-order convergence (kappa = 0, nonzero mean)*", "Reference slope: -2*pi*sqrt(alpha/2)",
+      "```", "alpha   reference   observed", rate_rows, "```"),
     collapse = "\n"
 )
 

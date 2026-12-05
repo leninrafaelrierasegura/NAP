@@ -1,33 +1,33 @@
 name: "RAFDMG"
 output_dir: "docs"
-exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "kappa0func.R", "kappa0func.hash", "Rplots.pdf", "section-boxes.lua"]
+exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "funcionality.R", "funcionality.hash", "kappa0func.R", "kappa0func.hash", "Rplots.pdf", "section-boxes.lua"]
 navbar:
   title: "RAFDMG"
   left:
     - text: "Home"
       href: index.html
     - text: "Contents"
-      href: about.html
+      href: contents.html
     - text: "Functionality"
-      href: kappa0func.html
+      href: funcionality.html
     - text: "Convergence when 𝜅 > 0"
       menu:
         - text: "Convergence in 𝑚"
-          href: conv_in_m_isolated.html
+          href: conv_in_m.html
         - text: "Convergence in 𝜏"
-          href: conv_in_tau_mat.html
+          href: conv_in_tau.html
         - text: "Convergence in 𝘩"
-          href: cov_in_h_mat.html
+          href: cov_in_h.html
         - text: "Convergence in 𝘩 (rough data)"
-          href: cov_in_h_rough_as_in_mat.html
+          href: cov_in_h_rough.html
     - text: "Convergence when 𝜅 = 0"
       menu:
         - text: "Convergence in 𝑚"
-          href: nonzero_mean_conv_in_m_isolated.html
+          href: kappa0_conv_in_m.html
         - text: "Convergence in 𝜏"
-          href: nonzero_mean_conv_in_tau_mat.html
+          href: kappa0_conv_in_tau.html
         - text: "Convergence in 𝘩"
-          href: nonzero_mean_cov_in_h_mat.html
+          href: kappa0_cov_in_h.html
     - text: "Behavior as 𝜅 vanishes"
       href: vanishing_shift.html
   right:

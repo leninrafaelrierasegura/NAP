@@ -1,5 +1,5 @@
 ---
-title: "Nonzero-mean zero-shift convergence in 𝘩"
+title: "Nonzero-mean zero-shift convergence in 𝜏"
 date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
 output:
   html_document:
@@ -23,7 +23,7 @@ bibliography:
   - grateful-refs.bib
 ---
 
-```{r nonzero-mean-cov-in-h-mat-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+```{r nonzero-mean-conv-in-tau-mat-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
 # Add copy buttons to code blocks in the rendered HTML
 if (knitr::is_html_output()) {
   source(here::here("clipboard.R"), local = TRUE)
@@ -72,14 +72,14 @@ u_0(s)=1+\frac{10}{4}\sum_{j\in\mathcal I}e_j(s),
 $$
 We use $T=1$, $\gamma_\kappa=\gamma_*=1/3$, and
 $\alpha=0.9,1.0,\ldots,1.7$.
-We use $\nu=10^{-3}$, fix $\tau_0=2\cdot10^{-6}$ and $m_0=14$, and
-vary $h=2^{-J}$ for $J\in\{9,8,7,6,5\}$.
+We use $\nu=10^{-3}$, fix $h_0=10^{-3}$ and $m_0=12$, and vary
+$\tau=T/N$ for $N\in\{200,63,20,6,2\}$.
 
 ::: {.custom-box}
 ## Solver initialization {#running-and-knitting}
 :::
 
-We use the shared solver from [Functionality](kappa0func.html).
+We use the shared solver from [Functionality](funcionality.html).
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
@@ -107,23 +107,23 @@ source_if_updated <- function(name) {
 }
 ```
 
-```{r nonzero-mean-cov-in-h-mat-setup, eval = TRUE, error = FALSE}
+```{r nonzero-mean-conv-in-tau-mat-setup, eval = TRUE, error = FALSE}
 knitr::opts_chunk$set(dev = "png", fig.width = 8, fig.height = 5)
-source_if_updated("kappa0func")
+source_if_updated("funcionality")
 ```
 
 ::: {.custom-box}
 ## Parameters
 :::
 
-```{r nonzero-mean-cov-in-h-mat-parameters, eval = TRUE}
+```{r nonzero-mean-conv-in-tau-mat-parameters, eval = TRUE}
 T_final <- 1
 gamma_star <- 1/3
 alpha_vector <- seq(0.9,1.7,0.1)
 diffusion <- 1e-3
-h_vector <- 2^seq(-9,-5)
-tau_0 <- 2e-6
-m_0 <- 14L
+h_0 <- 1e-3
+tau_vector <- T_final/c(200L,63L,20L,6L,2L)
+m_0 <- 12L
 h_star <- 1e-5
 tau_star <- 1e-6
 workers <- 3L
@@ -134,7 +134,7 @@ initial_mean <- 1
 forcing_mean <- 1
 AAA <- 1
 OMEGA <- pi
-output_file <- here::here("data_files", "nonzero_mean_cov_in_h_mat_publication.rds")
+output_file <- here::here("data_files", "nonzero_mean_conv_in_tau_mat_publication.rds")
 ```
 
 ::: {.custom-box}
@@ -166,14 +166,14 @@ where $\mathbf C^\star$ is the consistent reference mass matrix. This
 error includes the difference between the reconstructed and exact means
 at the reference times.
 
-For each $\alpha$, we fit $\log_{10}E=s_h\log_{10}h+b_h$ by
-least squares and compare the observed slope with $2$.
+For each $\alpha$, we fit $\log_{10}E=s_\tau\log_{10}\tau+b_\tau$ by
+least squares and compare the observed slope with $1$.
 
 ::: {.custom-box}
 ## Computation
 :::
 
-```{r nonzero-mean-cov-in-h-mat-recompute, eval=FALSE}
+```{r nonzero-mean-conv-in-tau-mat-recompute, eval=FALSE}
 invisible(loadNamespace("rSPDE"))
 compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
@@ -182,21 +182,20 @@ reference_graph$compute_fem()
 locations <- reference_graph$get_mesh_locations()
 reference_grid <- make_time_grid(T_final, tau_star)
 
-# The solver and reference time grids are shared across meshes.
-grid <- make_time_grid(T_final, tau_0)
-forcing <- average_sine_forcing(grid$times, AAA, OMEGA)
-mean_error_squared <- sampled_mean_error(grid, reference_grid, forcing_mean)
+# Assemble the spatial system and reference projection once.
+graph <- gets.graph.tadpole(h_0)
+graph$compute_fem()
+data <- smooth_data(metricgraph_mesh(graph), initial_modes,
+    initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
+reference <- smooth_reference(locations, data, alpha_vector[1L], diffusion, AAA, OMEGA)
+Psi <- graph$fem_basis(locations)
+projection <- prepare_reference_error(Psi, reference_graph$mesh$C, reference$basis)
 
-# Vary the mesh size at the fixed time step.
-sweep <- lapply(h_vector, function(h) {
-    graph <- gets.graph.tadpole(h)
-    graph$compute_fem()
-    data <- smooth_data(metricgraph_mesh(graph), initial_modes,
-        initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
-    reference <- smooth_reference(locations, data, alpha_vector[1L], diffusion, AAA, OMEGA)
-    Psi <- graph$fem_basis(locations)
-    projection <- prepare_reference_error(Psi, reference_graph$mesh$C, reference$basis)
-    mesh_h <- max(graph$mesh$h_e)
+# Vary the time step on the fixed mesh.
+sweep <- lapply(tau_vector, function(tau) {
+    grid <- make_time_grid(T_final, tau)
+    forcing <- average_sine_forcing(grid$times, AAA, OMEGA)
+    mean_error_squared <- sampled_mean_error(grid, reference_grid, forcing_mean)
     cases <- map_cases(alpha_vector, function(alpha) {
         exact <- smooth_reference(NULL, data, alpha, diffusion, AAA, OMEGA,
                                          basis = reference$basis)
@@ -205,7 +204,7 @@ sweep <- lapply(h_vector, function(h) {
         value <- solve_evolution(op, grid, data$initial, data$spatial_load, forcing,
             reference_grid, exact$coefficients, projection, forcing_mean = forcing_mean,
             exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
-        data.frame(alpha = alpha, axis = mesh_h, error = value$error,
+        data.frame(alpha = alpha, axis = grid$time_step, error = value$error,
             max_mass_error = value$max_mass_error, max_exact_mass_error = value$max_exact_mass_error,
             steps = grid$N, unknowns = nrow(data$C), mean_error_squared = mean_error_squared,
             mean_squared_error_fraction = mean_error_squared / value$error^2)
@@ -215,16 +214,16 @@ sweep <- lapply(h_vector, function(h) {
 results <- do.call(rbind, sweep)
 rates <- do.call(rbind, lapply(alpha_vector, function(alpha) {
     d <- results[results$alpha == alpha, ]
-    data.frame(alpha = alpha, reference = 2,
+    data.frame(alpha = alpha, reference = 1,
         observed = unname(coef(lm(log(error) ~ log(axis), data = d))[2L]))
 }))
 
-settings <- list(study="h",T_final=T_final,kappa=0,gamma_star=gamma_star,
+settings <- list(study="tau",T_final=T_final,kappa=0,gamma_star=gamma_star,
     alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
     initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
-    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_vector,tau=tau_0,m=m_0,
+    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_0,tau=tau_vector,m=m_0,
     reference_h=h_star,reference_tau=tau_star)
-result <- study_result(list(results = results, rates = rates), settings, "nonzero_mean_cov_in_h_mat.Rmd", started)
+result <- study_result(list(results = results, rates = rates), settings, "kappa0_conv_in_tau.Rmd", started)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
@@ -233,7 +232,7 @@ saveRDS(result, output_file)
 ## Results
 :::
 
-```{r nonzero-mean-cov-in-h-mat-load-results, eval = TRUE}
+```{r nonzero-mean-conv-in-tau-mat-load-results, eval = TRUE}
 result <- readRDS(output_file)
 settings <- result$parameters
 max_exact_mass_error <- max(result$results$max_exact_mass_error)
@@ -252,18 +251,18 @@ $$
 This includes the initial projection and every solver time node. The
 largest discrepancy across all saved runs is `r formatC(max_exact_mass_error, format = "e", digits = 3)`.
 
-```{r nonzero-mean-cov-in-h-mat-rates, eval = TRUE}
+```{r nonzero-mean-conv-in-tau-mat-rates, eval = TRUE}
 knitr::kable(result$rates[c("alpha", "reference", "observed")], digits = 5,
-    col.names = c("$\\alpha$", "Reference slope", "$s_h$"))
+    col.names = c("$\\alpha$", "Reference slope", "$s_\\tau$"))
 ```
 
-```{r nonzero-mean-cov-in-h-mat-plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
+```{r nonzero-mean-conv-in-tau-mat-plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
 d <- result$results
 d$alpha_label <- factor(d$alpha, levels = settings$alpha)
 # Anchor the reference slope to the plotted errors.
 guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x <- d[d$alpha==a,]
-    power <- 2
+    power <- 1
     xx <- log(x$axis)
     x$guide <- exp(mean(log(x$error)-power*xx)+power*xx)
     x
@@ -273,13 +272,13 @@ axis <- sort(unique(d$axis))
 p <- ggplot2::ggplot(d, ggplot2::aes(axis, error, colour = alpha_label, group = alpha_label)) +
     ggplot2::geom_line(data = guides, ggplot2::aes(y = guide), linetype = "dashed") +
     ggplot2::geom_line() + ggplot2::geom_point() +
-    ggplot2::scale_x_log10(breaks = axis, labels = function(x) paste0("1/", round(1 / x))) +
+    ggplot2::scale_x_log10(breaks = axis, labels = scales::label_scientific()) +
     ggplot2::scale_y_log10() +
-    ggplot2::labs(title = "Spatial convergence at zero shift", x = "$h\\quad(\\log_{10}\\mbox{ scale})$",
-        y = "$E\\quad(\\log_{10}\\mbox{ scale})$", subtitle = sprintf("$m_0=%d,\\quad\\tau_0=%s$", settings$m, convergence_latex_number(settings$tau))) +
+    ggplot2::labs(title = "Temporal convergence at zero shift", x = "$\\tau\\quad(\\log_{10}\\mbox{ scale})$",
+        y = "$E\\quad(\\log_{10}\\mbox{ scale})$", subtitle = sprintf("$h_0=%s,\\quad m_0=%d$", convergence_latex_number(settings$h), settings$m)) +
     convergence_panel_style(settings$alpha)
-figure_file <- here::here("figures", "nonzero_mean_cov_in_h_mat_publication", "convergence.png")
-save_convergence_panel(p, figure_file, here::here("data_files", "nonzero_mean_cov_in_h_mat_publication", "convergence.pdf"))
+figure_file <- here::here("figures", "nonzero_mean_conv_in_tau_mat_publication", "convergence.png")
+save_convergence_panel(p, figure_file, here::here("data_files", "nonzero_mean_conv_in_tau_mat_publication", "convergence.pdf"))
 show_saved_png(figure_file)
 ```
 
@@ -289,7 +288,7 @@ source(here::here("keys.R"))
 slackr_setup(token = token) # token comes from keys.R
 rate_rows <- with(result$rates, sprintf("%5.1f  %9.5f", alpha, observed))
 slack_message <- paste(
-    c("*Smooth spatial convergence (kappa = 0, nonzero mean)*", "Reference slope: 2",
+    c("*Smooth temporal convergence (kappa = 0, nonzero mean)*", "Reference slope: 1",
       "```", "alpha   observed", rate_rows, "```"),
     collapse = "\n"
 )

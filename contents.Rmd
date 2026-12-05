@@ -76,7 +76,7 @@ We summarize the numerical experiments and supporting material on this site.
 
 __________
 
-- [Contents](about.html) describes the solver and numerical experiments for
+- [Contents](contents.html) describes the solver and numerical experiments for
   fractional diffusion on the tadpole graph. It also shows the rational-order
   and rough spatial convergence plots side by side.
 
@@ -88,7 +88,7 @@ __________
 
 __________
 
-- [Functionality](kappa0func.html) derives and implements the sparse rational
+- [Functionality](funcionality.html) derives and implements the sparse rational
   backward Euler scheme for zero and positive shifts. It explains how the
   solver advances the spatial mean separately from the mean-zero component,
   and documents the functions used by the experiment notebooks.
@@ -122,7 +122,7 @@ smooth_rates <- function(file, reference) {
 
 __________
 
-- [Convergence in 𝑚](conv_in_m_isolated.html) isolates the rational approximation
+- [Convergence in 𝑚](conv_in_m.html) isolates the rational approximation
   error for smooth mean-zero data at $\kappa=4$. It varies $m$ from 2 to 16
   and uses a full-eigensystem backward Euler reference on the same mesh and
   time grid. The plot and rates table show the fitted slopes of $\ln E_m$
@@ -134,7 +134,7 @@ rate_table(rates[c("alpha", "benchmark", "all_orders_slope")],
     c("Reference slope", "Observed slope"))
 ```
 
-- [Convergence in 𝜏](conv_in_tau_mat.html) varies the time step for smooth
+- [Convergence in 𝜏](conv_in_tau.html) varies the time step for smooth
   mean-zero data at $\kappa=4$, with mesh size $h_0$ and rational order $m_0$
   fixed. It measures the space–time error against the exact continuum
   solution on a fine reference grid and compares the fitted slopes with
@@ -145,7 +145,7 @@ rates <- smooth_rates(here::here("data_files", "errors_projected_tau_mat_K16.RDa
 rate_table(rates, c("Reference slope", "Observed slope"))
 ```
 
-- [Convergence in 𝘩](cov_in_h_mat.html) refines the spatial mesh for smooth
+- [Convergence in 𝘩](cov_in_h.html) refines the spatial mesh for smooth
   mean-zero data at $\kappa=4$, with time step $\tau_0$ and rational order
   $m_0$ fixed. It measures the space–time error against the exact continuum
   solution and compares the fitted slopes with the second-order rate.
@@ -155,7 +155,7 @@ rates <- smooth_rates(here::here("data_files", "errors_projected_h_mat_K16.RData
 rate_table(rates, c("Reference slope", "Observed slope"))
 ```
 
-- [Convergence in 𝘩 (rough data)](cov_in_h_rough_as_in_mat.html) refines dyadic
+- [Convergence in 𝘩 (rough data)](cov_in_h_rough.html) refines dyadic
   meshes $h_J=2^{-J}$ at $\kappa=4$ with zero initial data and rough forcing
   on the loop. It computes space–time errors against a 16-mode truncation
   of the exact solution, plots the logarithmically corrected errors
@@ -316,7 +316,7 @@ __________
 
 __________
 
-- [Convergence in 𝑚](nonzero_mean_conv_in_m_isolated.html) varies the rational
+- [Convergence in 𝑚](kappa0_conv_in_m.html) varies the rational
   order at $\kappa=0$ with smooth nonzero-mean initial data and forcing. It
   fits $\ln E_m$ against $\sqrt m$ using a full-eigensystem backward Euler
   reference on the same mesh and time grid. The reference and numerical
@@ -329,7 +329,7 @@ rate_table(rates[c("alpha", "reference", "observed")],
     c("Reference slope", "Observed slope"))
 ```
 
-- [Convergence in 𝜏](nonzero_mean_conv_in_tau_mat.html) varies the time step
+- [Convergence in 𝜏](kappa0_conv_in_tau.html) varies the time step
   at $\kappa=0$ with smooth nonzero-mean data, holding $h_0$ and $m_0$ fixed.
   It measures the full space–time error against the exact continuum solution
   with mean $1+t$, compares the fitted slopes with the first-order rate,
@@ -340,7 +340,7 @@ rates <- readRDS(here::here("data_files", "nonzero_mean_conv_in_tau_mat_publicat
 rate_table(rates, c("Reference slope", "Observed slope"))
 ```
 
-- [Convergence in 𝘩](nonzero_mean_cov_in_h_mat.html) refines the spatial mesh
+- [Convergence in 𝘩](kappa0_cov_in_h.html) refines the spatial mesh
   at $\kappa=0$ with smooth nonzero-mean data, holding $\tau_0$ and $m_0$
   fixed. It measures the full space–time error against the exact continuum
   solution with mean $1+t$, compares the fitted slopes with the second-order

@@ -88,7 +88,7 @@ source_if_updated <- function(name) {
 ```
 
 ```{r setup, eval = TRUE, error = FALSE}
-source_if_updated("kappa0func")
+source_if_updated("funcionality")
 ```
 
 ```{r libraries, eval = TRUE}
@@ -119,7 +119,7 @@ For each $\alpha=0.9,1.0,\ldots,1.7$, we vary $m$ from 2 to 16.
 Both solutions use the same FEM mesh, time grid, projected initial data,
 and interval-averaged forcing. The reference applies backward Euler using
 the full discrete eigensystem. The numerical solution uses the sparse
-rational update described in the [theory notebook](kappa0func.html).
+rational update described in the [theory notebook](funcionality.html).
 
 Let $U_h^\tau$ and $U_{h,m}^\tau$ be the piecewise constant time
 reconstructions of the reference and rational solutions. With

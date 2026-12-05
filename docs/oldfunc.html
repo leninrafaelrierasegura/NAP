@@ -463,10 +463,10 @@ div.tocify {
   <a href="index.html">Home</a>
 </li>
 <li>
-  <a href="about.html">Contents</a>
+  <a href="contents.html">Contents</a>
 </li>
 <li>
-  <a href="kappa0func.html">Functionality</a>
+  <a href="funcionality.html">Functionality</a>
 </li>
 <li class="dropdown">
   <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -476,16 +476,16 @@ div.tocify {
   </a>
   <ul class="dropdown-menu" role="menu">
     <li>
-      <a href="conv_in_m_isolated.html">Convergence in 𝑚</a>
+      <a href="conv_in_m.html">Convergence in 𝑚</a>
     </li>
     <li>
-      <a href="conv_in_tau_mat.html">Convergence in 𝜏</a>
+      <a href="conv_in_tau.html">Convergence in 𝜏</a>
     </li>
     <li>
-      <a href="cov_in_h_mat.html">Convergence in 𝘩</a>
+      <a href="cov_in_h.html">Convergence in 𝘩</a>
     </li>
     <li>
-      <a href="cov_in_h_rough_as_in_mat.html">Convergence in 𝘩 (rough data)</a>
+      <a href="cov_in_h_rough.html">Convergence in 𝘩 (rough data)</a>
     </li>
   </ul>
 </li>
@@ -497,13 +497,13 @@ div.tocify {
   </a>
   <ul class="dropdown-menu" role="menu">
     <li>
-      <a href="nonzero_mean_conv_in_m_isolated.html">Convergence in 𝑚</a>
+      <a href="kappa0_conv_in_m.html">Convergence in 𝑚</a>
     </li>
     <li>
-      <a href="nonzero_mean_conv_in_tau_mat.html">Convergence in 𝜏</a>
+      <a href="kappa0_conv_in_tau.html">Convergence in 𝜏</a>
     </li>
     <li>
-      <a href="nonzero_mean_cov_in_h_mat.html">Convergence in 𝘩</a>
+      <a href="kappa0_cov_in_h.html">Convergence in 𝘩</a>
     </li>
   </ul>
 </li>
@@ -2717,7 +2717,7 @@ and load. Compute <span class="math display">\[
 E_m^2=\tau\sum_{k=1}^N
 (\mathbf{U}_h^k-\mathbf{U}_{h,m}^k)^\top\mathbf{C}(\mathbf{U}_h^k-\mathbf{U}_{h,m}^k).
 \]</span> This isolates the rational contribution, like
-<code>conv_in_m_isolated.Rmd</code>. The table also reports the
+<code>conv_in_m.Rmd</code>. The table also reports the
 final-time difference and maximum mass balance error. Roundoff can limit
 improvement at high orders; a finite sample is not a proof of the
 theoretical <span class="math inline">\(\exp(-2\pi\sqrt{\beta
@@ -2893,7 +2893,7 @@ Solver interface</h2>
 <p>We use <code>knitr::purl()</code> to extract the shared solver
 functions for the experiments. The validation examples run when this
 notebook renders.</p>
-<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">purl</span>(<span class="st">&quot;kappa0func.Rmd&quot;</span>, <span class="at">output =</span> <span class="st">&quot;kappa0func.R&quot;</span>, <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">purl</span>(<span class="st">&quot;funcionality.Rmd&quot;</span>, <span class="at">output =</span> <span class="st">&quot;kappa0func.R&quot;</span>, <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;kappa0func.R&quot;</span>)</span>
 <span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a></span>
 <span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_tadpole_data</span>(<span class="at">h =</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">32</span>)</span>
@@ -3643,7 +3643,7 @@ are part of the numerical results.</p>
 <span id="cb34-16"><a href="#cb34-16" tabindex="-1"></a>        <span class="at">max_mass_error=</span><span class="st">&quot;maximum absolute mass residual against accumulated discrete recurrence&quot;</span>,</span>
 <span id="cb34-17"><a href="#cb34-17" tabindex="-1"></a>        <span class="at">max_exact_mass_error=</span><span class="st">&quot;max over every time node including t0 of abs(1^T C U_k - 3*(initial_mean+forcing_mean*t_k))&quot;</span>)</span>
 <span id="cb34-18"><a href="#cb34-18" tabindex="-1"></a>    result<span class="sc">$</span>parameters <span class="ot">&lt;-</span> cfg</span>
-<span id="cb34-19"><a href="#cb34-19" tabindex="-1"></a>    result<span class="sc">$</span>source_hashes <span class="ot">&lt;-</span> tools<span class="sc">::</span><span class="fu">md5sum</span>(<span class="fu">c</span>(<span class="st">&quot;kappa0func.Rmd&quot;</span>,notebook_file))</span>
+<span id="cb34-19"><a href="#cb34-19" tabindex="-1"></a>    result<span class="sc">$</span>source_hashes <span class="ot">&lt;-</span> tools<span class="sc">::</span><span class="fu">md5sum</span>(<span class="fu">c</span>(<span class="st">&quot;funcionality.Rmd&quot;</span>,notebook_file))</span>
 <span id="cb34-20"><a href="#cb34-20" tabindex="-1"></a>    result<span class="sc">$</span>package_versions <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">c</span>(<span class="st">&quot;Matrix&quot;</span>, <span class="st">&quot;rSPDE&quot;</span>, <span class="st">&quot;Rcpp&quot;</span>, <span class="st">&quot;RcppEigen&quot;</span>),</span>
 <span id="cb34-21"><a href="#cb34-21" tabindex="-1"></a>        <span class="cf">function</span>(package) <span class="fu">as.character</span>(utils<span class="sc">::</span><span class="fu">packageVersion</span>(package)), <span class="fu">character</span>(<span class="dv">1</span>))</span>
 <span id="cb34-22"><a href="#cb34-22" tabindex="-1"></a>    result<span class="sc">$</span>elapsed_seconds <span class="ot">&lt;-</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]<span class="sc">-</span>started</span>
@@ -4318,7 +4318,7 @@ through the cached shifted solves.</p>
 <span id="cb36-201"><a href="#cb36-201" tabindex="-1"></a>        <span class="at">temporal_fit=</span>temporal_fit,<span class="at">rational=</span>rational,<span class="at">rational_spectrum=</span>spectrum_diagnostics,</span>
 <span id="cb36-202"><a href="#cb36-202" tabindex="-1"></a>        <span class="at">projected_phi_norm=</span>projected_phi_norm,</span>
 <span id="cb36-203"><a href="#cb36-203" tabindex="-1"></a>        <span class="at">rational_mass=</span><span class="fu">do.call</span>(rbind,mass_rows),<span class="at">continuity=</span>continuity,</span>
-<span id="cb36-204"><a href="#cb36-204" tabindex="-1"></a>        <span class="at">source_hashes=</span>tools<span class="sc">::</span><span class="fu">md5sum</span>(<span class="fu">c</span>(<span class="st">&quot;kappa0func.Rmd&quot;</span>,notebook_file)),</span>
+<span id="cb36-204"><a href="#cb36-204" tabindex="-1"></a>        <span class="at">source_hashes=</span>tools<span class="sc">::</span><span class="fu">md5sum</span>(<span class="fu">c</span>(<span class="st">&quot;funcionality.Rmd&quot;</span>,notebook_file)),</span>
 <span id="cb36-205"><a href="#cb36-205" tabindex="-1"></a>        <span class="at">package_versions=</span><span class="fu">vapply</span>(<span class="fu">c</span>(<span class="st">&quot;Matrix&quot;</span>,<span class="st">&quot;rSPDE&quot;</span>),<span class="cf">function</span>(p)</span>
 <span id="cb36-206"><a href="#cb36-206" tabindex="-1"></a>            <span class="fu">as.character</span>(utils<span class="sc">::</span><span class="fu">packageVersion</span>(p)),<span class="fu">character</span>(<span class="dv">1</span>)),</span>
 <span id="cb36-207"><a href="#cb36-207" tabindex="-1"></a>        <span class="at">elapsed_seconds=</span><span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]<span class="sc">-</span>started,</span>

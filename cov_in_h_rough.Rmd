@@ -88,7 +88,7 @@ source_if_updated <- function(name) {
 ```
 
 ```{r setup, eval = TRUE, error = FALSE}
-source_if_updated("kappa0func")
+source_if_updated("funcionality")
 ```
 
 ```{r libraries, eval = TRUE}

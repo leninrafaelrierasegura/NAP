@@ -9,6 +9,8 @@
 *_cache/
 renv/
 Rplots.pdf
+/funcionality.R
+/funcionality.hash
 /kappa0func.R
 /kappa0func.hash
 /data_files/isolated_m_K16/
