@@ -666,7 +666,7 @@ in the PDE.
 | `r1`, …, `rm` | Source residues \(\rho_j\) paired with the poles | `coefficients$residues` |
 | `k` | Source constant \(d_m\) | `coefficients$constant` |
 
-`kappa0_brasil_coefficients()` uses a matching row when available.
+`kappa0_rational_coefficients()` uses a matching row when available.
 For an exponent between tabulated values \(\beta_l\) and \(\beta_r\),
 it linearly interpolates each coefficient column \(g\):
 \[
@@ -682,7 +682,7 @@ intermediate exponent.
 
 ### Step 27. Convert the source poles into time-step poles
 
-In `kappa0_brasil_partial_fractions()`, `strength` denotes
+In `kappa0_time_step_partial_fractions()`, `strength` denotes
 \(a=\tau\nu\gamma_\kappa^\beta\), and `denominator(y)` is
 \[
  D_m(y)=d_m+a+\sum_j\frac{\rho_j}{y-\eta_j}.
@@ -702,7 +702,7 @@ points from \(1\) to \(10^{12}\), with tolerance \(2\times10^{-12}\).
 It tests the two representations of the *time-step transfer*. It does not
 measure how closely the source function approximates \(y^{-\beta}\).
 
-### Function `kappa0_brasil_supported_orders()`
+### Function `kappa0_supported_rational_orders()`
 
 Lists the BRASIL orders for which the installed rSPDE package supplies coefficient tables.
 
@@ -712,14 +712,14 @@ Lists the BRASIL orders for which the installed rSPDE package supplies coefficie
 
 An integer vector of the orders available in the installed rSPDE tables.
 
-```{r fn-kappa0-brasil-supported-orders, eval = TRUE}
-kappa0_brasil_supported_orders <- function() {
+```{r fn-kappa0-supported-rational-orders, eval = TRUE}
+kappa0_supported_rational_orders <- function() {
     tables <- grep("^m_brasil[0-9]+t$", ls(asNamespace("rSPDE")), value = TRUE)
     sort(as.integer(sub("^m_brasil([0-9]+)t$", "\\1", tables)))
 }
 ```
 
-### Function `kappa0_brasil_coefficients()`
+### Function `kappa0_rational_coefficients()`
 
 Reads the source poles, residues, and constant term for order $m$ and exponent $\beta$.
 
@@ -734,9 +734,9 @@ Reads the source poles, residues, and constant term for order $m$ and exponent $
 
 A list with the sorted negative poles, corresponding positive residues, constant term, order, and exponent.
 
-```{r fn-kappa0-brasil-coefficients, eval = TRUE}
-kappa0_brasil_coefficients <- function(m, beta) {
-    stopifnot(length(m) == 1L, is.finite(m), m %in% kappa0_brasil_supported_orders(), length(beta) == 1L, is.finite(beta),
+```{r fn-kappa0-rational-coefficients, eval = TRUE}
+kappa0_rational_coefficients <- function(m, beta) {
+    stopifnot(length(m) == 1L, is.finite(m), m %in% kappa0_supported_rational_orders(), length(beta) == 1L, is.finite(beta),
         beta > 0, beta < 1)
     table <- get(paste0("m_brasil", m, "t"), envir = asNamespace("rSPDE"))
     tolerance <- 32 * .Machine$double.eps * max(1, abs(beta))
@@ -758,7 +758,7 @@ kappa0_brasil_coefficients <- function(m, beta) {
 }
 ```
 
-### Function `kappa0_brasil_inverse()`
+### Function `kappa0_reciprocal_rational()`
 
 Evaluates the reciprocal-variable approximation $S_m(y)=r_m(1/y)$.
 
@@ -767,42 +767,20 @@ Evaluates the reciprocal-variable approximation $S_m(y)=r_m(1/y)$.
 **Arguments**
 
 - `y` — Evaluation points in the reciprocal variable $y=1/x$.
-- `coefficients` — The source poles, residues, and constant from `kappa0_brasil_coefficients()`.
+- `coefficients` — The source poles, residues, and constant from `kappa0_rational_coefficients()`.
 
 **Returns**
 
 The values of $S_m(y)$ in the order of `y`.
 
-```{r fn-kappa0-brasil-inverse, eval = TRUE}
-kappa0_brasil_inverse <- function(y, coefficients) {
+```{r fn-kappa0-reciprocal-rational, eval = TRUE}
+kappa0_reciprocal_rational <- function(y, coefficients) {
     stopifnot(all(is.finite(y)), all(y > 0))
     coefficients$constant + as.numeric((1/outer(y, coefficients$poles, "-")) %*% coefficients$residues)
 }
 ```
 
-### Function `kappa0_brasil_power()`
-
-Evaluates the source approximation $r_m(x)$, including the endpoint $x=0$.
-
-
-
-**Arguments**
-
-- `x` — Evaluation points for the source rational approximation, normally in $[0,1]$.
-- `coefficients` — The source coefficient list from `kappa0_brasil_coefficients()`.
-
-**Returns**
-
-The approximation values $r_m(x)$, including the endpoint value at zero.
-
-```{r fn-kappa0-brasil-power, eval = TRUE}
-kappa0_brasil_power <- function(x, coefficients) {
-    stopifnot(all(is.finite(x)), all(x >= 0))
-    coefficients$constant + as.numeric((x/(1 - outer(x, coefficients$poles))) %*% coefficients$residues)
-}
-```
-
-### Function `kappa0_brasil_partial_fractions()`
+### Function `kappa0_time_step_partial_fractions()`
 
 Computes the poles, residues, and constant term of the backward Euler transfer for the chosen time step and scaling.
 
@@ -818,8 +796,8 @@ Computes the poles, residues, and constant term of the backward Euler transfer f
 
 The time-step poles `p`, residues `r`, remainder `k`, and the measured reconstruction error.
 
-```{r fn-kappa0-brasil-partial-fractions, eval = TRUE}
-kappa0_brasil_partial_fractions <- function(coefficients, time_step, scaling) {
+```{r fn-kappa0-time-step-partial-fractions, eval = TRUE}
+kappa0_time_step_partial_fractions <- function(coefficients, time_step, scaling) {
     strength <- time_step * scaling
     stopifnot(length(strength) == 1L, is.finite(strength), strength > 0)
     p <- coefficients$poles
@@ -850,7 +828,7 @@ kappa0_brasil_partial_fractions <- function(coefficients, time_step, scaling) {
     stopifnot(all(is.finite(c(poles, residues, remainder))), all(poles < 0), all(residues > 0), remainder >= 0,
         remainder < 1)
     y <- 10^seq(0, 12, length.out = 257L)
-    inverse <- kappa0_brasil_inverse(y, coefficients)
+    inverse <- kappa0_reciprocal_rational(y, coefficients)
     expected <- inverse/(inverse + strength)
     actual <- remainder + as.numeric((1/outer(y, poles, "-")) %*% residues)
     reconstruction_error <- max(abs(actual - expected))
@@ -923,8 +901,8 @@ kappa0_shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
         op$LHS <- C + time_step * diffusion * L
     } else {
         normalized <- L / gamma
-        op$coefficients <- kappa0_brasil_coefficients(m, beta)
-        transfer <- kappa0_brasil_partial_fractions(op$coefficients, time_step, diffusion * gamma^beta)
+        op$coefficients <- kappa0_rational_coefficients(m, beta)
+        transfer <- kappa0_time_step_partial_fractions(op$coefficients, time_step, diffusion * gamma^beta)
         op$poles <- transfer$p
         op$residues <- transfer$r
         op$remainder <- transfer$k
@@ -1511,63 +1489,6 @@ The FEM norm $\sqrt{\mathbf u^\top\mathbf C\mathbf u}$.
 ```{r fn-kappa0-l2-norm, eval = TRUE}
 kappa0_l2_norm <- function(C, u) {
     sqrt(max(0, sum(u * as.numeric(C %*% u))))
-}
-```
-
-### Function `kappa0_check_vector()`
-
-Converts the input to a numeric vector and checks its length and finite entries.
-
-
-
-**Arguments**
-
-- `v` — The candidate vector.
-- `n` — Its expected length.
-
-**Returns**
-
-A finite numeric vector of length `n`, or an error if the input is invalid.
-
-```{r fn-kappa0-check-vector, eval = TRUE}
-kappa0_check_vector <- function(v, n) {
-    v <- as.numeric(v)
-    if (length(v) != n || any(!is.finite(v)))
-        stop("Expected a finite vector of length ", n, ".")
-    v
-}
-```
-
-### Function `kappa0_final_error()`
-
-Computes the spatial $L_2$ error between a FEM state and an exact function using element quadrature.
-
-
-
-**Arguments**
-
-- `mesh` — The solver mesh used by the FEM solution.
-- `u` — The nodal coefficients at the time being compared.
-- `exact` — A function of edge index and physical edge coordinate that evaluates the reference at that time.
-- `quadrature` — The Gauss rule used to integrate the squared difference over each element.
-
-**Returns**
-
-The spatial $L_2$ error.
-
-```{r fn-kappa0-final-error, eval = TRUE}
-kappa0_final_error <- function(mesh, u, exact, quadrature = kappa0_gauss()) {
-    u <- kappa0_check_vector(u, nrow(mesh$C))
-    squared <- 0
-    for (j in seq_len(nrow(mesh$elements))) {
-        e <- mesh$elements[j, ]
-        s <- (quadrature$x + 1)/2
-        x <- e$a + (e$b - e$a)*s
-        uh <- (1-s)*u[e$left] + s*u[e$right]
-        squared <- squared + sum(quadrature$w * (e$b-e$a)/2 *
-                                 (exact(e$edge, x)-uh)^2)
-    }
-    sqrt(max(0, squared))
 }
 ```
 
@@ -2166,7 +2087,7 @@ kappa0_zero_shift_order_diagnostics <- function(data, spectrum, grid, reference,
     H <- rep(1,n)
     if(alpha==2) H <- 1/(1+grid$time_step*diffusion*spectrum$values)
     else {
-        S <- kappa0_brasil_inverse(spectrum$values[-1L]/gamma_star,op$coefficients)
+        S <- kappa0_reciprocal_rational(spectrum$values[-1L]/gamma_star,op$coefficients)
         H[-1L] <- S/(S+grid$time_step*diffusion*gamma_star^(alpha/2))
     }
     y <- reference$coefficients[,1L]; total <- 0
@@ -2692,7 +2613,7 @@ The effective diffusion rate corresponding to each supplied eigenvalue.
 ```{r fn-kappa0-isolated-rational-rates, eval = TRUE}
 kappa0_isolated_rational_rates <- function(eigenvalues, alpha, op) {
     if (alpha == 2) return(op$diffusion * eigenvalues)
-    op$diffusion * op$gamma^(alpha / 2) / kappa0_brasil_inverse(eigenvalues / op$gamma, op$coefficients)
+    op$diffusion * op$gamma^(alpha / 2) / kappa0_reciprocal_rational(eigenvalues / op$gamma, op$coefficients)
 }
 ```
 
@@ -2934,7 +2855,8 @@ kappa0_positive_rough_error <- function(mesh, reference, projection, alpha, grid
 :::
 
 The benchmark takes the sum of the constant function and the first loop sine
-as both initial data and forcing. These functions evaluate its exact solution.
+as both initial data and forcing. The scalar response below gives the time
+coefficient of each exact mode.
 
 ### Function `kappa0_benchmark_scalar()`
 
@@ -2957,33 +2879,6 @@ kappa0_benchmark_scalar <- function(rate,t,N=NULL) {
     if(rate==0) return(1+t)
     log_decay <- if(is.null(N)) -rate*t else -N*log1p(rate*t/N)
     exp(log_decay)-expm1(log_decay)/rate
-}
-```
-
-### Function `kappa0_benchmark_exact()`
-
-Evaluates the full varying-shift benchmark solution by combining its scalar mean and loop sine mode.
-
-
-
-**Arguments**
-
-- `edge` — The edge index for the spatial evaluation.
-- `x` — Physical coordinates along that edge.
-- `t` — The time at which to evaluate the benchmark solution.
-- `alpha` — The fractional order $\alpha$.
-- `diffusion` — The diffusion coefficient $\nu$.
-- `kappa` — The shift parameter, which may be zero.
-
-**Returns**
-
-The exact benchmark values at the requested spatial coordinates and time.
-
-```{r fn-kappa0-benchmark-exact, eval = TRUE}
-kappa0_benchmark_exact <- function(edge,x,t,alpha=1.2,diffusion=1,kappa=0) {
-    mean <- kappa0_benchmark_scalar(diffusion*kappa^alpha,t)
-    phi <- kappa0_benchmark_scalar(diffusion*((2*pi)^2+kappa^2)^(alpha/2),t)
-    mean+phi*kappa0_phi(edge,x)
 }
 ```
 
