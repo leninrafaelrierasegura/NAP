@@ -660,12 +660,12 @@ fall on solver time nodes.</p>
 <h2 class="custom-box"><span class="header-section-number">4</span>
 Computation</h2>
 <p>The recompute chunk updates the saved space–time errors.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">compile_sampled_solver</span>()</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(h)</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>graph<span class="sc">$</span><span class="fu">compute_fem</span>()</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_tadpole_data</span>(<span class="fu">kappa0_metricgraph_mesh</span>(graph))</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau)</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau_star)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">tadpole_data</span>(<span class="fu">metricgraph_mesh</span>(graph))</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau)</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau_star)</span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
 <span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co"># Evaluate the two exact modes on the fine mesh and prepare the error projection.</span></span>
 <span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>reference_graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(h_star)</span>
@@ -675,19 +675,19 @@ Computation</h2>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>)[edge] <span class="sc">*</span> locations[, <span class="dv">2</span><span class="dt">L</span>]</span>
 <span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>reference_basis <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">ifelse</span>(edge <span class="sc">==</span> <span class="dv">2</span><span class="dt">L</span>, <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> x), <span class="dv">0</span>))</span>
 <span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>Psi <span class="ot">&lt;-</span> graph<span class="sc">$</span><span class="fu">fem_basis</span>(locations)</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>projection <span class="ot">&lt;-</span> <span class="fu">kappa0_prepare_reference_error</span>(Psi, reference_graph<span class="sc">$</span>mesh<span class="sc">$</span>C, reference_basis)</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>projection <span class="ot">&lt;-</span> <span class="fu">prepare_reference_error</span>(Psi, reference_graph<span class="sc">$</span>mesh<span class="sc">$</span>C, reference_basis)</span>
 <span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>forcing <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">length</span>(grid<span class="sc">$</span>times))</span>
 <span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a></span>
 <span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(kappa_vector, <span class="cf">function</span>(kappa) {</span>
 <span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>    mean_rate <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> kappa<span class="sc">^</span>alpha</span>
 <span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>    r_kappa <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> (kappa<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> (<span class="dv">2</span> <span class="sc">*</span> pi)<span class="sc">^</span><span class="dv">2</span>)<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>)</span>
 <span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>    exact_coefficients <span class="ot">&lt;-</span> <span class="cf">function</span>(t) {</span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>        <span class="fu">rbind</span>(<span class="fu">kappa0_constant_forcing_response</span>(mean_rate, t),</span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>              <span class="fu">kappa0_constant_forcing_response</span>(r_kappa, t))</span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>        <span class="fu">rbind</span>(<span class="fu">constant_forcing_response</span>(mean_rate, t),</span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>              <span class="fu">constant_forcing_response</span>(r_kappa, t))</span>
 <span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>    }</span>
-<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>    op <span class="ot">&lt;-</span> <span class="fu">kappa0_shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, kappa, gamma_star,</span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>    op <span class="ot">&lt;-</span> <span class="fu">shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, kappa, gamma_star,</span>
 <span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>                                 m, grid<span class="sc">$</span>time_step, diffusion)</span>
-<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>    value <span class="ot">&lt;-</span> <span class="fu">kappa0_evolution</span>(op, grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>phi_load, forcing,</span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>    value <span class="ot">&lt;-</span> <span class="fu">solve_evolution</span>(op, grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>phi_load, forcing,</span>
 <span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>        reference_grid, exact_coefficients, projection, <span class="at">forcing_mean =</span> <span class="dv">1</span>)</span>
 <span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">kappa =</span> kappa, <span class="at">space_time_error =</span> value<span class="sc">$</span>error)</span>
 <span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>}))</span>

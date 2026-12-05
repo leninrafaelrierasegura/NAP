@@ -656,36 +656,36 @@ class="math inline">\(c_\alpha=-2\pi\sqrt{\alpha/2}\)</span>.</p>
 <h2 class="custom-box"><span class="header-section-number">5</span>
 Computation</h2>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">loadNamespace</span>(<span class="st">&quot;rSPDE&quot;</span>))</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">compile_sampled_solver</span>()</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>started <span class="ot">&lt;-</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a></span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co"># Assemble one FEM system and its exact discrete eigensystem.</span></span>
 <span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(h_0)</span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>graph<span class="sc">$</span><span class="fu">compute_fem</span>()</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_data</span>(<span class="fu">kappa0_metricgraph_mesh</span>(graph), initial_modes,</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">smooth_data</span>(<span class="fu">metricgraph_mesh</span>(graph), initial_modes,</span>
 <span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>    initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau_0)</span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>spectrum <span class="ot">&lt;-</span> <span class="fu">kappa0_discrete_spectrum</span>(data<span class="sc">$</span>C, data<span class="sc">$</span>G)</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau_0)</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>spectrum <span class="ot">&lt;-</span> <span class="fu">discrete_spectrum</span>(data<span class="sc">$</span>C, data<span class="sc">$</span>G)</span>
 <span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a></span>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(data<span class="sc">$</span>C)</span>
 <span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>projection <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">projection =</span> spectrum<span class="sc">$</span>vectors, <span class="at">metric =</span> data<span class="sc">$</span>C,</span>
 <span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>                   <span class="at">residual_gram =</span> <span class="fu">matrix</span>(<span class="dv">0</span>, n, n), <span class="at">exact_gram =</span> <span class="fu">diag</span>(n))</span>
 <span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>run_order <span class="ot">&lt;-</span> <span class="cf">function</span>(alpha, m, reference) {</span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>    op <span class="ot">&lt;-</span> <span class="fu">kappa0_shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, <span class="at">kappa =</span> <span class="dv">0</span>,</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>    op <span class="ot">&lt;-</span> <span class="fu">shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, <span class="at">kappa =</span> <span class="dv">0</span>,</span>
 <span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>        gamma_star, m, grid<span class="sc">$</span>time_step, diffusion)</span>
 <span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>    exact_coefficients <span class="ot">&lt;-</span> <span class="cf">function</span>(t) {</span>
 <span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>        steps <span class="ot">&lt;-</span> <span class="fu">pmin</span>(grid<span class="sc">$</span>N, <span class="fu">as.integer</span>(<span class="fu">round</span>(t <span class="sc">/</span> grid<span class="sc">$</span>time_step)))</span>
 <span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>        reference<span class="sc">$</span>coefficients[, steps <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
 <span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>    }</span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>    value <span class="ot">&lt;-</span> <span class="fu">kappa0_evolution</span>(op, grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>spatial_load, reference<span class="sc">$</span>forcing,</span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>    value <span class="ot">&lt;-</span> <span class="fu">solve_evolution</span>(op, grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>spatial_load, reference<span class="sc">$</span>forcing,</span>
 <span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>        grid, exact_coefficients, projection, <span class="at">forcing_mean =</span> forcing_mean,</span>
 <span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>        <span class="at">exact_mass_initial =</span> <span class="dv">3</span> <span class="sc">*</span> initial_mean, <span class="at">exact_mass_rate =</span> <span class="dv">3</span> <span class="sc">*</span> forcing_mean)</span>
-<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>    <span class="fu">kappa0_zero_shift_order_diagnostics</span>(data, spectrum, grid, reference, op, value, alpha)</span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>    <span class="fu">zero_shift_order_diagnostics</span>(data, spectrum, grid, reference, op, value, alpha)</span>
 <span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>}</span>
 <span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a></span>
 <span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co"># Use the same exact backward Euler reference for every order at a given alpha.</span></span>
-<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>cases <span class="ot">&lt;-</span> <span class="fu">kappa0_map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
-<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">kappa0_discrete_be_coefficients</span>(data, spectrum, grid, alpha, diffusion, AAA, OMEGA)</span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>cases <span class="ot">&lt;-</span> <span class="fu">map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">discrete_be_coefficients</span>(data, spectrum, grid, alpha, diffusion, AAA, OMEGA)</span>
 <span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a>    rows <span class="ot">&lt;-</span> <span class="fu">lapply</span>(m_vector, <span class="cf">function</span>(m) {</span>
 <span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a>        <span class="fu">run_order</span>(alpha, m, reference)</span>
 <span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a>    })</span>
@@ -694,7 +694,7 @@ Computation</h2>
 <span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, cases)</span>
 <span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a></span>
 <span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a><span class="co"># The integer-power case gives a numerical noise scale for the isolated errors.</span></span>
-<span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a>reference <span class="ot">&lt;-</span> <span class="fu">kappa0_discrete_be_coefficients</span>(data, spectrum, grid, <span class="dv">2</span>, diffusion, AAA, OMEGA)</span>
+<span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a>reference <span class="ot">&lt;-</span> <span class="fu">discrete_be_coefficients</span>(data, spectrum, grid, <span class="dv">2</span>, diffusion, AAA, OMEGA)</span>
 <span id="cb5-41"><a href="#cb5-41" tabindex="-1"></a>control <span class="ot">&lt;-</span> <span class="fu">run_order</span>(<span class="dv">2</span>, <span class="fu">min</span>(m_vector), reference)</span>
 <span id="cb5-42"><a href="#cb5-42" tabindex="-1"></a>results<span class="sc">$</span>noise_indicator <span class="ot">&lt;-</span> <span class="fu">pmax</span>(results<span class="sc">$</span>absolute_error_disagreement, control<span class="sc">$</span>error, .Machine<span class="sc">$</span>double.xmin)</span>
 <span id="cb5-43"><a href="#cb5-43" tabindex="-1"></a>results<span class="sc">$</span>resolved <span class="ot">&lt;-</span> results<span class="sc">$</span>product_error <span class="sc">&gt;</span> <span class="dv">100</span> <span class="sc">*</span> results<span class="sc">$</span>noise_indicator</span>
@@ -712,7 +712,7 @@ Computation</h2>
 <span id="cb5-55"><a href="#cb5-55" tabindex="-1"></a>    <span class="at">alpha=</span>alpha_vector,<span class="at">diffusion=</span>diffusion,<span class="at">workers=</span>workers,<span class="at">initial_modes=</span>initial_modes,</span>
 <span id="cb5-56"><a href="#cb5-56" tabindex="-1"></a>    <span class="at">initial_amplitude=</span>initial_amplitude,<span class="at">forcing_amplitude=</span>forcing_amplitude,</span>
 <span id="cb5-57"><a href="#cb5-57" tabindex="-1"></a>    <span class="at">initial_mean=</span>initial_mean,<span class="at">forcing_mean=</span>forcing_mean,<span class="at">A=</span>AAA,<span class="at">omega=</span>OMEGA,<span class="at">h=</span>h_0,<span class="at">tau=</span>tau_0,<span class="at">m=</span>m_vector)</span>
-<span id="cb5-58"><a href="#cb5-58" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">kappa0_study_result</span>(<span class="fu">list</span>(<span class="at">results =</span> results, <span class="at">rates =</span> rates, <span class="at">control =</span> control,</span>
+<span id="cb5-58"><a href="#cb5-58" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">study_result</span>(<span class="fu">list</span>(<span class="at">results =</span> results, <span class="at">rates =</span> rates, <span class="at">control =</span> control,</span>
 <span id="cb5-59"><a href="#cb5-59" tabindex="-1"></a>    <span class="at">spectrum =</span> spectrum<span class="sc">$</span>diagnostics), settings, <span class="st">&quot;nonzero_mean_conv_in_m_isolated.Rmd&quot;</span>, started)</span>
 <span id="cb5-60"><a href="#cb5-60" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(output_file), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb5-61"><a href="#cb5-61" tabindex="-1"></a><span class="fu">saveRDS</span>(result, output_file)</span></code></pre></div>

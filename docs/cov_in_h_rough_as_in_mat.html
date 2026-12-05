@@ -673,8 +673,8 @@ Parameters</h2>
 Computation</h2>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;data_files/&quot;</span>, result_name)</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>time_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau_0)</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau_star)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>time_grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau_0)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau_star)</span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>reference_times <span class="ot">&lt;-</span> reference_grid<span class="sc">$</span>times[<span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>]</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>axis <span class="ot">&lt;-</span> <span class="dv">2</span><span class="sc">^-</span>J_vector</span>
 <span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>reference_modes <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(n_ref)</span>
@@ -707,22 +707,22 @@ Computation</h2>
 <span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>    load[loop] <span class="ot">&lt;-</span> modes <span class="sc">%*%</span> (h <span class="sc">*</span> (<span class="fu">sin</span>(z) <span class="sc">/</span> z)<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> j)</span>
 <span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a>    Psi <span class="ot">&lt;-</span> graph<span class="sc">$</span><span class="fu">fem_basis</span>(reference_locations)</span>
 <span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">G =</span> graph<span class="sc">$</span>mesh<span class="sc">$</span>G, <span class="at">C =</span> C, <span class="at">load =</span> load,</span>
-<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a>        <span class="at">projection =</span> <span class="fu">kappa0_prepare_reference_error</span>(Psi, reference_graph<span class="sc">$</span>mesh<span class="sc">$</span>C, reference_basis))</span>
+<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a>        <span class="at">projection =</span> <span class="fu">prepare_reference_error</span>(Psi, reference_graph<span class="sc">$</span>mesh<span class="sc">$</span>C, reference_basis))</span>
 <span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a>})</span>
 <span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a></span>
 <span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a><span class="co"># Reuse the exact coefficients across all solver meshes for each alpha.</span></span>
 <span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a>forcing <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">length</span>(time_grid<span class="sc">$</span>times))</span>
 <span id="cb6-42"><a href="#cb6-42" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">loadNamespace</span>(<span class="st">&quot;rSPDE&quot;</span>))</span>
-<span id="cb6-43"><a href="#cb6-43" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
-<span id="cb6-44"><a href="#cb6-44" tabindex="-1"></a>cases <span class="ot">&lt;-</span> <span class="fu">kappa0_map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
+<span id="cb6-43"><a href="#cb6-43" tabindex="-1"></a><span class="fu">compile_sampled_solver</span>()</span>
+<span id="cb6-44"><a href="#cb6-44" tabindex="-1"></a>cases <span class="ot">&lt;-</span> <span class="fu">map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
 <span id="cb6-45"><a href="#cb6-45" tabindex="-1"></a>    decay <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> omega<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>)</span>
 <span id="cb6-46"><a href="#cb6-46" tabindex="-1"></a>    coefficients <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fu">expm1</span>(<span class="sc">-</span><span class="fu">outer</span>(decay, reference_times)) <span class="sc">/</span> (reference_modes <span class="sc">*</span> decay)</span>
 <span id="cb6-47"><a href="#cb6-47" tabindex="-1"></a>    <span class="fu">lapply</span>(<span class="fu">seq_along</span>(meshes), <span class="cf">function</span>(i) {</span>
 <span id="cb6-48"><a href="#cb6-48" tabindex="-1"></a>        mesh <span class="ot">&lt;-</span> meshes[[i]]</span>
-<span id="cb6-49"><a href="#cb6-49" tabindex="-1"></a>        op <span class="ot">&lt;-</span> <span class="fu">kappa0_shifted_operator</span>(mesh<span class="sc">$</span>G, mesh<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, kappa, gamma_star,</span>
+<span id="cb6-49"><a href="#cb6-49" tabindex="-1"></a>        op <span class="ot">&lt;-</span> <span class="fu">shifted_operator</span>(mesh<span class="sc">$</span>G, mesh<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, kappa, gamma_star,</span>
 <span id="cb6-50"><a href="#cb6-50" tabindex="-1"></a>            m_0, time_grid<span class="sc">$</span>time_step, diffusion)</span>
 <span id="cb6-51"><a href="#cb6-51" tabindex="-1"></a>        started <span class="ot">&lt;-</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]</span>
-<span id="cb6-52"><a href="#cb6-52" tabindex="-1"></a>        value <span class="ot">&lt;-</span> <span class="fu">kappa0_evolution</span>(op, time_grid, <span class="fu">numeric</span>(<span class="fu">nrow</span>(mesh<span class="sc">$</span>C)), mesh<span class="sc">$</span>load,</span>
+<span id="cb6-52"><a href="#cb6-52" tabindex="-1"></a>        value <span class="ot">&lt;-</span> <span class="fu">solve_evolution</span>(op, time_grid, <span class="fu">numeric</span>(<span class="fu">nrow</span>(mesh<span class="sc">$</span>C)), mesh<span class="sc">$</span>load,</span>
 <span id="cb6-53"><a href="#cb6-53" tabindex="-1"></a>            forcing, reference_grid, <span class="cf">function</span>(t) coefficients, mesh<span class="sc">$</span>projection)</span>
 <span id="cb6-54"><a href="#cb6-54" tabindex="-1"></a>        <span class="fu">list</span>(<span class="at">error =</span> value<span class="sc">$</span>error, <span class="at">sampled_squared =</span> value<span class="sc">$</span>error<span class="sc">^</span><span class="dv">2</span>,</span>
 <span id="cb6-55"><a href="#cb6-55" tabindex="-1"></a>            <span class="at">elapsed =</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]] <span class="sc">-</span> started, <span class="at">tau =</span> time_grid<span class="sc">$</span>time_step,</span>

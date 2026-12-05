@@ -177,8 +177,8 @@ result_name <- "rough_h_as_in_mat_results.rds"
 ```{r recompute, eval=FALSE}
 output_file <- paste0("data_files/", result_name)
 
-time_grid <- kappa0_time_grid(T_final, tau_0)
-reference_grid <- kappa0_time_grid(T_final, tau_star)
+time_grid <- make_time_grid(T_final, tau_0)
+reference_grid <- make_time_grid(T_final, tau_star)
 reference_times <- reference_grid$times[-1L]
 axis <- 2^-J_vector
 reference_modes <- seq_len(n_ref)
@@ -211,20 +211,20 @@ meshes <- lapply(J_vector, function(J) {
     load[loop] <- modes %*% (h * (sin(z) / z)^2 / j)
     Psi <- graph$fem_basis(reference_locations)
     list(G = graph$mesh$G, C = C, load = load,
-        projection = kappa0_prepare_reference_error(Psi, reference_graph$mesh$C, reference_basis))
+        projection = prepare_reference_error(Psi, reference_graph$mesh$C, reference_basis))
 })
 
 # Reuse the exact coefficients across all solver meshes for each alpha.
 forcing <- rep(1, length(time_grid$times))
 invisible(loadNamespace("rSPDE"))
-kappa0_compile_sampled_solver()
-cases <- kappa0_map_cases(alpha_vector, function(alpha) {
+compile_sampled_solver()
+cases <- map_cases(alpha_vector, function(alpha) {
     decay <- diffusion * omega^(alpha / 2)
     coefficients <- -expm1(-outer(decay, reference_times)) / (reference_modes * decay)
     vapply(meshes, function(mesh) {
-        op <- kappa0_shifted_operator(mesh$G, mesh$C, alpha / 2, kappa, gamma_star,
+        op <- shifted_operator(mesh$G, mesh$C, alpha / 2, kappa, gamma_star,
             m_0, time_grid$time_step, diffusion)
-        kappa0_evolution(op, time_grid, numeric(nrow(mesh$C)), mesh$load,
+        solve_evolution(op, time_grid, numeric(nrow(mesh$C)), mesh$load,
             forcing, reference_grid, function(t) coefficients, mesh$projection)$error
     }, numeric(1))
 }, workers = workers)

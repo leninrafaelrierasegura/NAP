@@ -1424,7 +1424,7 @@ class="math inline">\(d_m\)</span></td>
 </tr>
 </tbody>
 </table>
-<p><code>kappa0_rational_coefficients()</code> uses a matching row when
+<p><code>rational_coefficients()</code> uses a matching row when
 available. For an exponent between tabulated values <span
 class="math inline">\(\beta_l\)</span> and <span
 class="math inline">\(\beta_r\)</span>, it linearly interpolates each
@@ -1443,7 +1443,7 @@ approximation for the intermediate exponent.</p>
 class="section level3" number="4.2">
 <h3><span class="header-section-number">4.2</span> Step 27. Convert the
 source poles into time-step poles</h3>
-<p>In <code>kappa0_time_step_partial_fractions()</code>,
+<p>In <code>time_step_partial_fractions()</code>,
 <code>strength</code> denotes <span
 class="math inline">\(a=\tau\nu\gamma_\kappa^\beta\)</span>, and
 <code>denominator(y)</code> is <span class="math display">\[
@@ -1470,24 +1470,24 @@ representations of the <em>time-step transfer</em>. It does not measure
 how closely the source function approximates <span
 class="math inline">\(y^{-\beta}\)</span>.</p>
 </div>
-<div id="function-kappa0_supported_rational_orders"
+<div id="function-supported_rational_orders"
 class="section level3" number="4.3">
 <h3><span class="header-section-number">4.3</span> Function
-<code>kappa0_supported_rational_orders()</code></h3>
+<code>supported_rational_orders()</code></h3>
 <p>Lists the BRASIL orders for which the installed rSPDE package
 supplies coefficient tables.</p>
 <p><strong>Returns</strong></p>
 <p>An integer vector of the orders available in the installed rSPDE
 tables.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>kappa0_supported_rational_orders <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>supported_rational_orders <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>    tables <span class="ot">&lt;-</span> <span class="fu">grep</span>(<span class="st">&quot;^m_brasil[0-9]+t$&quot;</span>, <span class="fu">ls</span>(<span class="fu">asNamespace</span>(<span class="st">&quot;rSPDE&quot;</span>)), <span class="at">value =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>    <span class="fu">sort</span>(<span class="fu">as.integer</span>(<span class="fu">sub</span>(<span class="st">&quot;^m_brasil([0-9]+)t$&quot;</span>, <span class="st">&quot;</span><span class="sc">\\</span><span class="st">1&quot;</span>, tables)))</span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_rational_coefficients" class="section level3"
+<div id="function-rational_coefficients" class="section level3"
 number="4.4">
 <h3><span class="header-section-number">4.4</span> Function
-<code>kappa0_rational_coefficients()</code></h3>
+<code>rational_coefficients()</code></h3>
 <p>Reads the source poles, residues, and constant term for order <span
 class="math inline">\(m\)</span> and exponent <span
 class="math inline">\(\beta\)</span>.</p>
@@ -1503,8 +1503,8 @@ interpolated.</li>
 <p><strong>Returns</strong></p>
 <p>A list with the sorted negative poles, corresponding positive
 residues, constant term, order, and exponent.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>kappa0_rational_coefficients <span class="ot">&lt;-</span> <span class="cf">function</span>(m, beta) {</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">length</span>(m) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>, <span class="fu">is.finite</span>(m), m <span class="sc">%in%</span> <span class="fu">kappa0_supported_rational_orders</span>(), <span class="fu">length</span>(beta) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>, <span class="fu">is.finite</span>(beta),</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>rational_coefficients <span class="ot">&lt;-</span> <span class="cf">function</span>(m, beta) {</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">length</span>(m) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>, <span class="fu">is.finite</span>(m), m <span class="sc">%in%</span> <span class="fu">supported_rational_orders</span>(), <span class="fu">length</span>(beta) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>, <span class="fu">is.finite</span>(beta),</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>        beta <span class="sc">&gt;</span> <span class="dv">0</span>, beta <span class="sc">&lt;</span> <span class="dv">1</span>)</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    table <span class="ot">&lt;-</span> <span class="fu">get</span>(<span class="fu">paste0</span>(<span class="st">&quot;m_brasil&quot;</span>, m, <span class="st">&quot;t&quot;</span>), <span class="at">envir =</span> <span class="fu">asNamespace</span>(<span class="st">&quot;rSPDE&quot;</span>))</span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    tolerance <span class="ot">&lt;-</span> <span class="dv">32</span> <span class="sc">*</span> .Machine<span class="sc">$</span>double.eps <span class="sc">*</span> <span class="fu">max</span>(<span class="dv">1</span>, <span class="fu">abs</span>(beta))</span>
@@ -1525,10 +1525,10 @@ residues, constant term, order, and exponent.</p>
 <span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>        <span class="at">beta =</span> beta)</span>
 <span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_reciprocal_rational" class="section level3"
+<div id="function-reciprocal_rational" class="section level3"
 number="4.5">
 <h3><span class="header-section-number">4.5</span> Function
-<code>kappa0_reciprocal_rational()</code></h3>
+<code>reciprocal_rational()</code></h3>
 <p>Evaluates the reciprocal-variable approximation <span
 class="math inline">\(S_m(y)=r_m(1/y)\)</span>.</p>
 <p><strong>Arguments</strong></p>
@@ -1536,20 +1536,20 @@ class="math inline">\(S_m(y)=r_m(1/y)\)</span>.</p>
 <li><code>y</code> — Evaluation points in the reciprocal variable <span
 class="math inline">\(y=1/x\)</span>.</li>
 <li><code>coefficients</code> — The source poles, residues, and constant
-from <code>kappa0_rational_coefficients()</code>.</li>
+from <code>rational_coefficients()</code>.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>The values of <span class="math inline">\(S_m(y)\)</span> in the
 order of <code>y</code>.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>kappa0_reciprocal_rational <span class="ot">&lt;-</span> <span class="cf">function</span>(y, coefficients) {</span>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>reciprocal_rational <span class="ot">&lt;-</span> <span class="cf">function</span>(y, coefficients) {</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">all</span>(<span class="fu">is.finite</span>(y)), <span class="fu">all</span>(y <span class="sc">&gt;</span> <span class="dv">0</span>))</span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>    coefficients<span class="sc">$</span>constant <span class="sc">+</span> <span class="fu">as.numeric</span>((<span class="dv">1</span><span class="sc">/</span><span class="fu">outer</span>(y, coefficients<span class="sc">$</span>poles, <span class="st">&quot;-&quot;</span>)) <span class="sc">%*%</span> coefficients<span class="sc">$</span>residues)</span>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_time_step_partial_fractions"
+<div id="function-time_step_partial_fractions"
 class="section level3" number="4.6">
 <h3><span class="header-section-number">4.6</span> Function
-<code>kappa0_time_step_partial_fractions()</code></h3>
+<code>time_step_partial_fractions()</code></h3>
 <p>Computes the poles, residues, and constant term of the backward Euler
 transfer for the chosen time step and scaling.</p>
 <p><strong>Arguments</strong></p>
@@ -1565,7 +1565,7 @@ uses <span class="math inline">\(a=\tau\,\texttt{scaling}\)</span>.</li>
 <p><strong>Returns</strong></p>
 <p>The time-step poles <code>p</code>, residues <code>r</code>,
 remainder <code>k</code>, and the measured reconstruction error.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>kappa0_time_step_partial_fractions <span class="ot">&lt;-</span> <span class="cf">function</span>(coefficients, time_step, scaling) {</span>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>time_step_partial_fractions <span class="ot">&lt;-</span> <span class="cf">function</span>(coefficients, time_step, scaling) {</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    strength <span class="ot">&lt;-</span> time_step <span class="sc">*</span> scaling</span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">length</span>(strength) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>, <span class="fu">is.finite</span>(strength), strength <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
 <span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>    p <span class="ot">&lt;-</span> coefficients<span class="sc">$</span>poles</span>
@@ -1596,7 +1596,7 @@ remainder <code>k</code>, and the measured reconstruction error.</p>
 <span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">all</span>(<span class="fu">is.finite</span>(<span class="fu">c</span>(poles, residues, remainder))), <span class="fu">all</span>(poles <span class="sc">&lt;</span> <span class="dv">0</span>), <span class="fu">all</span>(residues <span class="sc">&gt;</span> <span class="dv">0</span>), remainder <span class="sc">&gt;=</span> <span class="dv">0</span>,</span>
 <span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a>        remainder <span class="sc">&lt;</span> <span class="dv">1</span>)</span>
 <span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a>    y <span class="ot">&lt;-</span> <span class="dv">10</span><span class="sc">^</span><span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">12</span>, <span class="at">length.out =</span> <span class="dv">257</span><span class="dt">L</span>)</span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a>    inverse <span class="ot">&lt;-</span> <span class="fu">kappa0_reciprocal_rational</span>(y, coefficients)</span>
+<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a>    inverse <span class="ot">&lt;-</span> <span class="fu">reciprocal_rational</span>(y, coefficients)</span>
 <span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a>    expected <span class="ot">&lt;-</span> inverse<span class="sc">/</span>(inverse <span class="sc">+</span> strength)</span>
 <span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a>    actual <span class="ot">&lt;-</span> remainder <span class="sc">+</span> <span class="fu">as.numeric</span>((<span class="dv">1</span><span class="sc">/</span><span class="fu">outer</span>(y, poles, <span class="st">&quot;-&quot;</span>)) <span class="sc">%*%</span> residues)</span>
 <span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a>    reconstruction_error <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">abs</span>(actual <span class="sc">-</span> expected))</span>
@@ -1610,17 +1610,17 @@ remainder <code>k</code>, and the measured reconstruction error.</p>
 number="5">
 <h2 class="custom-box"><span class="header-section-number">5</span>
 Prepare the operator and advance the solution</h2>
-<p>The notebooks call <code>kappa0_shifted_operator()</code> to build
+<p>The notebooks call <code>shifted_operator()</code> to build
 <span class="math inline">\(\mathbf{L}\)</span>, choose <span
 class="math inline">\(\gamma_\kappa\)</span>, and form the shifted
 matrices. They pass the prepared operator to
-<code>kappa0_evolution()</code> together with the initial vector,
+<code>solve_evolution()</code> together with the initial vector,
 time-averaged forcing and reference. The compiled solver factors the
 matrices once per run and reuses those factors at every step.</p>
-<div id="function-kappa0_positive_scalar" class="section level3"
+<div id="function-positive_scalar" class="section level3"
 number="5.1">
 <h3><span class="header-section-number">5.1</span> Function
-<code>kappa0_positive_scalar()</code></h3>
+<code>positive_scalar()</code></h3>
 <p>Checks whether an input is a single finite positive number.</p>
 <p><strong>Arguments</strong></p>
 <ul>
@@ -1628,14 +1628,14 @@ number="5.1">
 </ul>
 <p><strong>Returns</strong></p>
 <p>A logical scalar.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>kappa0_positive_scalar <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>positive_scalar <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>    <span class="fu">is.numeric</span>(x) <span class="sc">&amp;&amp;</span> <span class="fu">length</span>(x) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span> <span class="sc">&amp;&amp;</span> <span class="fu">is.finite</span>(x) <span class="sc">&amp;&amp;</span> x <span class="sc">&gt;</span> <span class="dv">0</span></span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_shifted_operator" class="section level3"
+<div id="function-shifted_operator" class="section level3"
 number="5.2">
 <h3><span class="header-section-number">5.2</span> Function
-<code>kappa0_shifted_operator()</code></h3>
+<code>shifted_operator()</code></h3>
 <p>Builds the shifted FEM matrices and the scalar mean factor for a
 fixed mesh, shift, and time step.</p>
 <p><strong>Arguments</strong></p>
@@ -1663,7 +1663,7 @@ operator.</li>
 scale, and mean factor. It also contains the rational coefficients and
 shifted systems, or the single backward Euler matrix when <span
 class="math inline">\(\beta=1\)</span>.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>kappa0_shifted_operator <span class="ot">&lt;-</span> <span class="cf">function</span>(G, C, beta, kappa, gamma_star, m, time_step,</span>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>shifted_operator <span class="ot">&lt;-</span> <span class="cf">function</span>(G, C, beta, kappa, gamma_star, m, time_step,</span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>                                    <span class="at">diffusion =</span> <span class="dv">1</span>) {</span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    gamma <span class="ot">&lt;-</span> <span class="fu">max</span>(kappa<span class="sc">^</span><span class="dv">2</span>, gamma_star)</span>
 <span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>    L <span class="ot">&lt;-</span> G <span class="sc">+</span> kappa<span class="sc">^</span><span class="dv">2</span> <span class="sc">*</span> C</span>
@@ -1674,8 +1674,8 @@ class="math inline">\(\beta=1\)</span>.</p>
 <span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>        op<span class="sc">$</span>LHS <span class="ot">&lt;-</span> C <span class="sc">+</span> time_step <span class="sc">*</span> diffusion <span class="sc">*</span> L</span>
 <span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
 <span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>        normalized <span class="ot">&lt;-</span> L <span class="sc">/</span> gamma</span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>        op<span class="sc">$</span>coefficients <span class="ot">&lt;-</span> <span class="fu">kappa0_rational_coefficients</span>(m, beta)</span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>        transfer <span class="ot">&lt;-</span> <span class="fu">kappa0_time_step_partial_fractions</span>(op<span class="sc">$</span>coefficients, time_step, diffusion <span class="sc">*</span> gamma<span class="sc">^</span>beta)</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>        op<span class="sc">$</span>coefficients <span class="ot">&lt;-</span> <span class="fu">rational_coefficients</span>(m, beta)</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>        transfer <span class="ot">&lt;-</span> <span class="fu">time_step_partial_fractions</span>(op<span class="sc">$</span>coefficients, time_step, diffusion <span class="sc">*</span> gamma<span class="sc">^</span>beta)</span>
 <span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>        op<span class="sc">$</span>poles <span class="ot">&lt;-</span> transfer<span class="sc">$</span>p</span>
 <span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>        op<span class="sc">$</span>residues <span class="ot">&lt;-</span> transfer<span class="sc">$</span>r</span>
 <span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>        op<span class="sc">$</span>remainder <span class="ot">&lt;-</span> transfer<span class="sc">$</span>k</span>
@@ -1685,9 +1685,9 @@ class="math inline">\(\beta=1\)</span>.</p>
 <span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>    op</span>
 <span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_time_grid" class="section level3" number="5.3">
+<div id="function-make_time_grid" class="section level3" number="5.3">
 <h3><span class="header-section-number">5.3</span> Function
-<code>kappa0_time_grid()</code></h3>
+<code>make_time_grid()</code></h3>
 <p>Builds a uniform time grid ending at <span
 class="math inline">\(T\)</span>, with a step no larger than the
 requested one.</p>
@@ -1703,8 +1703,8 @@ number of steps.</li>
 <p>A list with the number of steps <code>N</code>, the actual step
 <code>time_step</code>, and <code>times</code> from zero to <span
 class="math inline">\(T\)</span>.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>kappa0_time_grid <span class="ot">&lt;-</span> <span class="cf">function</span>(T_final, target_step) {</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">kappa0_positive_scalar</span>(T_final), <span class="fu">kappa0_positive_scalar</span>(target_step))</span>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>make_time_grid <span class="ot">&lt;-</span> <span class="cf">function</span>(T_final, target_step) {</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">positive_scalar</span>(T_final), <span class="fu">positive_scalar</span>(target_step))</span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>    N <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="dv">1</span>, <span class="fu">ceiling</span>(T_final<span class="sc">/</span>target_step))</span>
 <span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">N =</span> N, <span class="at">time_step =</span> T_final<span class="sc">/</span>N, <span class="at">times =</span> <span class="fu">seq</span>(<span class="dv">0</span>, T_final, <span class="at">length.out =</span> N <span class="sc">+</span> <span class="dv">1</span>))</span>
 <span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>}</span></code></pre></div>
@@ -1725,7 +1725,7 @@ adds the updated mean to the coefficient vector.</p>
 reference time it accumulates the squared error and retains the current
 solution vector. A reference on the solver mesh can be compared
 directly. A fine-grid reference uses the projection and mass matrices
-prepared by <code>kappa0_prepare_reference_error()</code>. The
+prepared by <code>prepare_reference_error()</code>. The
 nonzero-mean studies also request the discrete mass-balance
 diagnostics.</p>
 </div>
@@ -1737,10 +1737,10 @@ stepping and reference errors</h2>
 <p>The same compiled time loop advances all experiments at zero and
 positive shifts, including the rough spatial study on the full tadpole
 mesh.</p>
-<div id="function-kappa0_prepare_reference_error" class="section level3"
+<div id="function-prepare_reference_error" class="section level3"
 number="6.1">
 <h3><span class="header-section-number">6.1</span> Function
-<code>kappa0_prepare_reference_error()</code></h3>
+<code>prepare_reference_error()</code></h3>
 <p>Prepares the projection and mass matrices for comparing solver states
 with a reference evaluated on a finer mesh.</p>
 <p><strong>Arguments</strong></p>
@@ -1756,7 +1756,7 @@ those same nodes, with one column per mode.</li>
 <p>The projected reference basis, solver-space error metric, residual
 Gram matrix, and exact reference Gram matrix used to accumulate sampled
 errors.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>kappa0_prepare_reference_error <span class="ot">&lt;-</span> <span class="cf">function</span>(Psi, reference_C, reference_basis) {</span>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>prepare_reference_error <span class="ot">&lt;-</span> <span class="cf">function</span>(Psi, reference_C, reference_basis) {</span>
 <span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>    E <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(reference_basis)</span>
 <span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">nrow</span>(Psi) <span class="sc">==</span> <span class="fu">nrow</span>(reference_C), <span class="fu">nrow</span>(E) <span class="sc">==</span> <span class="fu">nrow</span>(Psi))</span>
 <span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>    metric <span class="ot">&lt;-</span> Matrix<span class="sc">::</span><span class="fu">forceSymmetric</span>(<span class="fu">as</span>(Matrix<span class="sc">::</span><span class="fu">Matrix</span>(Matrix<span class="sc">::</span><span class="fu">crossprod</span>(Psi, reference_C <span class="sc">%*%</span> Psi), <span class="at">sparse =</span> <span class="cn">TRUE</span>),</span>
@@ -1773,10 +1773,10 @@ errors.</p>
 <span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>         <span class="at">exact_gram =</span> exact_gram)</span>
 <span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_average_sine_forcing" class="section level3"
+<div id="function-average_sine_forcing" class="section level3"
 number="6.2">
 <h3><span class="header-section-number">6.2</span> Function
-<code>kappa0_average_sine_forcing()</code></h3>
+<code>average_sine_forcing()</code></h3>
 <p>Computes the exact average of the sine forcing over each solver
 interval.</p>
 <p><strong>Arguments</strong></p>
@@ -1791,7 +1791,7 @@ class="math inline">\(A\sin(\omega t)\)</span>.</li>
 <p>One average per time interval, preceded by a zero so entry <span
 class="math inline">\(k+1\)</span> corresponds to the interval ending at
 <span class="math inline">\(t_k\)</span>.</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>kappa0_average_sine_forcing <span class="ot">&lt;-</span> <span class="cf">function</span>(time_seq, <span class="at">A =</span> <span class="dv">1</span>, <span class="at">omega =</span> pi) {</span>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>average_sine_forcing <span class="ot">&lt;-</span> <span class="cf">function</span>(time_seq, <span class="at">A =</span> <span class="dv">1</span>, <span class="at">omega =</span> pi) {</span>
 <span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>    dt <span class="ot">&lt;-</span> <span class="fu">diff</span>(time_seq)</span>
 <span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">length</span>(time_seq) <span class="sc">&gt;=</span> <span class="dv">2</span><span class="dt">L</span>, <span class="fu">all</span>(<span class="fu">is.finite</span>(time_seq)), <span class="fu">all</span>(dt <span class="sc">&gt;</span> <span class="dv">0</span>))</span>
 <span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>    midpoint <span class="ot">&lt;-</span> <span class="fu">head</span>(time_seq, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">+</span> dt<span class="sc">/</span><span class="dv">2</span></span>
@@ -1803,10 +1803,10 @@ class="math inline">\(k+1\)</span> corresponds to the interval ending at
 <span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>    <span class="fu">c</span>(<span class="dv">0</span>, averages)</span>
 <span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_decayed_sine_convolution"
+<div id="function-decayed_sine_convolution"
 class="section level3" number="6.3">
 <h3><span class="header-section-number">6.3</span> Function
-<code>kappa0_decayed_sine_convolution()</code></h3>
+<code>decayed_sine_convolution()</code></h3>
 <p>Evaluates the sine-forced part of a scalar mode with exponential
 decay.</p>
 <p><strong>Arguments</strong></p>
@@ -1820,7 +1820,7 @@ response.</li>
 <p><strong>Returns</strong></p>
 <p>The solution values contributed by the sine forcing with zero initial
 data.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>kappa0_decayed_sine_convolution <span class="ot">&lt;-</span> <span class="cf">function</span>(t, rate, <span class="at">A =</span> <span class="dv">1</span>, <span class="at">omega =</span> pi) {</span>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>decayed_sine_convolution <span class="ot">&lt;-</span> <span class="cf">function</span>(t, rate, <span class="at">A =</span> <span class="dv">1</span>, <span class="at">omega =</span> pi) {</span>
 <span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">all</span>(<span class="fu">is.finite</span>(t)), <span class="fu">all</span>(t <span class="sc">&gt;=</span> <span class="dv">0</span>), <span class="fu">length</span>(rate) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>, <span class="fu">is.finite</span>(rate), rate <span class="sc">&gt;=</span> <span class="dv">0</span>, <span class="fu">is.finite</span>(A), <span class="fu">is.finite</span>(omega))</span>
 <span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>    z <span class="ot">&lt;-</span> (rate <span class="sc">+</span> (<span class="dv">0</span><span class="sc">+</span><span class="dv">1</span><span class="dt">i</span>) <span class="sc">*</span> omega) <span class="sc">*</span> t</span>
 <span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>    small <span class="ot">&lt;-</span> <span class="fu">Mod</span>(z) <span class="sc">&lt;</span> <span class="fl">0.5</span></span>
@@ -1842,10 +1842,10 @@ data.</p>
 <span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a>    answer</span>
 <span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_compile_sampled_solver" class="section level3"
+<div id="function-compile_sampled_solver" class="section level3"
 number="6.4">
 <h3><span class="header-section-number">6.4</span> Function
-<code>kappa0_compile_sampled_solver()</code></h3>
+<code>compile_sampled_solver()</code></h3>
 <p>Compiles the shared C++ time step and error accumulator once per R
 session.</p>
 <p><strong>Arguments</strong></p>
@@ -1855,10 +1855,10 @@ shared solver. Defaults to the R session’s temporary directory.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>An invisible success value. The compiled routine becomes available to
-<code>kappa0_evolution()</code>.</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>kappa0_compile_sampled_solver <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">cache_dir=</span><span class="fu">tempdir</span>()) {</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>    target <span class="ot">&lt;-</span> <span class="fu">environment</span>(kappa0_compile_sampled_solver)</span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">exists</span>(<span class="st">&quot;kappa0_sampled_evolve_cpp&quot;</span>, <span class="at">envir=</span>target, <span class="at">inherits=</span><span class="cn">FALSE</span>))</span>
+<code>solve_evolution()</code>.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>compile_sampled_solver <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">cache_dir=</span><span class="fu">tempdir</span>()) {</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>    target <span class="ot">&lt;-</span> <span class="fu">environment</span>(compile_sampled_solver)</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">exists</span>(<span class="st">&quot;sampled_evolve_cpp&quot;</span>, <span class="at">envir=</span>target, <span class="at">inherits=</span><span class="cn">FALSE</span>))</span>
 <span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>        Rcpp<span class="sc">::</span><span class="fu">sourceCpp</span>(<span class="at">code=</span>r<span class="st">&quot;----(</span></span>
 <span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="st">// [[Rcpp::depends(RcppEigen)]]</span></span>
 <span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="st">// [[Rcpp::plugins(cpp11)]]</span></span>
@@ -1873,7 +1873,7 @@ shared solver. Defaults to the R session’s temporary directory.</li>
 <span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a><span class="st">typedef Eigen::SimplicialLLT&lt;SparseMatrix&lt;double&gt; &gt; SmoothFactor;</span></span>
 <span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a></span>
 <span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a><span class="st">// [[Rcpp::export]]</span></span>
-<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a><span class="st">Rcpp::List kappa0_sampled_evolve_cpp(</span></span>
+<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a><span class="st">Rcpp::List sampled_evolve_cpp(</span></span>
 <span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a><span class="st">    const Eigen::MappedSparseMatrix&lt;double&gt;&amp; C_in,</span></span>
 <span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a><span class="st">    Rcpp::List matrices, VectorXd residues, double remainder,</span></span>
 <span id="cb14-21"><a href="#cb14-21" tabindex="-1"></a><span class="st">    VectorXd initial, VectorXd load, VectorXd forcing,</span></span>
@@ -2013,16 +2013,16 @@ shared solver. Defaults to the R session’s temporary directory.</li>
 <span id="cb14-155"><a href="#cb14-155" tabindex="-1"></a>    <span class="fu">invisible</span>(<span class="cn">TRUE</span>)</span>
 <span id="cb14-156"><a href="#cb14-156" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_evolution" class="section level3" number="6.5">
+<div id="function-solve_evolution" class="section level3" number="6.5">
 <h3><span class="header-section-number">6.5</span> Function
-<code>kappa0_evolution()</code></h3>
+<code>solve_evolution()</code></h3>
 <p>Advances every backward Euler step and accumulates the space–time
 error at the reference times. It returns the final vector and the
 error.</p>
 <p><strong>Arguments</strong></p>
 <ul>
 <li><code>op</code> — The prepared operator from
-<code>kappa0_shifted_operator()</code>.</li>
+<code>shifted_operator()</code>.</li>
 <li><code>grid</code> — The solver time grid with the same step size as
 <code>op</code>.</li>
 <li><code>initial</code> — The nodal FEM coefficients at time zero.</li>
@@ -2036,7 +2036,7 @@ Its initial and final times match <code>grid</code>.</li>
 returns a matrix with one column per time. The rows are reference modes
 when a projection is supplied, or solver nodal values otherwise.</li>
 <li><code>projection</code> — The error projection from
-<code>kappa0_prepare_reference_error()</code>, or <code>NULL</code> if
+<code>prepare_reference_error()</code>, or <code>NULL</code> if
 the reference is already given on the solver mesh.</li>
 <li><code>forcing_mean</code> — The constant-in-time spatial mean of the
 forcing, added separately as a constant load.</li>
@@ -2053,7 +2053,7 @@ parameters are finite.</li>
 <p><strong>Returns</strong></p>
 <p>The sampled space–time error, final nodal vector, number of solver
 steps, final mass, and any requested mass diagnostics.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>kappa0_evolution <span class="ot">&lt;-</span> <span class="cf">function</span>(op, grid, initial, load, forcing, reference_grid,</span>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>solve_evolution <span class="ot">&lt;-</span> <span class="cf">function</span>(op, grid, initial, load, forcing, reference_grid,</span>
 <span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>                                 coefficients, <span class="at">projection =</span> <span class="cn">NULL</span>, <span class="at">forcing_mean=</span><span class="dv">0</span>,</span>
 <span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>                                 <span class="at">split_mean=</span><span class="cn">TRUE</span>, <span class="at">exact_mass_initial=</span><span class="cn">NA_real_</span>, <span class="at">exact_mass_rate=</span><span class="cn">NA_real_</span>,</span>
 <span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>                                 <span class="at">monitor_mass =</span> <span class="fu">is.finite</span>(exact_mass_initial) <span class="sc">&amp;&amp;</span> <span class="fu">is.finite</span>(exact_mass_rate)) {</span>
@@ -2070,7 +2070,7 @@ steps, final mass, and any requested mass diagnostics.</p>
 <span id="cb15-15"><a href="#cb15-15" tabindex="-1"></a>              <span class="fu">length</span>(forcing) <span class="sc">==</span> <span class="fu">length</span>(grid<span class="sc">$</span>times), <span class="fu">ncol</span>(coef) <span class="sc">==</span> <span class="fu">length</span>(times),</span>
 <span id="cb15-16"><a href="#cb15-16" tabindex="-1"></a>              <span class="fu">all</span>(<span class="fu">is.finite</span>(weights) <span class="sc">&amp;</span> weights <span class="sc">&gt;</span> <span class="dv">0</span>), targets[<span class="dv">1</span><span class="dt">L</span>] <span class="sc">&gt;=</span> <span class="dv">1</span><span class="dt">L</span>,</span>
 <span id="cb15-17"><a href="#cb15-17" tabindex="-1"></a>              <span class="fu">tail</span>(targets, <span class="dv">1</span><span class="dt">L</span>) <span class="sc">==</span> grid<span class="sc">$</span>N)</span>
-<span id="cb15-18"><a href="#cb15-18" tabindex="-1"></a>    <span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<span id="cb15-18"><a href="#cb15-18" tabindex="-1"></a>    <span class="fu">compile_sampled_solver</span>()</span>
 <span id="cb15-19"><a href="#cb15-19" tabindex="-1"></a>    matrices <span class="ot">&lt;-</span> <span class="cf">if</span>(op<span class="sc">$</span>beta<span class="sc">==</span><span class="dv">1</span>) <span class="fu">list</span>(op<span class="sc">$</span>LHS) <span class="cf">else</span> op<span class="sc">$</span>partial_fraction_terms</span>
 <span id="cb15-20"><a href="#cb15-20" tabindex="-1"></a>    residues <span class="ot">&lt;-</span> <span class="cf">if</span>(op<span class="sc">$</span>beta<span class="sc">==</span><span class="dv">1</span>) <span class="dv">1</span> <span class="cf">else</span> op<span class="sc">$</span>residues</span>
 <span id="cb15-21"><a href="#cb15-21" tabindex="-1"></a>    remainder <span class="ot">&lt;-</span> <span class="cf">if</span>(op<span class="sc">$</span>beta<span class="sc">==</span><span class="dv">1</span>) <span class="dv">0</span> <span class="cf">else</span> op<span class="sc">$</span>remainder</span>
@@ -2083,7 +2083,7 @@ steps, final mass, and any requested mass diagnostics.</p>
 <span id="cb15-28"><a href="#cb15-28" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">nrow</span>(projection<span class="sc">$</span>projection) <span class="sc">==</span> <span class="fu">length</span>(initial),</span>
 <span id="cb15-29"><a href="#cb15-29" tabindex="-1"></a>              <span class="fu">identical</span>(<span class="fu">dim</span>(projection<span class="sc">$</span>metric), <span class="fu">dim</span>(op<span class="sc">$</span>C)),</span>
 <span id="cb15-30"><a href="#cb15-30" tabindex="-1"></a>              <span class="fu">nrow</span>(coef) <span class="sc">==</span> <span class="cf">if</span> (nodal_reference) <span class="fu">length</span>(initial) <span class="cf">else</span> <span class="fu">ncol</span>(projection<span class="sc">$</span>projection))</span>
-<span id="cb15-31"><a href="#cb15-31" tabindex="-1"></a>    <span class="fu">kappa0_sampled_evolve_cpp</span>(<span class="fu">general</span>(op<span class="sc">$</span>C),<span class="fu">lapply</span>(matrices,general),residues,remainder,</span>
+<span id="cb15-31"><a href="#cb15-31" tabindex="-1"></a>    <span class="fu">sampled_evolve_cpp</span>(<span class="fu">general</span>(op<span class="sc">$</span>C),<span class="fu">lapply</span>(matrices,general),residues,remainder,</span>
 <span id="cb15-32"><a href="#cb15-32" tabindex="-1"></a>        <span class="fu">as.numeric</span>(initial),<span class="fu">as.numeric</span>(load),<span class="fu">as.numeric</span>(forcing),projection<span class="sc">$</span>projection,</span>
 <span id="cb15-33"><a href="#cb15-33" tabindex="-1"></a>        <span class="fu">general</span>(projection<span class="sc">$</span>metric),projection<span class="sc">$</span>residual_gram,projection<span class="sc">$</span>exact_gram,coef,</span>
 <span id="cb15-34"><a href="#cb15-34" tabindex="-1"></a>        targets,weights,grid<span class="sc">$</span>time_step,forcing_mean,split_mean,mean_factor,</span>
@@ -2112,9 +2112,9 @@ studies integrate their sine and cosine modes against the hat functions
 analytically. The initial coefficients come from a mass solve. The
 quadrature nodes and weights below come from the symmetric Jacobi
 matrix.</p>
-<div id="function-kappa0_gauss" class="section level3" number="7.1">
+<div id="function-gauss_legendre" class="section level3" number="7.1">
 <h3><span class="header-section-number">7.1</span> Function
-<code>kappa0_gauss()</code></h3>
+<code>gauss_legendre()</code></h3>
 <p>Returns the Gauss quadrature nodes and weights used on mesh
 elements.</p>
 <p><strong>Arguments</strong></p>
@@ -2124,8 +2124,8 @@ elements.</p>
 <p><strong>Returns</strong></p>
 <p>The nodes <code>x</code> and weights <code>w</code> on <span
 class="math inline">\([-1,1]\)</span>.</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>kappa0_gauss <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">order =</span> <span class="dv">10</span><span class="dt">L</span>) {</span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">kappa0_positive_scalar</span>(order), order <span class="sc">==</span> <span class="fu">floor</span>(order), order <span class="sc">&gt;=</span> <span class="dv">2</span>)</span>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>gauss_legendre <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">order =</span> <span class="dv">10</span><span class="dt">L</span>) {</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">positive_scalar</span>(order), order <span class="sc">==</span> <span class="fu">floor</span>(order), order <span class="sc">&gt;=</span> <span class="dv">2</span>)</span>
 <span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>    j <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(order <span class="sc">-</span> <span class="dv">1</span><span class="dt">L</span>)</span>
 <span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>    J <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span>, order, order)</span>
 <span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>    J[<span class="fu">cbind</span>(j, j <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span>)] <span class="ot">&lt;-</span> J[<span class="fu">cbind</span>(j <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span>, j)] <span class="ot">&lt;-</span> j<span class="sc">/</span><span class="fu">sqrt</span>(<span class="dv">4</span><span class="sc">*</span>j<span class="sc">^</span><span class="dv">2</span> <span class="sc">-</span> <span class="dv">1</span>)</span>
@@ -2134,16 +2134,16 @@ class="math inline">\([-1,1]\)</span>.</p>
 <span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">x =</span> ee<span class="sc">$</span>values[ii], <span class="at">w =</span> <span class="dv">2</span> <span class="sc">*</span> ee<span class="sc">$</span>vectors[<span class="dv">1</span><span class="dt">L</span>, ii]<span class="sc">^</span><span class="dv">2</span>)</span>
 <span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_assemble_load" class="section level3"
+<div id="function-assemble_load" class="section level3"
 number="7.2">
 <h3><span class="header-section-number">7.2</span> Function
-<code>kappa0_assemble_load()</code></h3>
+<code>assemble_load()</code></h3>
 <p>Integrates a spatial function against the FEM hat functions to form a
 load vector.</p>
 <p><strong>Arguments</strong></p>
 <ul>
 <li><code>mesh</code> — The FEM matrices and element endpoints from
-<code>kappa0_metricgraph_mesh()</code>.</li>
+<code>metricgraph_mesh()</code>.</li>
 <li><code>fun</code> — A function of edge index and physical edge
 coordinate giving the spatial data to integrate.</li>
 <li><code>quadrature</code> — The quadrature rule reused on each
@@ -2151,7 +2151,7 @@ element.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>The integrated FEM load in the mesh’s node order.</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>kappa0_assemble_load <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh, fun, <span class="at">quadrature =</span> <span class="fu">kappa0_gauss</span>()) {</span>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>assemble_load <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh, fun, <span class="at">quadrature =</span> <span class="fu">gauss_legendre</span>()) {</span>
 <span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>    out <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(mesh<span class="sc">$</span>C))</span>
 <span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>    <span class="cf">for</span> (j <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(mesh<span class="sc">$</span>elements))) {</span>
 <span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>        e <span class="ot">&lt;-</span> mesh<span class="sc">$</span>elements[j, ]</span>
@@ -2166,9 +2166,9 @@ element.</li>
 <span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>    out</span>
 <span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_phi" class="section level3" number="7.3">
+<div id="function-first_loop_sine" class="section level3" number="7.3">
 <h3><span class="header-section-number">7.3</span> Function
-<code>kappa0_phi()</code></h3>
+<code>first_loop_sine()</code></h3>
 <p>Evaluates the first sine mode on the loop and gives zero on the
 stem.</p>
 <p><strong>Arguments</strong></p>
@@ -2180,25 +2180,25 @@ for the loop.</li>
 <p><strong>Returns</strong></p>
 <p>The values of the first loop sine mode <span
 class="math inline">\(\phi_1\)</span>.</p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>kappa0_phi <span class="ot">&lt;-</span> <span class="cf">function</span>(edge, x) <span class="cf">if</span> (edge <span class="sc">==</span> <span class="dv">2</span><span class="dt">L</span>) <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>x) <span class="cf">else</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">length</span>(x))</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>first_loop_sine <span class="ot">&lt;-</span> <span class="cf">function</span>(edge, x) <span class="cf">if</span> (edge <span class="sc">==</span> <span class="dv">2</span><span class="dt">L</span>) <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>x) <span class="cf">else</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">length</span>(x))</span></code></pre></div>
 </div>
-<div id="function-kappa0_tadpole_data" class="section level3"
+<div id="function-tadpole_data" class="section level3"
 number="7.4">
 <h3><span class="header-section-number">7.4</span> Function
-<code>kappa0_tadpole_data()</code></h3>
+<code>tadpole_data()</code></h3>
 <p>Projects the initial data and assembles the forcing load for the
 vanishing-shift experiment.</p>
 <p><strong>Arguments</strong></p>
 <ul>
 <li><code>mesh</code> — The assembled MetricGraph mesh in the format
-returned by <code>kappa0_metricgraph_mesh()</code>.</li>
+returned by <code>metricgraph_mesh()</code>.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>The mesh, FEM matrices, projected initial data, and constant-in-time
 spatial load.</p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>kappa0_tadpole_data <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh) {</span>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>tadpole_data <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh) {</span>
 <span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>    c_one <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(mesh<span class="sc">$</span>C <span class="sc">%*%</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(mesh<span class="sc">$</span>C)))</span>
-<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>    phi_load <span class="ot">&lt;-</span> <span class="fu">kappa0_assemble_load</span>(mesh, kappa0_phi)</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>    phi_load <span class="ot">&lt;-</span> <span class="fu">assemble_load</span>(mesh, first_loop_sine)</span>
 <span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>    <span class="co"># Enforce the analytically known zero integral at quadrature roundoff.</span></span>
 <span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>    phi_load <span class="ot">&lt;-</span> phi_load <span class="sc">-</span> <span class="fu">sum</span>(phi_load)<span class="sc">/</span><span class="fu">sum</span>(c_one) <span class="sc">*</span> c_one</span>
 <span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>    initial_load <span class="ot">&lt;-</span> spatial_load <span class="ot">&lt;-</span> c_one <span class="sc">+</span> phi_load</span>
@@ -2207,9 +2207,9 @@ spatial load.</p>
 <span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a>         <span class="at">initial_load =</span> initial_load, <span class="at">spatial_load =</span> spatial_load, <span class="at">phi_load =</span> phi_load)</span>
 <span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_l2_norm" class="section level3" number="7.5">
+<div id="function-l2_norm" class="section level3" number="7.5">
 <h3><span class="header-section-number">7.5</span> Function
-<code>kappa0_l2_norm()</code></h3>
+<code>l2_norm()</code></h3>
 <p>Computes the FEM spatial norm of a coefficient vector using the mass
 matrix.</p>
 <p><strong>Arguments</strong></p>
@@ -2221,7 +2221,7 @@ basis.</li>
 <p><strong>Returns</strong></p>
 <p>The FEM norm <span class="math inline">\(\sqrt{\mathbf u^\top\mathbf
 C\mathbf u}\)</span>.</p>
-<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>kappa0_l2_norm <span class="ot">&lt;-</span> <span class="cf">function</span>(C, u) {</span>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>l2_norm <span class="ot">&lt;-</span> <span class="cf">function</span>(C, u) {</span>
 <span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>    <span class="fu">sqrt</span>(<span class="fu">max</span>(<span class="dv">0</span>, <span class="fu">sum</span>(u <span class="sc">*</span> <span class="fu">as.numeric</span>(C <span class="sc">%*%</span> u))))</span>
 <span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>}</span></code></pre></div>
 </div>
@@ -2249,10 +2249,10 @@ power, and avoids accidentally centering an arbitrary numerically
 perturbed eigenvector. All remaining eigenvalues must be positive.
 Residual and mass orthogonality checks detect an invalid decomposition.
 The dimension guard runs before dense allocation.</p>
-<div id="function-kappa0_discrete_spectrum" class="section level3"
+<div id="function-discrete_spectrum" class="section level3"
 number="8.1">
 <h3><span class="header-section-number">8.1</span> Function
-<code>kappa0_discrete_spectrum()</code></h3>
+<code>discrete_spectrum()</code></h3>
 <p>Computes the complete generalized eigensystem of the shifted FEM
 operator. It diagonalizes the unshifted stiffness matrix on the
 mean-zero subspace, shifts the eigenvalues, and places the normalized
@@ -2269,9 +2269,9 @@ for the complete dense eigendecomposition.</li>
 <p><strong>Returns</strong></p>
 <p>The eigenvalues, mass-orthonormal eigenvectors, and decomposition
 diagnostics.</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>kappa0_discrete_spectrum <span class="ot">&lt;-</span> <span class="cf">function</span>(C, G, <span class="at">kappa =</span> <span class="dv">0</span>, <span class="at">max_dimension =</span> <span class="dv">1200</span><span class="dt">L</span>) {</span>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>discrete_spectrum <span class="ot">&lt;-</span> <span class="cf">function</span>(C, G, <span class="at">kappa =</span> <span class="dv">0</span>, <span class="at">max_dimension =</span> <span class="dv">1200</span><span class="dt">L</span>) {</span>
 <span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>    n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(C)</span>
-<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">kappa0_positive_scalar</span>(max_dimension), n <span class="sc">&gt;=</span> <span class="dv">2</span><span class="dt">L</span>,</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">positive_scalar</span>(max_dimension), n <span class="sc">&gt;=</span> <span class="dv">2</span><span class="dt">L</span>,</span>
 <span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>              n <span class="sc">&lt;=</span> max_dimension, n <span class="sc">==</span> <span class="fu">ncol</span>(C), <span class="fu">identical</span>(<span class="fu">dim</span>(C), <span class="fu">dim</span>(G)))</span>
 <span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>    <span class="co"># Twenty dense n-by-n arrays is a conservative peak-storage estimate.</span></span>
 <span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a>    estimated_dense_mib <span class="ot">&lt;-</span> <span class="dv">20</span> <span class="sc">*</span> <span class="dv">8</span> <span class="sc">*</span> <span class="fu">as.double</span>(n)<span class="sc">^</span><span class="dv">2</span><span class="sc">/</span><span class="dv">1024</span><span class="sc">^</span><span class="dv">2</span></span>
@@ -2321,10 +2321,10 @@ the reference has exactly 17 active columns. Only an explicitly
 requested nonzero-mean test appends the function one with coefficient
 <code>initial_mean + forcing_mean*t</code>.</p>
 </div>
-<div id="function-kappa0_mode_table" class="section level3"
+<div id="function-mode_table" class="section level3"
 number="8.3">
 <h3><span class="header-section-number">8.3</span> Function
-<code>kappa0_mode_table()</code></h3>
+<code>mode_table()</code></h3>
 <p>Lists the frequencies and mode types of the numbered tadpole
 eigenfunctions.</p>
 <p><strong>Arguments</strong></p>
@@ -2335,7 +2335,7 @@ include.</li>
 <p><strong>Returns</strong></p>
 <p>A table of the frequency indices and mode types, beginning with the
 constant mode.</p>
-<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>kappa0_mode_table <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">max_mode =</span> <span class="dv">21</span><span class="dt">L</span>) {</span>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>mode_table <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">max_mode =</span> <span class="dv">21</span><span class="dt">L</span>) {</span>
 <span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>    table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">k =</span> <span class="dv">0</span><span class="dt">L</span>, <span class="at">kind =</span> <span class="st">&quot;constant&quot;</span>)</span>
 <span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>    <span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">seq_len</span>(max_mode)) {</span>
 <span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>        table <span class="ot">&lt;-</span> <span class="fu">rbind</span>(table, <span class="fu">data.frame</span>(<span class="at">k =</span> k, <span class="at">kind =</span> <span class="st">&quot;phi&quot;</span>))</span>
@@ -2344,9 +2344,9 @@ constant mode.</p>
 <span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a>    table[<span class="fu">seq_len</span>(max_mode), ]</span>
 <span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_mode_trig" class="section level3" number="8.4">
+<div id="function-mode_trig" class="section level3" number="8.4">
 <h3><span class="header-section-number">8.4</span> Function
-<code>kappa0_mode_trig()</code></h3>
+<code>mode_trig()</code></h3>
 <p>Returns the trigonometric representation of one eigenmode on one
 graph edge.</p>
 <p><strong>Arguments</strong></p>
@@ -2358,7 +2358,7 @@ frequency index and type.</li>
 <p><strong>Returns</strong></p>
 <p>The coefficients <code>A</code> and <code>B</code> of the cosine and
 sine on that edge.</p>
-<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>kappa0_mode_trig <span class="ot">&lt;-</span> <span class="cf">function</span>(mode, edge) {</span>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>mode_trig <span class="ot">&lt;-</span> <span class="cf">function</span>(mode, edge) {</span>
 <span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>    k <span class="ot">&lt;-</span> mode<span class="sc">$</span>k</span>
 <span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>    A <span class="ot">&lt;-</span> B <span class="ot">&lt;-</span> <span class="dv">0</span></span>
 <span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>    <span class="cf">if</span> (k<span class="sc">==</span><span class="dv">0</span><span class="dt">L</span>) A <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="fu">sqrt</span>(<span class="dv">3</span>)</span>
@@ -2370,10 +2370,10 @@ sine on that edge.</p>
 <span id="cb23-10"><a href="#cb23-10" tabindex="-1"></a>    <span class="fu">c</span>(<span class="at">A=</span>A, <span class="at">B=</span>B)</span>
 <span id="cb23-11"><a href="#cb23-11" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_mode_basis" class="section level3"
+<div id="function-mode_basis" class="section level3"
 number="8.5">
 <h3><span class="header-section-number">8.5</span> Function
-<code>kappa0_mode_basis()</code></h3>
+<code>mode_basis()</code></h3>
 <p>Evaluates the selected tadpole eigenmodes at the supplied graph
 locations.</p>
 <p><strong>Arguments</strong></p>
@@ -2384,24 +2384,24 @@ and normalized edge coordinate.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>A matrix with one column for each requested mode.</p>
-<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>kappa0_mode_basis <span class="ot">&lt;-</span> <span class="cf">function</span>(locations, modes) {</span>
-<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>    table <span class="ot">&lt;-</span> <span class="fu">kappa0_mode_table</span>(<span class="fu">max</span>(modes))</span>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>mode_basis <span class="ot">&lt;-</span> <span class="cf">function</span>(locations, modes) {</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>    table <span class="ot">&lt;-</span> <span class="fu">mode_table</span>(<span class="fu">max</span>(modes))</span>
 <span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>    <span class="fu">vapply</span>(modes, <span class="cf">function</span>(j) {</span>
 <span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a>        out <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(locations))</span>
 <span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a>        <span class="cf">for</span> (edge <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>) {</span>
 <span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a>            ids <span class="ot">&lt;-</span> <span class="fu">which</span>(locations[,<span class="dv">1</span><span class="dt">L</span>]<span class="sc">==</span>edge)</span>
 <span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a>            x <span class="ot">&lt;-</span> locations[ids,<span class="dv">2</span><span class="dt">L</span>]<span class="sc">*</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>)[edge]</span>
-<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>            ab <span class="ot">&lt;-</span> <span class="fu">kappa0_mode_trig</span>(table[j,],edge)</span>
+<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>            ab <span class="ot">&lt;-</span> <span class="fu">mode_trig</span>(table[j,],edge)</span>
 <span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a>            out[ids] <span class="ot">&lt;-</span> ab[<span class="dv">1</span><span class="dt">L</span>]<span class="sc">*</span><span class="fu">cos</span>(table<span class="sc">$</span>k[j]<span class="sc">*</span>pi<span class="sc">*</span>x<span class="sc">/</span><span class="dv">2</span>) <span class="sc">+</span> ab[<span class="dv">2</span><span class="dt">L</span>]<span class="sc">*</span><span class="fu">sin</span>(table<span class="sc">$</span>k[j]<span class="sc">*</span>pi<span class="sc">*</span>x<span class="sc">/</span><span class="dv">2</span>)</span>
 <span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a>        }</span>
 <span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a>        out</span>
 <span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a>    }, <span class="fu">numeric</span>(<span class="fu">nrow</span>(locations)))</span>
 <span id="cb24-13"><a href="#cb24-13" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_trig_hat_pair" class="section level3"
+<div id="function-trig_hat_pair" class="section level3"
 number="8.6">
 <h3><span class="header-section-number">8.6</span> Function
-<code>kappa0_trig_hat_pair()</code></h3>
+<code>trig_hat_pair()</code></h3>
 <p>Integrates a trigonometric function against the two local hat
 functions on an element.</p>
 <p><strong>Arguments</strong></p>
@@ -2415,7 +2415,7 @@ element or vectors of endpoints for several elements.</li>
 <p><strong>Returns</strong></p>
 <p>Two columns containing the integrals against the left and right hat
 functions.</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>kappa0_trig_hat_pair <span class="ot">&lt;-</span> <span class="cf">function</span>(a,b,w,A,B) {</span>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>trig_hat_pair <span class="ot">&lt;-</span> <span class="cf">function</span>(a,b,w,A,B) {</span>
 <span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>    h <span class="ot">&lt;-</span> b<span class="sc">-</span>a</span>
 <span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>    z <span class="ot">&lt;-</span> w<span class="sc">*</span>h<span class="sc">/</span><span class="dv">2</span></span>
 <span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>    theta <span class="ot">&lt;-</span> w<span class="sc">*</span>(a<span class="sc">+</span>b)<span class="sc">/</span><span class="dv">2</span></span>
@@ -2430,9 +2430,9 @@ functions.</p>
 <span id="cb25-13"><a href="#cb25-13" tabindex="-1"></a>    <span class="fu">cbind</span>(h<span class="sc">/</span><span class="dv">2</span><span class="sc">*</span>(S<span class="sc">*</span>v<span class="sc">+</span>Q<span class="sc">*</span>q), h<span class="sc">/</span><span class="dv">2</span><span class="sc">*</span>(S<span class="sc">*</span>v<span class="sc">-</span>Q<span class="sc">*</span>q))</span>
 <span id="cb25-14"><a href="#cb25-14" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_mode_load" class="section level3" number="8.7">
+<div id="function-mode_load" class="section level3" number="8.7">
 <h3><span class="header-section-number">8.7</span> Function
-<code>kappa0_mode_load()</code></h3>
+<code>mode_load()</code></h3>
 <p>Assembles the FEM load vector for one tadpole eigenmode from analytic
 element integrals.</p>
 <p><strong>Arguments</strong></p>
@@ -2442,14 +2442,14 @@ element integrals.</p>
 </ul>
 <p><strong>Returns</strong></p>
 <p>The FEM load vector for mode <code>j</code> in solver node order.</p>
-<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>kappa0_mode_load <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh, j) {</span>
-<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>    mode <span class="ot">&lt;-</span> <span class="fu">kappa0_mode_table</span>(j)[j,]</span>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>mode_load <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh, j) {</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>    mode <span class="ot">&lt;-</span> <span class="fu">mode_table</span>(j)[j,]</span>
 <span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>    elements <span class="ot">&lt;-</span> mesh<span class="sc">$</span>elements</span>
 <span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a>    pair <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span>,<span class="fu">nrow</span>(elements),<span class="dv">2</span><span class="dt">L</span>)</span>
 <span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a>    <span class="cf">for</span> (edge <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>) {</span>
 <span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a>        ids <span class="ot">&lt;-</span> <span class="fu">which</span>(elements<span class="sc">$</span>edge<span class="sc">==</span>edge)</span>
-<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a>        ab <span class="ot">&lt;-</span> <span class="fu">kappa0_mode_trig</span>(mode,edge)</span>
-<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a>        pair[ids,] <span class="ot">&lt;-</span> <span class="fu">kappa0_trig_hat_pair</span>(elements<span class="sc">$</span>a[ids],elements<span class="sc">$</span>b[ids],</span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a>        ab <span class="ot">&lt;-</span> <span class="fu">mode_trig</span>(mode,edge)</span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a>        pair[ids,] <span class="ot">&lt;-</span> <span class="fu">trig_hat_pair</span>(elements<span class="sc">$</span>a[ids],elements<span class="sc">$</span>b[ids],</span>
 <span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a>                                         mode<span class="sc">$</span>k<span class="sc">*</span>pi<span class="sc">/</span><span class="dv">2</span>,ab[<span class="dv">1</span><span class="dt">L</span>],ab[<span class="dv">2</span><span class="dt">L</span>])</span>
 <span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a>    }</span>
 <span id="cb26-11"><a href="#cb26-11" tabindex="-1"></a>    summed <span class="ot">&lt;-</span> <span class="fu">rowsum</span>(<span class="fu">c</span>(pair[,<span class="dv">1</span><span class="dt">L</span>],pair[,<span class="dv">2</span><span class="dt">L</span>]), <span class="fu">c</span>(elements<span class="sc">$</span>left,elements<span class="sc">$</span>right), <span class="at">reorder=</span><span class="cn">FALSE</span>)</span>
@@ -2462,10 +2462,10 @@ element integrals.</p>
 <span id="cb26-18"><a href="#cb26-18" tabindex="-1"></a>    load</span>
 <span id="cb26-19"><a href="#cb26-19" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_smooth_data" class="section level3"
+<div id="function-smooth_data" class="section level3"
 number="8.8">
 <h3><span class="header-section-number">8.8</span> Function
-<code>kappa0_smooth_data()</code></h3>
+<code>smooth_data()</code></h3>
 <p>Prepares the projected initial vector and spatial forcing load on the
 supplied mesh for the smooth studies.</p>
 <p><strong>Arguments</strong></p>
@@ -2485,26 +2485,26 @@ condition.</li>
 <p><strong>Returns</strong></p>
 <p>The mesh and FEM matrices, the projected initial vector, the spatial
 load, and the supplied mode and mean settings.</p>
-<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>kappa0_smooth_data <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh, <span class="at">initial_modes=</span><span class="fu">c</span>(<span class="dv">5</span><span class="dt">L</span>,<span class="dv">6</span><span class="dt">L</span>,<span class="dv">8</span><span class="sc">:</span><span class="dv">21</span>), <span class="at">initial_amplitude=</span><span class="dv">10</span>,</span>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>smooth_data <span class="ot">&lt;-</span> <span class="cf">function</span>(mesh, <span class="at">initial_modes=</span><span class="fu">c</span>(<span class="dv">5</span><span class="dt">L</span>,<span class="dv">6</span><span class="dt">L</span>,<span class="dv">8</span><span class="sc">:</span><span class="dv">21</span>), <span class="at">initial_amplitude=</span><span class="dv">10</span>,</span>
 <span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>                               <span class="at">forcing_amplitude=</span><span class="dv">10</span>, <span class="at">initial_mean=</span><span class="dv">0</span>, <span class="at">forcing_mean=</span><span class="dv">0</span>) {</span>
 <span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>    <span class="fu">stopifnot</span>(<span class="fu">length</span>(initial_modes)<span class="sc">&gt;=</span><span class="dv">1</span><span class="dt">L</span>, <span class="sc">!</span><span class="fu">anyDuplicated</span>(initial_modes),</span>
 <span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>              <span class="fu">all</span>(initial_modes<span class="sc">&gt;=</span><span class="dv">2</span><span class="dt">L</span>), <span class="fu">all</span>(initial_modes<span class="sc">==</span><span class="fu">as.integer</span>(initial_modes)),</span>
 <span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a>              <span class="fu">all</span>(<span class="fu">is.finite</span>(<span class="fu">c</span>(initial_amplitude,forcing_amplitude,initial_mean,forcing_mean))))</span>
 <span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a>    C <span class="ot">&lt;-</span> mesh<span class="sc">$</span>C</span>
 <span id="cb27-7"><a href="#cb27-7" tabindex="-1"></a>    c_one <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(C <span class="sc">%*%</span> <span class="fu">rep</span>(<span class="dv">1</span>,<span class="fu">nrow</span>(C)))</span>
-<span id="cb27-8"><a href="#cb27-8" tabindex="-1"></a>    loads <span class="ot">&lt;-</span> <span class="fu">vapply</span>(initial_modes,<span class="cf">function</span>(j) <span class="fu">kappa0_mode_load</span>(mesh,j),<span class="fu">numeric</span>(<span class="fu">nrow</span>(C)))</span>
+<span id="cb27-8"><a href="#cb27-8" tabindex="-1"></a>    loads <span class="ot">&lt;-</span> <span class="fu">vapply</span>(initial_modes,<span class="cf">function</span>(j) <span class="fu">mode_load</span>(mesh,j),<span class="fu">numeric</span>(<span class="fu">nrow</span>(C)))</span>
 <span id="cb27-9"><a href="#cb27-9" tabindex="-1"></a>    b0 <span class="ot">&lt;-</span> initial_mean<span class="sc">*</span>c_one<span class="sc">+</span>initial_amplitude<span class="sc">/</span><span class="fu">sqrt</span>(<span class="fu">length</span>(initial_modes))<span class="sc">*</span><span class="fu">rowSums</span>(loads)</span>
 <span id="cb27-10"><a href="#cb27-10" tabindex="-1"></a>    initial <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(Matrix<span class="sc">::</span><span class="fu">solve</span>(C,b0))</span>
 <span id="cb27-11"><a href="#cb27-11" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">mesh=</span>mesh, <span class="at">C=</span>C, <span class="at">G=</span>mesh<span class="sc">$</span>G, <span class="at">initial=</span>initial,</span>
-<span id="cb27-12"><a href="#cb27-12" tabindex="-1"></a>         <span class="at">spatial_load=</span>forcing_amplitude<span class="sc">*</span><span class="fu">kappa0_mode_load</span>(mesh,<span class="dv">7</span><span class="dt">L</span>),</span>
+<span id="cb27-12"><a href="#cb27-12" tabindex="-1"></a>         <span class="at">spatial_load=</span>forcing_amplitude<span class="sc">*</span><span class="fu">mode_load</span>(mesh,<span class="dv">7</span><span class="dt">L</span>),</span>
 <span id="cb27-13"><a href="#cb27-13" tabindex="-1"></a>         <span class="at">initial_modes=</span>initial_modes, <span class="at">initial_amplitude=</span>initial_amplitude,</span>
 <span id="cb27-14"><a href="#cb27-14" tabindex="-1"></a>         <span class="at">forcing_amplitude=</span>forcing_amplitude, <span class="at">initial_mean=</span>initial_mean, <span class="at">forcing_mean=</span>forcing_mean)</span>
 <span id="cb27-15"><a href="#cb27-15" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_smooth_reference" class="section level3"
+<div id="function-smooth_reference" class="section level3"
 number="8.9">
 <h3><span class="header-section-number">8.9</span> Function
-<code>kappa0_smooth_reference()</code></h3>
+<code>smooth_reference()</code></h3>
 <p>Builds the smooth continuum reference in its analytic modes for a
 given shift. Includes the constant mode when the data have a mean.</p>
 <p><strong>Arguments</strong></p>
@@ -2514,7 +2514,7 @@ of the fine mesh nodes.</li>
 <li><code>kappa</code> — The operator shift in the modal decay
 rates.</li>
 <li><code>data</code> — The smooth experiment data from
-<code>kappa0_smooth_data()</code>.</li>
+<code>smooth_data()</code>.</li>
 <li><code>alpha</code> — The fractional order <span
 class="math inline">\(\alpha\)</span>.</li>
 <li><code>diffusion</code> — The diffusion coefficient <span
@@ -2527,15 +2527,15 @@ at the same locations.</li>
 <p><strong>Returns</strong></p>
 <p>The reference basis, a function that evaluates its time coefficients,
 and the modal decay rates.</p>
-<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>kappa0_smooth_reference <span class="ot">&lt;-</span> <span class="cf">function</span>(locations, data, alpha, diffusion, <span class="at">A =</span> <span class="dv">1</span>, <span class="at">omega =</span> pi,</span>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>smooth_reference <span class="ot">&lt;-</span> <span class="cf">function</span>(locations, data, alpha, diffusion, <span class="at">A =</span> <span class="dv">1</span>, <span class="at">omega =</span> pi,</span>
 <span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>                                    <span class="at">basis =</span> <span class="cn">NULL</span>, <span class="at">kappa =</span> <span class="dv">0</span>) {</span>
 <span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a>    modes <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">c</span>(data<span class="sc">$</span>initial_modes, <span class="dv">7</span><span class="dt">L</span>)))</span>
 <span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>    include_mean <span class="ot">&lt;-</span> data<span class="sc">$</span>initial_mean <span class="sc">!=</span> <span class="dv">0</span> <span class="sc">||</span> data<span class="sc">$</span>forcing_mean <span class="sc">!=</span> <span class="dv">0</span></span>
 <span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">is.null</span>(basis)) {</span>
-<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>        basis <span class="ot">&lt;-</span> <span class="fu">kappa0_mode_basis</span>(locations, modes)</span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>        basis <span class="ot">&lt;-</span> <span class="fu">mode_basis</span>(locations, modes)</span>
 <span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a>        <span class="cf">if</span> (include_mean) basis <span class="ot">&lt;-</span> <span class="fu">cbind</span>(basis, <span class="dv">1</span>)</span>
 <span id="cb28-8"><a href="#cb28-8" tabindex="-1"></a>    }</span>
-<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a>    table <span class="ot">&lt;-</span> <span class="fu">kappa0_mode_table</span>(<span class="fu">max</span>(modes))</span>
+<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a>    table <span class="ot">&lt;-</span> <span class="fu">mode_table</span>(<span class="fu">max</span>(modes))</span>
 <span id="cb28-10"><a href="#cb28-10" tabindex="-1"></a>    rates <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> (kappa<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> (table<span class="sc">$</span>k[modes] <span class="sc">*</span> pi <span class="sc">/</span> <span class="dv">2</span>)<span class="sc">^</span><span class="dv">2</span>)<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>)</span>
 <span id="cb28-11"><a href="#cb28-11" tabindex="-1"></a>    mean_rate <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> kappa<span class="sc">^</span>alpha</span>
 <span id="cb28-12"><a href="#cb28-12" tabindex="-1"></a>    initial <span class="ot">&lt;-</span> data<span class="sc">$</span>initial_amplitude <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">length</span>(data<span class="sc">$</span>initial_modes)) <span class="sc">*</span></span>
@@ -2547,7 +2547,7 @@ and the modal decay rates.</p>
 <span id="cb28-18"><a href="#cb28-18" tabindex="-1"></a>        <span class="cf">for</span> (j <span class="cf">in</span> <span class="fu">seq_along</span>(rates))</span>
 <span id="cb28-19"><a href="#cb28-19" tabindex="-1"></a>            out[j, ] <span class="ot">&lt;-</span> initial[j] <span class="sc">*</span> <span class="fu">exp</span>(<span class="sc">-</span>rates[j] <span class="sc">*</span> t)</span>
 <span id="cb28-20"><a href="#cb28-20" tabindex="-1"></a>        out[forcing_row, ] <span class="ot">&lt;-</span> out[forcing_row, ] <span class="sc">+</span> data<span class="sc">$</span>forcing_amplitude <span class="sc">*</span></span>
-<span id="cb28-21"><a href="#cb28-21" tabindex="-1"></a>            <span class="fu">kappa0_decayed_sine_convolution</span>(t, rates[forcing_row], A, omega)</span>
+<span id="cb28-21"><a href="#cb28-21" tabindex="-1"></a>            <span class="fu">decayed_sine_convolution</span>(t, rates[forcing_row], A, omega)</span>
 <span id="cb28-22"><a href="#cb28-22" tabindex="-1"></a>        <span class="cf">if</span> (<span class="sc">!</span>include_mean) <span class="fu">return</span>(out)</span>
 <span id="cb28-23"><a href="#cb28-23" tabindex="-1"></a>        mean <span class="ot">&lt;-</span> <span class="cf">if</span> (mean_rate <span class="sc">==</span> <span class="dv">0</span>) data<span class="sc">$</span>initial_mean <span class="sc">+</span> data<span class="sc">$</span>forcing_mean <span class="sc">*</span> t</span>
 <span id="cb28-24"><a href="#cb28-24" tabindex="-1"></a>                <span class="cf">else</span> data<span class="sc">$</span>initial_mean <span class="sc">*</span> <span class="fu">exp</span>(<span class="sc">-</span>mean_rate <span class="sc">*</span> t) <span class="sc">-</span></span>
@@ -2557,10 +2557,10 @@ and the modal decay rates.</p>
 <span id="cb28-28"><a href="#cb28-28" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">basis =</span> basis, <span class="at">coefficients =</span> coefficients, <span class="at">rates =</span> rates)</span>
 <span id="cb28-29"><a href="#cb28-29" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_sampled_mean_error" class="section level3"
+<div id="function-sampled_mean_error" class="section level3"
 number="8.10">
 <h3><span class="header-section-number">8.10</span> Function
-<code>kappa0_sampled_mean_error()</code></h3>
+<code>sampled_mean_error()</code></h3>
 <p>Computes the squared space–time contribution of the constant mode
 when the right-constant solution is sampled against the continuous
 mean.</p>
@@ -2576,17 +2576,17 @@ spatial norm.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>The sampled squared error contributed by the mean.</p>
-<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>kappa0_sampled_mean_error <span class="ot">&lt;-</span> <span class="cf">function</span>(grid, ref_grid, forcing_mean, <span class="at">graph_length =</span> <span class="dv">3</span>) {</span>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>sampled_mean_error <span class="ot">&lt;-</span> <span class="cf">function</span>(grid, ref_grid, forcing_mean, <span class="at">graph_length =</span> <span class="dv">3</span>) {</span>
 <span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>    times <span class="ot">&lt;-</span> ref_grid<span class="sc">$</span>times[<span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>]</span>
 <span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a>    steps <span class="ot">&lt;-</span> <span class="fu">findInterval</span>(times, grid<span class="sc">$</span>times, <span class="at">left.open =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a>    difference <span class="ot">&lt;-</span> forcing_mean <span class="sc">*</span> (grid<span class="sc">$</span>times[steps <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span>] <span class="sc">-</span> times)</span>
 <span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a>    graph_length <span class="sc">*</span> <span class="fu">sum</span>(<span class="fu">diff</span>(ref_grid<span class="sc">$</span>times) <span class="sc">*</span> difference<span class="sc">^</span><span class="dv">2</span>)</span>
 <span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_map_cases" class="section level3"
+<div id="function-map_cases" class="section level3"
 number="8.11">
 <h3><span class="header-section-number">8.11</span> Function
-<code>kappa0_map_cases()</code></h3>
+<code>map_cases()</code></h3>
 <p>Runs independent experiment cases with the requested number of
 workers and returns the results in input order.</p>
 <p><strong>Arguments</strong></p>
@@ -2599,7 +2599,7 @@ path is used when parallel execution is unavailable.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>A list of results in the order of <code>cases</code>.</p>
-<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>kappa0_map_cases <span class="ot">&lt;-</span> <span class="cf">function</span>(cases, FUN, <span class="at">workers =</span> <span class="dv">1</span><span class="dt">L</span>) {</span>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>map_cases <span class="ot">&lt;-</span> <span class="cf">function</span>(cases, FUN, <span class="at">workers =</span> <span class="dv">1</span><span class="dt">L</span>) {</span>
 <span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a>    run <span class="ot">&lt;-</span> <span class="cf">function</span>(case) <span class="fu">tryCatch</span>(<span class="fu">list</span>(<span class="at">value =</span> <span class="fu">FUN</span>(case)),</span>
 <span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a>        <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">list</span>(<span class="at">error =</span> <span class="fu">conditionMessage</span>(e)))</span>
 <span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a>    values <span class="ot">&lt;-</span> <span class="cf">if</span> (workers <span class="sc">&gt;</span> <span class="dv">1</span><span class="dt">L</span> <span class="sc">&amp;&amp;</span> <span class="fu">length</span>(cases) <span class="sc">&gt;</span> <span class="dv">1</span><span class="dt">L</span> <span class="sc">&amp;&amp;</span> .Platform<span class="sc">$</span>OS.type <span class="sc">==</span> <span class="st">&quot;unix&quot;</span>) {</span>
@@ -2615,10 +2615,10 @@ path is used when parallel execution is unavailable.</li>
 <span id="cb30-14"><a href="#cb30-14" tabindex="-1"></a>    <span class="fu">lapply</span>(values, <span class="st">`</span><span class="at">[[</span><span class="st">`</span>, <span class="st">&quot;value&quot;</span>)</span>
 <span id="cb30-15"><a href="#cb30-15" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_discrete_be_coefficients"
+<div id="function-discrete_be_coefficients"
 class="section level3" number="8.12">
 <h3><span class="header-section-number">8.12</span> Function
-<code>kappa0_discrete_be_coefficients()</code></h3>
+<code>discrete_be_coefficients()</code></h3>
 <p>Evolves the exact-discrete backward Euler reference in the full FEM
 eigenbasis at zero or positive shift.</p>
 <p><strong>Arguments</strong></p>
@@ -2638,7 +2638,7 @@ frequency of the sine time factor.</li>
 <p><strong>Returns</strong></p>
 <p>The modal coefficient history, forcing averages, modal load
 components, and decay rates.</p>
-<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>kappa0_discrete_be_coefficients <span class="ot">&lt;-</span> <span class="cf">function</span>(data,spectrum,grid,alpha,diffusion,<span class="at">A=</span><span class="dv">1</span>,<span class="at">omega=</span>pi) {</span>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>discrete_be_coefficients <span class="ot">&lt;-</span> <span class="cf">function</span>(data,spectrum,grid,alpha,diffusion,<span class="at">A=</span><span class="dv">1</span>,<span class="at">omega=</span>pi) {</span>
 <span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a>    V <span class="ot">&lt;-</span> spectrum<span class="sc">$</span>vectors</span>
 <span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a>    y <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(Matrix<span class="sc">::</span><span class="fu">crossprod</span>(V,data<span class="sc">$</span>C <span class="sc">%*%</span> data<span class="sc">$</span>initial))</span>
 <span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a>    f <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(Matrix<span class="sc">::</span><span class="fu">crossprod</span>(V,data<span class="sc">$</span>spatial_load))</span>
@@ -2646,7 +2646,7 @@ components, and decay rates.</p>
 <span id="cb31-6"><a href="#cb31-6" tabindex="-1"></a>    fc <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(Matrix<span class="sc">::</span><span class="fu">crossprod</span>(V,data<span class="sc">$</span>forcing_mean<span class="sc">*</span>c_one))</span>
 <span id="cb31-7"><a href="#cb31-7" tabindex="-1"></a>    rates <span class="ot">&lt;-</span> diffusion<span class="sc">*</span>spectrum<span class="sc">$</span>values<span class="sc">^</span>(alpha<span class="sc">/</span><span class="dv">2</span>)</span>
 <span id="cb31-8"><a href="#cb31-8" tabindex="-1"></a>    H <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span>(<span class="dv">1</span><span class="sc">+</span>grid<span class="sc">$</span>time_step<span class="sc">*</span>rates)</span>
-<span id="cb31-9"><a href="#cb31-9" tabindex="-1"></a>    forcing <span class="ot">&lt;-</span> <span class="fu">kappa0_average_sine_forcing</span>(grid<span class="sc">$</span>times,A,omega)</span>
+<span id="cb31-9"><a href="#cb31-9" tabindex="-1"></a>    forcing <span class="ot">&lt;-</span> <span class="fu">average_sine_forcing</span>(grid<span class="sc">$</span>times,A,omega)</span>
 <span id="cb31-10"><a href="#cb31-10" tabindex="-1"></a>    coefficients <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span>,<span class="fu">length</span>(y),grid<span class="sc">$</span>N<span class="sc">+</span><span class="dv">1</span><span class="dt">L</span>); coefficients[,<span class="dv">1</span><span class="dt">L</span>] <span class="ot">&lt;-</span> y</span>
 <span id="cb31-11"><a href="#cb31-11" tabindex="-1"></a>    <span class="cf">for</span>(k <span class="cf">in</span> <span class="fu">seq_len</span>(grid<span class="sc">$</span>N)) {</span>
 <span id="cb31-12"><a href="#cb31-12" tabindex="-1"></a>        y <span class="ot">&lt;-</span> H<span class="sc">*</span>(y<span class="sc">+</span>grid<span class="sc">$</span>time_step<span class="sc">*</span>(f<span class="sc">*</span>forcing[k<span class="sc">+</span><span class="dv">1</span><span class="dt">L</span>]<span class="sc">+</span>fc))</span>
@@ -2656,10 +2656,10 @@ components, and decay rates.</p>
 <span id="cb31-16"><a href="#cb31-16" tabindex="-1"></a>         <span class="at">modal_constant_load =</span> fc, <span class="at">rates =</span> rates, <span class="at">alpha =</span> alpha, <span class="at">diffusion =</span> diffusion)</span>
 <span id="cb31-17"><a href="#cb31-17" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_zero_shift_order_diagnostics"
+<div id="function-zero_shift_order_diagnostics"
 class="section level3" number="8.13">
 <h3><span class="header-section-number">8.13</span> Function
-<code>kappa0_zero_shift_order_diagnostics()</code></h3>
+<code>zero_shift_order_diagnostics()</code></h3>
 <p>Compares the sparse zero-shift result with its modal counterpart and
 collects error and mass diagnostics.</p>
 <p><strong>Arguments</strong></p>
@@ -2672,14 +2672,14 @@ eigensystem.</li>
 <li><code>reference</code> — The exact-discrete backward Euler reference
 on that grid.</li>
 <li><code>op</code> — The prepared rational time-step operator.</li>
-<li><code>value</code> — The result from <code>kappa0_evolution()</code>
+<li><code>value</code> — The result from <code>solve_evolution()</code>
 for this order.</li>
 <li><code>alpha</code> — The fractional order for the case.</li>
 </ul>
 <p><strong>Returns</strong></p>
 <p>One row with the isolated error, modal comparison, final-state
 difference, and mass-balance diagnostics.</p>
-<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a>kappa0_zero_shift_order_diagnostics <span class="ot">&lt;-</span> <span class="cf">function</span>(data, spectrum, grid, reference, op, value, alpha) {</span>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a>zero_shift_order_diagnostics <span class="ot">&lt;-</span> <span class="cf">function</span>(data, spectrum, grid, reference, op, value, alpha) {</span>
 <span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a>    n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(data<span class="sc">$</span>C)</span>
 <span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a>    gamma_star <span class="ot">&lt;-</span> op<span class="sc">$</span>gamma</span>
 <span id="cb32-4"><a href="#cb32-4" tabindex="-1"></a>    diffusion <span class="ot">&lt;-</span> op<span class="sc">$</span>diffusion</span>
@@ -2687,7 +2687,7 @@ difference, and mass-balance diagnostics.</p>
 <span id="cb32-6"><a href="#cb32-6" tabindex="-1"></a>    H <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span>,n)</span>
 <span id="cb32-7"><a href="#cb32-7" tabindex="-1"></a>    <span class="cf">if</span>(alpha<span class="sc">==</span><span class="dv">2</span>) H <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span>(<span class="dv">1</span><span class="sc">+</span>grid<span class="sc">$</span>time_step<span class="sc">*</span>diffusion<span class="sc">*</span>spectrum<span class="sc">$</span>values)</span>
 <span id="cb32-8"><a href="#cb32-8" tabindex="-1"></a>    <span class="cf">else</span> {</span>
-<span id="cb32-9"><a href="#cb32-9" tabindex="-1"></a>        S <span class="ot">&lt;-</span> <span class="fu">kappa0_reciprocal_rational</span>(spectrum<span class="sc">$</span>values[<span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>]<span class="sc">/</span>gamma_star,op<span class="sc">$</span>coefficients)</span>
+<span id="cb32-9"><a href="#cb32-9" tabindex="-1"></a>        S <span class="ot">&lt;-</span> <span class="fu">reciprocal_rational</span>(spectrum<span class="sc">$</span>values[<span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>]<span class="sc">/</span>gamma_star,op<span class="sc">$</span>coefficients)</span>
 <span id="cb32-10"><a href="#cb32-10" tabindex="-1"></a>        H[<span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>] <span class="ot">&lt;-</span> S<span class="sc">/</span>(S<span class="sc">+</span>grid<span class="sc">$</span>time_step<span class="sc">*</span>diffusion<span class="sc">*</span>gamma_star<span class="sc">^</span>(alpha<span class="sc">/</span><span class="dv">2</span>))</span>
 <span id="cb32-11"><a href="#cb32-11" tabindex="-1"></a>    }</span>
 <span id="cb32-12"><a href="#cb32-12" tabindex="-1"></a>    y <span class="ot">&lt;-</span> reference<span class="sc">$</span>coefficients[,<span class="dv">1</span><span class="dt">L</span>]; total <span class="ot">&lt;-</span> <span class="dv">0</span></span>
@@ -2697,7 +2697,7 @@ difference, and mass-balance diagnostics.</p>
 <span id="cb32-16"><a href="#cb32-16" tabindex="-1"></a>        total <span class="ot">&lt;-</span> total<span class="sc">+</span>grid<span class="sc">$</span>time_step<span class="sc">*</span><span class="fu">sum</span>(dy<span class="sc">^</span><span class="dv">2</span>)</span>
 <span id="cb32-17"><a href="#cb32-17" tabindex="-1"></a>    }</span>
 <span id="cb32-18"><a href="#cb32-18" tabindex="-1"></a>    modal_error <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(total)</span>
-<span id="cb32-19"><a href="#cb32-19" tabindex="-1"></a>    gap <span class="ot">&lt;-</span> <span class="fu">kappa0_l2_norm</span>(data<span class="sc">$</span>C,value<span class="sc">$</span>final_state<span class="sc">-</span><span class="fu">as.numeric</span>(spectrum<span class="sc">$</span>vectors <span class="sc">%*%</span> y))</span>
+<span id="cb32-19"><a href="#cb32-19" tabindex="-1"></a>    gap <span class="ot">&lt;-</span> <span class="fu">l2_norm</span>(data<span class="sc">$</span>C,value<span class="sc">$</span>final_state<span class="sc">-</span><span class="fu">as.numeric</span>(spectrum<span class="sc">$</span>vectors <span class="sc">%*%</span> y))</span>
 <span id="cb32-20"><a href="#cb32-20" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">alpha=</span>alpha,<span class="at">m=</span>m,<span class="at">axis=</span>m,<span class="at">error=</span>value<span class="sc">$</span>error,<span class="at">product_error=</span>modal_error,</span>
 <span id="cb32-21"><a href="#cb32-21" tabindex="-1"></a>        <span class="at">absolute_error_disagreement=</span><span class="fu">abs</span>(value<span class="sc">$</span>error<span class="sc">-</span>modal_error),<span class="at">final_state_gap_C=</span>gap,</span>
 <span id="cb32-22"><a href="#cb32-22" tabindex="-1"></a>        <span class="at">max_mass_error=</span>value<span class="sc">$</span>max_mass_error,<span class="at">max_exact_mass_error=</span>value<span class="sc">$</span>max_exact_mass_error)</span>
@@ -2713,10 +2713,10 @@ workflows record the parameter values, source hashes, package versions,
 and generation time. The mass-balance measurements and integer-power
 control are part of the numerical results.</p>
 </div>
-<div id="function-kappa0_study_result" class="section level3"
+<div id="function-study_result" class="section level3"
 number="8.15">
 <h3><span class="header-section-number">8.15</span> Function
-<code>kappa0_study_result()</code></h3>
+<code>study_result()</code></h3>
 <p>Adds the experiment parameters, source hashes, package versions, and
 timing to the results before saving.</p>
 <p><strong>Arguments</strong></p>
@@ -2732,7 +2732,7 @@ computation began.</li>
 <p><strong>Returns</strong></p>
 <p>The annotated results, including parameters, checksums, package
 versions, and elapsed time.</p>
-<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a>kappa0_study_result <span class="ot">&lt;-</span> <span class="cf">function</span>(result, cfg, notebook_file, started) {</span>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a>study_result <span class="ot">&lt;-</span> <span class="cf">function</span>(result, cfg, notebook_file, started) {</span>
 <span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a>    result<span class="sc">$</span>mass_error_definition <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a>        <span class="at">max_mass_error=</span><span class="st">&quot;maximum absolute mass residual against accumulated discrete recurrence&quot;</span>,</span>
 <span id="cb33-4"><a href="#cb33-4" tabindex="-1"></a>        <span class="at">max_exact_mass_error=</span><span class="st">&quot;max over every time node including t0 of abs(1^T C U_k - 3*(initial_mean+forcing_mean*t_k))&quot;</span>)</span>
@@ -2781,10 +2781,10 @@ assemble the matrices.</p>
 <span id="cb34-8"><a href="#cb34-8" tabindex="-1"></a>    graph</span>
 <span id="cb34-9"><a href="#cb34-9" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_metricgraph_mesh" class="section level3"
+<div id="function-metricgraph_mesh" class="section level3"
 number="9.2">
 <h3><span class="header-section-number">9.2</span> Function
-<code>kappa0_metricgraph_mesh()</code></h3>
+<code>metricgraph_mesh()</code></h3>
 <p>Exposes the element endpoints and FEM matrices of a MetricGraph mesh
 in the format used by the load assembler.</p>
 <p><strong>Arguments</strong></p>
@@ -2795,7 +2795,7 @@ assembled.</li>
 <p><strong>Returns</strong></p>
 <p>The mass and stiffness matrices and the element endpoints in
 MetricGraph node order.</p>
-<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a>kappa0_metricgraph_mesh <span class="ot">&lt;-</span> <span class="cf">function</span>(graph) {</span>
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a>metricgraph_mesh <span class="ot">&lt;-</span> <span class="cf">function</span>(graph) {</span>
 <span id="cb35-2"><a href="#cb35-2" tabindex="-1"></a>    points <span class="ot">&lt;-</span> graph<span class="sc">$</span>mesh<span class="sc">$</span>PtE</span>
 <span id="cb35-3"><a href="#cb35-3" tabindex="-1"></a>    lengths <span class="ot">&lt;-</span> graph<span class="sc">$</span><span class="fu">get_edge_lengths</span>()</span>
 <span id="cb35-4"><a href="#cb35-4" tabindex="-1"></a>    elements <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="cf">function</span>(edge) {</span>
@@ -2809,10 +2809,10 @@ MetricGraph node order.</p>
 <span id="cb35-12"><a href="#cb35-12" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">C =</span> graph<span class="sc">$</span>mesh<span class="sc">$</span>C, <span class="at">G =</span> graph<span class="sc">$</span>mesh<span class="sc">$</span>G, <span class="at">elements =</span> elements)</span>
 <span id="cb35-13"><a href="#cb35-13" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_isolated_rational_rates" class="section level3"
+<div id="function-isolated_rational_rates" class="section level3"
 number="9.3">
 <h3><span class="header-section-number">9.3</span> Function
-<code>kappa0_isolated_rational_rates()</code></h3>
+<code>isolated_rational_rates()</code></h3>
 <p>Evaluates the effective rational diffusion rates on the supplied
 discrete eigenvalues.</p>
 <p><strong>Arguments</strong></p>
@@ -2827,9 +2827,9 @@ rational coefficients.</li>
 <p><strong>Returns</strong></p>
 <p>The effective diffusion rate corresponding to each supplied
 eigenvalue.</p>
-<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a>kappa0_isolated_rational_rates <span class="ot">&lt;-</span> <span class="cf">function</span>(eigenvalues, alpha, op) {</span>
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a>isolated_rational_rates <span class="ot">&lt;-</span> <span class="cf">function</span>(eigenvalues, alpha, op) {</span>
 <span id="cb36-2"><a href="#cb36-2" tabindex="-1"></a>    <span class="cf">if</span> (alpha <span class="sc">==</span> <span class="dv">2</span>) <span class="fu">return</span>(op<span class="sc">$</span>diffusion <span class="sc">*</span> eigenvalues)</span>
-<span id="cb36-3"><a href="#cb36-3" tabindex="-1"></a>    op<span class="sc">$</span>diffusion <span class="sc">*</span> op<span class="sc">$</span>gamma<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> <span class="fu">kappa0_reciprocal_rational</span>(eigenvalues <span class="sc">/</span> op<span class="sc">$</span>gamma, op<span class="sc">$</span>coefficients)</span>
+<span id="cb36-3"><a href="#cb36-3" tabindex="-1"></a>    op<span class="sc">$</span>diffusion <span class="sc">*</span> op<span class="sc">$</span>gamma<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> <span class="fu">reciprocal_rational</span>(eigenvalues <span class="sc">/</span> op<span class="sc">$</span>gamma, op<span class="sc">$</span>coefficients)</span>
 <span id="cb36-4"><a href="#cb36-4" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 <div id="function-isolated_beta_bracket" class="section level3"
@@ -2854,10 +2854,10 @@ match within roundoff.</p>
 <span id="cb37-5"><a href="#cb37-5" tabindex="-1"></a>       <span class="at">upper=</span><span class="fu">min</span>(grid[grid<span class="sc">&gt;=</span>beta<span class="sc">-</span>tolerance]))</span>
 <span id="cb37-6"><a href="#cb37-6" tabindex="-1"></a>}</span></code></pre></div>
 </div>
-<div id="function-kappa0_positive_shift_order_diagnostics"
+<div id="function-positive_shift_order_diagnostics"
 class="section level3" number="9.5">
 <h3><span class="header-section-number">9.5</span> Function
-<code>kappa0_positive_shift_order_diagnostics()</code></h3>
+<code>positive_shift_order_diagnostics()</code></h3>
 <p>Compares the sparse isolated-order result with an independent modal
 evolution and reports their agreement.</p>
 <p><strong>Arguments</strong></p>
@@ -2870,7 +2870,7 @@ reference.</li>
 <li><code>grid</code> — The common time grid used for both
 trajectories.</li>
 <li><code>op</code> — The prepared rational operator for this case.</li>
-<li><code>sparse</code> — The output of <code>kappa0_evolution()</code>
+<li><code>sparse</code> — The output of <code>solve_evolution()</code>
 for this order.</li>
 <li><code>started</code> — The elapsed-time reading when the case
 started.</li>
@@ -2880,12 +2880,12 @@ which modes are excited by the initial data or forcing.</li>
 <p><strong>Returns</strong></p>
 <p>One diagnostic row with the isolated error, modal cross-check, rate
 errors, and timing.</p>
-<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" tabindex="-1"></a>kappa0_positive_shift_order_diagnostics <span class="ot">&lt;-</span> <span class="cf">function</span>(data, spectrum, reference, grid, op, sparse,</span>
+<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" tabindex="-1"></a>positive_shift_order_diagnostics <span class="ot">&lt;-</span> <span class="cf">function</span>(data, spectrum, reference, grid, op, sparse,</span>
 <span id="cb38-2"><a href="#cb38-2" tabindex="-1"></a>                                                    started, <span class="at">excitation_tolerance =</span> <span class="fl">1e-8</span>) {</span>
 <span id="cb38-3"><a href="#cb38-3" tabindex="-1"></a>    m <span class="ot">&lt;-</span> op<span class="sc">$</span>m</span>
 <span id="cb38-4"><a href="#cb38-4" tabindex="-1"></a>    constant <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
 <span id="cb38-5"><a href="#cb38-5" tabindex="-1"></a>    rates <span class="ot">&lt;-</span> reference<span class="sc">$</span>rates</span>
-<span id="cb38-6"><a href="#cb38-6" tabindex="-1"></a>    rates[<span class="sc">-</span>constant] <span class="ot">&lt;-</span> <span class="fu">kappa0_isolated_rational_rates</span>(spectrum<span class="sc">$</span>values[<span class="sc">-</span>constant], reference<span class="sc">$</span>alpha, op)</span>
+<span id="cb38-6"><a href="#cb38-6" tabindex="-1"></a>    rates[<span class="sc">-</span>constant] <span class="ot">&lt;-</span> <span class="fu">isolated_rational_rates</span>(spectrum<span class="sc">$</span>values[<span class="sc">-</span>constant], reference<span class="sc">$</span>alpha, op)</span>
 <span id="cb38-7"><a href="#cb38-7" tabindex="-1"></a>    mu <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span>(<span class="dv">1</span> <span class="sc">+</span> grid<span class="sc">$</span>time_step <span class="sc">*</span> rates)</span>
 <span id="cb38-8"><a href="#cb38-8" tabindex="-1"></a>    mu[constant] <span class="ot">&lt;-</span> op<span class="sc">$</span>mean_factor</span>
 <span id="cb38-9"><a href="#cb38-9" tabindex="-1"></a>    y <span class="ot">&lt;-</span> reference<span class="sc">$</span>coefficients[, <span class="dv">1</span><span class="dt">L</span>]</span>
@@ -2928,10 +2928,10 @@ Exact solution for the vanishing-shift experiment</h2>
 <p>The experiment takes the sum of the constant function and the first
 loop sine as both initial data and forcing. The scalar response below
 gives the time coefficient of each exact mode.</p>
-<div id="function-kappa0_constant_forcing_response" class="section level3"
+<div id="function-constant_forcing_response" class="section level3"
 number="10.1">
 <h3><span class="header-section-number">10.1</span> Function
-<code>kappa0_constant_forcing_response()</code></h3>
+<code>constant_forcing_response()</code></h3>
 <p>Evaluates the scalar response to unit initial data and constant unit
 forcing, with an optional backward Euler step count.</p>
 <p><strong>Arguments</strong></p>
@@ -2944,7 +2944,7 @@ evolution over time <code>t</code>.</li>
 <p><strong>Returns</strong></p>
 <p>The scalar response for unit initial value and constant unit
 forcing.</p>
-<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a>kappa0_constant_forcing_response <span class="ot">&lt;-</span> <span class="cf">function</span>(rate,t,<span class="at">N=</span><span class="cn">NULL</span>) {</span>
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a>constant_forcing_response <span class="ot">&lt;-</span> <span class="cf">function</span>(rate,t,<span class="at">N=</span><span class="cn">NULL</span>) {</span>
 <span id="cb39-2"><a href="#cb39-2" tabindex="-1"></a>    <span class="cf">if</span>(rate<span class="sc">==</span><span class="dv">0</span>) <span class="fu">return</span>(<span class="dv">1</span><span class="sc">+</span>t)</span>
 <span id="cb39-3"><a href="#cb39-3" tabindex="-1"></a>    log_decay <span class="ot">&lt;-</span> <span class="cf">if</span>(<span class="fu">is.null</span>(N)) <span class="sc">-</span>rate<span class="sc">*</span>t <span class="cf">else</span> <span class="sc">-</span>N<span class="sc">*</span><span class="fu">log1p</span>(rate<span class="sc">*</span>t<span class="sc">/</span>N)</span>
 <span id="cb39-4"><a href="#cb39-4" tabindex="-1"></a>    <span class="fu">exp</span>(log_decay)<span class="sc">-</span><span class="fu">expm1</span>(log_decay)<span class="sc">/</span>rate</span>

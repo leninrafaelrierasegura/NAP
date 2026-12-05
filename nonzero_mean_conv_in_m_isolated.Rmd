@@ -164,36 +164,36 @@ compare the observed slope with $c_\alpha=-2\pi\sqrt{\alpha/2}$.
 
 ```{r nonzero-mean-conv-in-m-isolated-recompute, eval=FALSE}
 invisible(loadNamespace("rSPDE"))
-kappa0_compile_sampled_solver()
+compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
 
 # Assemble one FEM system and its exact discrete eigensystem.
 graph <- gets.graph.tadpole(h_0)
 graph$compute_fem()
-data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+data <- smooth_data(metricgraph_mesh(graph), initial_modes,
     initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
-grid <- kappa0_time_grid(T_final, tau_0)
-spectrum <- kappa0_discrete_spectrum(data$C, data$G)
+grid <- make_time_grid(T_final, tau_0)
+spectrum <- discrete_spectrum(data$C, data$G)
 
 n <- nrow(data$C)
 projection <- list(projection = spectrum$vectors, metric = data$C,
                    residual_gram = matrix(0, n, n), exact_gram = diag(n))
 run_order <- function(alpha, m, reference) {
-    op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
+    op <- shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
         gamma_star, m, grid$time_step, diffusion)
     exact_coefficients <- function(t) {
         steps <- pmin(grid$N, as.integer(round(t / grid$time_step)))
         reference$coefficients[, steps + 1L, drop = FALSE]
     }
-    value <- kappa0_evolution(op, grid, data$initial, data$spatial_load, reference$forcing,
+    value <- solve_evolution(op, grid, data$initial, data$spatial_load, reference$forcing,
         grid, exact_coefficients, projection, forcing_mean = forcing_mean,
         exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
-    kappa0_zero_shift_order_diagnostics(data, spectrum, grid, reference, op, value, alpha)
+    zero_shift_order_diagnostics(data, spectrum, grid, reference, op, value, alpha)
 }
 
 # Use the same exact backward Euler reference for every order at a given alpha.
-cases <- kappa0_map_cases(alpha_vector, function(alpha) {
-    reference <- kappa0_discrete_be_coefficients(data, spectrum, grid, alpha, diffusion, AAA, OMEGA)
+cases <- map_cases(alpha_vector, function(alpha) {
+    reference <- discrete_be_coefficients(data, spectrum, grid, alpha, diffusion, AAA, OMEGA)
     rows <- lapply(m_vector, function(m) {
         run_order(alpha, m, reference)
     })
@@ -202,7 +202,7 @@ cases <- kappa0_map_cases(alpha_vector, function(alpha) {
 results <- do.call(rbind, cases)
 
 # The integer-power case gives a numerical noise scale for the isolated errors.
-reference <- kappa0_discrete_be_coefficients(data, spectrum, grid, 2, diffusion, AAA, OMEGA)
+reference <- discrete_be_coefficients(data, spectrum, grid, 2, diffusion, AAA, OMEGA)
 control <- run_order(2, min(m_vector), reference)
 results$noise_indicator <- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)
 results$resolved <- results$product_error > 100 * results$noise_indicator
@@ -220,7 +220,7 @@ settings <- list(study="m",T_final=T_final,kappa=0,gamma_star=gamma_star,
     alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
     initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
     initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_0,tau=tau_0,m=m_vector)
-result <- kappa0_study_result(list(results = results, rates = rates, control = control,
+result <- study_result(list(results = results, rates = rates, control = control,
     spectrum = spectrum$diagnostics), settings, "nonzero_mean_conv_in_m_isolated.Rmd", started)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)

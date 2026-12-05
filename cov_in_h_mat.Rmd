@@ -176,42 +176,42 @@ output_file <- paste0("data_files/", result_name)
 
 # Compile once before starting parallel cases.
 invisible(loadNamespace("rSPDE"))
-kappa0_compile_sampled_solver()
+compile_sampled_solver()
 
-time_grid <- kappa0_time_grid(T_final = T_final, target_step = tau_0)
+time_grid <- make_time_grid(T_final = T_final, target_step = tau_0)
 tau_0 <- time_grid$time_step
-g_average <- kappa0_average_sine_forcing(time_grid$times, A = AAA, omega = OMEGA)
+g_average <- average_sine_forcing(time_grid$times, A = AAA, omega = OMEGA)
 
 # Assemble the reference grid and evaluate the active modes on it.
 overkill_graph <- gets.graph.tadpole(h = h_star)
 overkill_graph$compute_fem()
 overkill_C <- overkill_graph$mesh$C
-reference_grid <- kappa0_time_grid(T_final = T_final, target_step = tau_star)
+reference_grid <- make_time_grid(T_final = T_final, target_step = tau_star)
 locations <- overkill_graph$get_mesh_locations()
 active_modes <- sort(unique(c(initial_modes, 7L)))
-exact_basis <- kappa0_mode_basis(locations, active_modes)
+exact_basis <- mode_basis(locations, active_modes)
 
 # Assemble each solver mesh and its reference projection once.
 meshes <- lapply(h_vector, function(h) {
     graph <- gets.graph.tadpole(h = h)
     graph$compute_fem()
-    data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+    data <- smooth_data(metricgraph_mesh(graph), initial_modes,
         initial_amplitude, forcing_amplitude)
     Psi <- graph$fem_basis(locations)
-    data$projection <- kappa0_prepare_reference_error(Psi, overkill_C, exact_basis)
+    data$projection <- prepare_reference_error(Psi, overkill_C, exact_basis)
     data
 })
 
 # Each worker reuses the same exact reference samples across the mesh sweep.
-cases <- kappa0_map_cases(alpha_vector, function(alpha) {
+cases <- map_cases(alpha_vector, function(alpha) {
     beta <- alpha / 2
-    reference <- kappa0_smooth_reference(NULL, meshes[[1L]], alpha, diffusion, AAA, OMEGA,
+    reference <- smooth_reference(NULL, meshes[[1L]], alpha, diffusion, AAA, OMEGA,
         basis = exact_basis, kappa = kappa)
     coefficients <- reference$coefficients(reference_grid$times[-1L])
     vapply(meshes, function(mesh) {
-        op <- kappa0_shifted_operator(mesh$G, mesh$C, beta, kappa, gamma_star,
+        op <- shifted_operator(mesh$G, mesh$C, beta, kappa, gamma_star,
                                       m_0, tau_0, diffusion)
-        kappa0_evolution(op, time_grid, mesh$initial, mesh$spatial_load, g_average, reference_grid,
+        solve_evolution(op, time_grid, mesh$initial, mesh$spatial_load, g_average, reference_grid,
             function(t) coefficients, mesh$projection)$error
     }, numeric(1))
 }, workers = workers)

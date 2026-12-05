@@ -171,35 +171,35 @@ The rational orders are $m=$ `r m_min`, ..., `r m_max`.
 output_file <- paste0("data_files/", result_name)
 
 # Assemble the FEM system once and use the same time grid for each order.
-time_grid <- kappa0_time_grid(T_final, tau_0)
+time_grid <- make_time_grid(T_final, tau_0)
 graph <- gets.graph.tadpole(h_0)
 graph$compute_fem()
-data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+data <- smooth_data(metricgraph_mesh(graph), initial_modes,
     initial_amplitude, forcing_amplitude)
-spectrum <- kappa0_discrete_spectrum(data$C, data$G, kappa)
+spectrum <- discrete_spectrum(data$C, data$G, kappa)
 
 # Compare sparse rational evolution with exact-discrete backward Euler.
-kappa0_compile_sampled_solver()
+compile_sampled_solver()
 m_vector <- seq.int(m_min, m_max)
 run_order <- function(m, reference, exact_states) {
     started <- proc.time()[["elapsed"]]
-    op <- kappa0_shifted_operator(data$G, data$C, reference$alpha / 2, kappa, gamma_star,
+    op <- shifted_operator(data$G, data$C, reference$alpha / 2, kappa, gamma_star,
         m, time_grid$time_step, diffusion)
-    value <- kappa0_evolution(op, time_grid, data$initial, data$spatial_load,
+    value <- solve_evolution(op, time_grid, data$initial, data$spatial_load,
         reference$forcing, time_grid, function(t) exact_states)
-    kappa0_positive_shift_order_diagnostics(data, spectrum, reference, time_grid, op, value, started)
+    positive_shift_order_diagnostics(data, spectrum, reference, time_grid, op, value, started)
 }
 
 rows <- list()
 for (alpha in alpha_vector) {
-    reference <- kappa0_discrete_be_coefficients(data, spectrum, time_grid, alpha, diffusion, AAA, OMEGA)
+    reference <- discrete_be_coefficients(data, spectrum, time_grid, alpha, diffusion, AAA, OMEGA)
     exact_states <- spectrum$vectors %*% reference$coefficients[, -1L, drop = FALSE]
     for (m in m_vector) {
         rows[[length(rows) + 1L]] <- run_order(m, reference, exact_states)
     }
 }
 results <- do.call(rbind, rows)
-control_reference <- kappa0_discrete_be_coefficients(data, spectrum, time_grid, 2, diffusion, AAA, OMEGA)
+control_reference <- discrete_be_coefficients(data, spectrum, time_grid, 2, diffusion, AAA, OMEGA)
 control_states <- spectrum$vectors %*% control_reference$coefficients[, -1L, drop = FALSE]
 control <- run_order(m_min, control_reference, control_states)
 results$noise_indicator <- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)

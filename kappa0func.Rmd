@@ -666,7 +666,7 @@ in the PDE.
 | `r1`, …, `rm` | Source residues \(\rho_j\) paired with the poles | `coefficients$residues` |
 | `k` | Source constant \(d_m\) | `coefficients$constant` |
 
-`kappa0_rational_coefficients()` uses a matching row when available.
+`rational_coefficients()` uses a matching row when available.
 For an exponent between tabulated values \(\beta_l\) and \(\beta_r\),
 it linearly interpolates each coefficient column \(g\):
 \[
@@ -682,7 +682,7 @@ intermediate exponent.
 
 ### Step 27. Convert the source poles into time-step poles
 
-In `kappa0_time_step_partial_fractions()`, `strength` denotes
+In `time_step_partial_fractions()`, `strength` denotes
 \(a=\tau\nu\gamma_\kappa^\beta\), and `denominator(y)` is
 \[
  D_m(y)=d_m+a+\sum_j\frac{\rho_j}{y-\eta_j}.
@@ -702,7 +702,7 @@ points from \(1\) to \(10^{12}\), with tolerance \(2\times10^{-12}\).
 It tests the two representations of the *time-step transfer*. It does not
 measure how closely the source function approximates \(y^{-\beta}\).
 
-### Function `kappa0_supported_rational_orders()`
+### Function `supported_rational_orders()`
 
 Lists the BRASIL orders for which the installed rSPDE package supplies coefficient tables.
 
@@ -712,14 +712,14 @@ Lists the BRASIL orders for which the installed rSPDE package supplies coefficie
 
 An integer vector of the orders available in the installed rSPDE tables.
 
-```{r fn-kappa0-supported-rational-orders, eval = TRUE}
-kappa0_supported_rational_orders <- function() {
+```{r fn-supported-rational-orders, eval = TRUE}
+supported_rational_orders <- function() {
     tables <- grep("^m_brasil[0-9]+t$", ls(asNamespace("rSPDE")), value = TRUE)
     sort(as.integer(sub("^m_brasil([0-9]+)t$", "\\1", tables)))
 }
 ```
 
-### Function `kappa0_rational_coefficients()`
+### Function `rational_coefficients()`
 
 Reads the source poles, residues, and constant term for order $m$ and exponent $\beta$.
 
@@ -734,9 +734,9 @@ Reads the source poles, residues, and constant term for order $m$ and exponent $
 
 A list with the sorted negative poles, corresponding positive residues, constant term, order, and exponent.
 
-```{r fn-kappa0-rational-coefficients, eval = TRUE}
-kappa0_rational_coefficients <- function(m, beta) {
-    stopifnot(length(m) == 1L, is.finite(m), m %in% kappa0_supported_rational_orders(), length(beta) == 1L, is.finite(beta),
+```{r fn-rational-coefficients, eval = TRUE}
+rational_coefficients <- function(m, beta) {
+    stopifnot(length(m) == 1L, is.finite(m), m %in% supported_rational_orders(), length(beta) == 1L, is.finite(beta),
         beta > 0, beta < 1)
     table <- get(paste0("m_brasil", m, "t"), envir = asNamespace("rSPDE"))
     tolerance <- 32 * .Machine$double.eps * max(1, abs(beta))
@@ -758,7 +758,7 @@ kappa0_rational_coefficients <- function(m, beta) {
 }
 ```
 
-### Function `kappa0_reciprocal_rational()`
+### Function `reciprocal_rational()`
 
 Evaluates the reciprocal-variable approximation $S_m(y)=r_m(1/y)$.
 
@@ -767,20 +767,20 @@ Evaluates the reciprocal-variable approximation $S_m(y)=r_m(1/y)$.
 **Arguments**
 
 - `y` — Evaluation points in the reciprocal variable $y=1/x$.
-- `coefficients` — The source poles, residues, and constant from `kappa0_rational_coefficients()`.
+- `coefficients` — The source poles, residues, and constant from `rational_coefficients()`.
 
 **Returns**
 
 The values of $S_m(y)$ in the order of `y`.
 
-```{r fn-kappa0-reciprocal-rational, eval = TRUE}
-kappa0_reciprocal_rational <- function(y, coefficients) {
+```{r fn-reciprocal-rational, eval = TRUE}
+reciprocal_rational <- function(y, coefficients) {
     stopifnot(all(is.finite(y)), all(y > 0))
     coefficients$constant + as.numeric((1/outer(y, coefficients$poles, "-")) %*% coefficients$residues)
 }
 ```
 
-### Function `kappa0_time_step_partial_fractions()`
+### Function `time_step_partial_fractions()`
 
 Computes the poles, residues, and constant term of the backward Euler transfer for the chosen time step and scaling.
 
@@ -796,8 +796,8 @@ Computes the poles, residues, and constant term of the backward Euler transfer f
 
 The time-step poles `p`, residues `r`, remainder `k`, and the measured reconstruction error.
 
-```{r fn-kappa0-time-step-partial-fractions, eval = TRUE}
-kappa0_time_step_partial_fractions <- function(coefficients, time_step, scaling) {
+```{r fn-time-step-partial-fractions, eval = TRUE}
+time_step_partial_fractions <- function(coefficients, time_step, scaling) {
     strength <- time_step * scaling
     stopifnot(length(strength) == 1L, is.finite(strength), strength > 0)
     p <- coefficients$poles
@@ -828,7 +828,7 @@ kappa0_time_step_partial_fractions <- function(coefficients, time_step, scaling)
     stopifnot(all(is.finite(c(poles, residues, remainder))), all(poles < 0), all(residues > 0), remainder >= 0,
         remainder < 1)
     y <- 10^seq(0, 12, length.out = 257L)
-    inverse <- kappa0_reciprocal_rational(y, coefficients)
+    inverse <- reciprocal_rational(y, coefficients)
     expected <- inverse/(inverse + strength)
     actual <- remainder + as.numeric((1/outer(y, poles, "-")) %*% residues)
     reconstruction_error <- max(abs(actual - expected))
@@ -842,13 +842,13 @@ kappa0_time_step_partial_fractions <- function(coefficients, time_step, scaling)
 ## Prepare the operator and advance the solution {#use-in-parallel-experiments}
 :::
 
-The notebooks call `kappa0_shifted_operator()` to build \(\mathbf{L}\),
+The notebooks call `shifted_operator()` to build \(\mathbf{L}\),
 choose \(\gamma_\kappa\), and form the shifted matrices. They pass the
-prepared operator to `kappa0_evolution()` together with the initial
+prepared operator to `solve_evolution()` together with the initial
 vector, time-averaged forcing and reference. The compiled solver factors
 the matrices once per run and reuses those factors at every step.
 
-### Function `kappa0_positive_scalar()`
+### Function `positive_scalar()`
 
 Checks whether an input is a single finite positive number.
 
@@ -862,13 +862,13 @@ Checks whether an input is a single finite positive number.
 
 A logical scalar.
 
-```{r fn-kappa0-positive-scalar, eval = TRUE}
-kappa0_positive_scalar <- function(x) {
+```{r fn-positive-scalar, eval = TRUE}
+positive_scalar <- function(x) {
     is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0
 }
 ```
 
-### Function `kappa0_shifted_operator()`
+### Function `shifted_operator()`
 
 Builds the shifted FEM matrices and the scalar mean factor for a fixed mesh, shift, and time step.
 
@@ -889,8 +889,8 @@ Builds the shifted FEM matrices and the scalar mean factor for a fixed mesh, shi
 
 An operator list containing the mass and shifted stiffness matrices, scale, and mean factor. It also contains the rational coefficients and shifted systems, or the single backward Euler matrix when $\beta=1$.
 
-```{r fn-kappa0-shifted-operator, eval = TRUE}
-kappa0_shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
+```{r fn-shifted-operator, eval = TRUE}
+shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
                                     diffusion = 1) {
     gamma <- max(kappa^2, gamma_star)
     L <- G + kappa^2 * C
@@ -901,8 +901,8 @@ kappa0_shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
         op$LHS <- C + time_step * diffusion * L
     } else {
         normalized <- L / gamma
-        op$coefficients <- kappa0_rational_coefficients(m, beta)
-        transfer <- kappa0_time_step_partial_fractions(op$coefficients, time_step, diffusion * gamma^beta)
+        op$coefficients <- rational_coefficients(m, beta)
+        transfer <- time_step_partial_fractions(op$coefficients, time_step, diffusion * gamma^beta)
         op$poles <- transfer$p
         op$residues <- transfer$r
         op$remainder <- transfer$k
@@ -913,7 +913,7 @@ kappa0_shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
 }
 ```
 
-### Function `kappa0_time_grid()`
+### Function `make_time_grid()`
 
 Builds a uniform time grid ending at $T$, with a step no larger than the requested one.
 
@@ -928,9 +928,9 @@ Builds a uniform time grid ending at $T$, with a step no larger than the request
 
 A list with the number of steps `N`, the actual step `time_step`, and `times` from zero to $T$.
 
-```{r fn-kappa0-time-grid, eval = TRUE}
-kappa0_time_grid <- function(T_final, target_step) {
-    stopifnot(kappa0_positive_scalar(T_final), kappa0_positive_scalar(target_step))
+```{r fn-make-time-grid, eval = TRUE}
+make_time_grid <- function(T_final, target_step) {
+    stopifnot(positive_scalar(T_final), positive_scalar(target_step))
     N <- max(1, ceiling(T_final/target_step))
     list(N = N, time_step = T_final/N, times = seq(0, T_final, length.out = N + 1))
 }
@@ -950,7 +950,7 @@ The evolution loop advances every solver step. At each requested
 reference time it accumulates the squared error and retains the current
 solution vector. A reference on the solver mesh can be compared directly.
 A fine-grid reference uses the projection and mass matrices prepared by
-`kappa0_prepare_reference_error()`. The nonzero-mean studies also request
+`prepare_reference_error()`. The nonzero-mean studies also request
 the discrete mass-balance diagnostics.
 
 ::: {.custom-box}
@@ -960,7 +960,7 @@ the discrete mass-balance diagnostics.
 The same compiled time loop advances all experiments at zero and positive
 shifts, including the rough spatial study on the full tadpole mesh.
 
-### Function `kappa0_prepare_reference_error()`
+### Function `prepare_reference_error()`
 
 Prepares the projection and mass matrices for comparing solver states with a reference evaluated on a finer mesh.
 
@@ -976,8 +976,8 @@ Prepares the projection and mass matrices for comparing solver states with a ref
 
 The projected reference basis, solver-space error metric, residual Gram matrix, and exact reference Gram matrix used to accumulate sampled errors.
 
-```{r fn-kappa0-prepare-reference-error, eval = TRUE}
-kappa0_prepare_reference_error <- function(Psi, reference_C, reference_basis) {
+```{r fn-prepare-reference-error, eval = TRUE}
+prepare_reference_error <- function(Psi, reference_C, reference_basis) {
     E <- as.matrix(reference_basis)
     stopifnot(nrow(Psi) == nrow(reference_C), nrow(E) == nrow(Psi))
     metric <- Matrix::forceSymmetric(as(Matrix::Matrix(Matrix::crossprod(Psi, reference_C %*% Psi), sparse = TRUE),
@@ -995,7 +995,7 @@ kappa0_prepare_reference_error <- function(Psi, reference_C, reference_basis) {
 }
 ```
 
-### Function `kappa0_average_sine_forcing()`
+### Function `average_sine_forcing()`
 
 Computes the exact average of the sine forcing over each solver interval.
 
@@ -1011,8 +1011,8 @@ Computes the exact average of the sine forcing over each solver interval.
 
 One average per time interval, preceded by a zero so entry $k+1$ corresponds to the interval ending at $t_k$.
 
-```{r fn-kappa0-average-sine-forcing, eval = TRUE}
-kappa0_average_sine_forcing <- function(time_seq, A = 1, omega = pi) {
+```{r fn-average-sine-forcing, eval = TRUE}
+average_sine_forcing <- function(time_seq, A = 1, omega = pi) {
     dt <- diff(time_seq)
     stopifnot(length(time_seq) >= 2L, all(is.finite(time_seq)), all(dt > 0))
     midpoint <- head(time_seq, -1) + dt/2
@@ -1025,7 +1025,7 @@ kappa0_average_sine_forcing <- function(time_seq, A = 1, omega = pi) {
 }
 ```
 
-### Function `kappa0_decayed_sine_convolution()`
+### Function `decayed_sine_convolution()`
 
 Evaluates the sine-forced part of a scalar mode with exponential decay.
 
@@ -1042,8 +1042,8 @@ Evaluates the sine-forced part of a scalar mode with exponential decay.
 
 The solution values contributed by the sine forcing with zero initial data.
 
-```{r fn-kappa0-decayed-sine-convolution, eval = TRUE}
-kappa0_decayed_sine_convolution <- function(t, rate, A = 1, omega = pi) {
+```{r fn-decayed-sine-convolution, eval = TRUE}
+decayed_sine_convolution <- function(t, rate, A = 1, omega = pi) {
     stopifnot(all(is.finite(t)), all(t >= 0), length(rate) == 1L, is.finite(rate), rate >= 0, is.finite(A), is.finite(omega))
     z <- (rate + (0+1i) * omega) * t
     small <- Mod(z) < 0.5
@@ -1066,7 +1066,7 @@ kappa0_decayed_sine_convolution <- function(t, rate, A = 1, omega = pi) {
 }
 ```
 
-### Function `kappa0_compile_sampled_solver()`
+### Function `compile_sampled_solver()`
 
 Compiles the shared C++ time step and error accumulator once per R session.
 
@@ -1078,12 +1078,12 @@ Compiles the shared C++ time step and error accumulator once per R session.
 
 **Returns**
 
-An invisible success value. The compiled routine becomes available to `kappa0_evolution()`.
+An invisible success value. The compiled routine becomes available to `solve_evolution()`.
 
-```{r fn-kappa0-compile-sampled-solver, eval = TRUE}
-kappa0_compile_sampled_solver <- function(cache_dir=tempdir()) {
-    target <- environment(kappa0_compile_sampled_solver)
-    if (!exists("kappa0_sampled_evolve_cpp", envir=target, inherits=FALSE))
+```{r fn-compile-sampled-solver, eval = TRUE}
+compile_sampled_solver <- function(cache_dir=tempdir()) {
+    target <- environment(compile_sampled_solver)
+    if (!exists("sampled_evolve_cpp", envir=target, inherits=FALSE))
         Rcpp::sourceCpp(code=r"----(
 // [[Rcpp::depends(RcppEigen)]]
 // [[Rcpp::plugins(cpp11)]]
@@ -1098,7 +1098,7 @@ using Eigen::SparseMatrix;
 typedef Eigen::SimplicialLLT<SparseMatrix<double> > SmoothFactor;
 
 // [[Rcpp::export]]
-Rcpp::List kappa0_sampled_evolve_cpp(
+Rcpp::List sampled_evolve_cpp(
     const Eigen::MappedSparseMatrix<double>& C_in,
     Rcpp::List matrices, VectorXd residues, double remainder,
     VectorXd initial, VectorXd load, VectorXd forcing,
@@ -1239,7 +1239,7 @@ Rcpp::List kappa0_sampled_evolve_cpp(
 }
 ```
 
-### Function `kappa0_evolution()`
+### Function `solve_evolution()`
 
 Advances every backward Euler step and accumulates the space–time error at the reference times. It returns the final vector and the error.
 
@@ -1247,14 +1247,14 @@ Advances every backward Euler step and accumulates the space–time error at the
 
 **Arguments**
 
-- `op` — The prepared operator from `kappa0_shifted_operator()`.
+- `op` — The prepared operator from `shifted_operator()`.
 - `grid` — The solver time grid with the same step size as `op`.
 - `initial` — The nodal FEM coefficients at time zero.
 - `load` — The spatial FEM load vector multiplied by the time-dependent forcing.
 - `forcing` — The interval averages of the scalar forcing, indexed by solver time node with an initial placeholder.
 - `reference_grid` — The grid of requested error samples. Its initial and final times match `grid`.
 - `coefficients` — A function of the reference times that returns a matrix with one column per time. The rows are reference modes when a projection is supplied, or solver nodal values otherwise.
-- `projection` — The error projection from `kappa0_prepare_reference_error()`, or `NULL` if the reference is already given on the solver mesh.
+- `projection` — The error projection from `prepare_reference_error()`, or `NULL` if the reference is already given on the solver mesh.
 - `forcing_mean` — The constant-in-time spatial mean of the forcing, added separately as a constant load.
 - `split_mean` — Whether to advance and restore the scalar mean separately. Use `FALSE` for a trajectory already restricted to the centered component.
 - `exact_mass_initial`, `exact_mass_rate` — The intercept and slope of an optional affine exact mass law, typically used for the zero-shift studies.
@@ -1264,8 +1264,8 @@ Advances every backward Euler step and accumulates the space–time error at the
 
 The sampled space–time error, final nodal vector, number of solver steps, final mass, and any requested mass diagnostics.
 
-```{r fn-kappa0-evolution, eval = TRUE}
-kappa0_evolution <- function(op, grid, initial, load, forcing, reference_grid,
+```{r fn-solve-evolution, eval = TRUE}
+solve_evolution <- function(op, grid, initial, load, forcing, reference_grid,
                                  coefficients, projection = NULL, forcing_mean=0,
                                  split_mean=TRUE, exact_mass_initial=NA_real_, exact_mass_rate=NA_real_,
                                  monitor_mass = is.finite(exact_mass_initial) && is.finite(exact_mass_rate)) {
@@ -1282,7 +1282,7 @@ kappa0_evolution <- function(op, grid, initial, load, forcing, reference_grid,
               length(forcing) == length(grid$times), ncol(coef) == length(times),
               all(is.finite(weights) & weights > 0), targets[1L] >= 1L,
               tail(targets, 1L) == grid$N)
-    kappa0_compile_sampled_solver()
+    compile_sampled_solver()
     matrices <- if(op$beta==1) list(op$LHS) else op$partial_fraction_terms
     residues <- if(op$beta==1) 1 else op$residues
     remainder <- if(op$beta==1) 0 else op$remainder
@@ -1295,7 +1295,7 @@ kappa0_evolution <- function(op, grid, initial, load, forcing, reference_grid,
     stopifnot(nrow(projection$projection) == length(initial),
               identical(dim(projection$metric), dim(op$C)),
               nrow(coef) == if (nodal_reference) length(initial) else ncol(projection$projection))
-    kappa0_sampled_evolve_cpp(general(op$C),lapply(matrices,general),residues,remainder,
+    sampled_evolve_cpp(general(op$C),lapply(matrices,general),residues,remainder,
         as.numeric(initial),as.numeric(load),as.numeric(forcing),projection$projection,
         general(projection$metric),projection$residual_gram,projection$exact_gram,coef,
         targets,weights,grid$time_step,forcing_mean,split_mean,mean_factor,
@@ -1326,7 +1326,7 @@ integrate their sine and cosine modes against the hat functions analytically.
 The initial coefficients come from a mass solve. The quadrature nodes and
 weights below come from the symmetric Jacobi matrix.
 
-### Function `kappa0_gauss()`
+### Function `gauss_legendre()`
 
 Returns the Gauss quadrature nodes and weights used on mesh elements.
 
@@ -1340,9 +1340,9 @@ Returns the Gauss quadrature nodes and weights used on mesh elements.
 
 The nodes `x` and weights `w` on $[-1,1]$.
 
-```{r fn-kappa0-gauss, eval = TRUE}
-kappa0_gauss <- function(order = 10L) {
-    stopifnot(kappa0_positive_scalar(order), order == floor(order), order >= 2)
+```{r fn-gauss-legendre, eval = TRUE}
+gauss_legendre <- function(order = 10L) {
+    stopifnot(positive_scalar(order), order == floor(order), order >= 2)
     j <- seq_len(order - 1L)
     J <- matrix(0, order, order)
     J[cbind(j, j + 1L)] <- J[cbind(j + 1L, j)] <- j/sqrt(4*j^2 - 1)
@@ -1352,7 +1352,7 @@ kappa0_gauss <- function(order = 10L) {
 }
 ```
 
-### Function `kappa0_assemble_load()`
+### Function `assemble_load()`
 
 Integrates a spatial function against the FEM hat functions to form a load vector.
 
@@ -1360,7 +1360,7 @@ Integrates a spatial function against the FEM hat functions to form a load vecto
 
 **Arguments**
 
-- `mesh` — The FEM matrices and element endpoints from `kappa0_metricgraph_mesh()`.
+- `mesh` — The FEM matrices and element endpoints from `metricgraph_mesh()`.
 - `fun` — A function of edge index and physical edge coordinate giving the spatial data to integrate.
 - `quadrature` — The quadrature rule reused on each element.
 
@@ -1368,8 +1368,8 @@ Integrates a spatial function against the FEM hat functions to form a load vecto
 
 The integrated FEM load in the mesh’s node order.
 
-```{r fn-kappa0-assemble-load, eval = TRUE}
-kappa0_assemble_load <- function(mesh, fun, quadrature = kappa0_gauss()) {
+```{r fn-assemble-load, eval = TRUE}
+assemble_load <- function(mesh, fun, quadrature = gauss_legendre()) {
     out <- numeric(nrow(mesh$C))
     for (j in seq_len(nrow(mesh$elements))) {
         e <- mesh$elements[j, ]
@@ -1385,7 +1385,7 @@ kappa0_assemble_load <- function(mesh, fun, quadrature = kappa0_gauss()) {
 }
 ```
 
-### Function `kappa0_phi()`
+### Function `first_loop_sine()`
 
 Evaluates the first sine mode on the loop and gives zero on the stem.
 
@@ -1400,11 +1400,11 @@ Evaluates the first sine mode on the loop and gives zero on the stem.
 
 The values of the first loop sine mode $\phi_1$.
 
-```{r fn-kappa0-phi, eval = TRUE}
-kappa0_phi <- function(edge, x) if (edge == 2L) sin(2*pi*x) else rep(0, length(x))
+```{r fn-first-loop-sine, eval = TRUE}
+first_loop_sine <- function(edge, x) if (edge == 2L) sin(2*pi*x) else rep(0, length(x))
 ```
 
-### Function `kappa0_tadpole_data()`
+### Function `tadpole_data()`
 
 Projects the initial data and assembles the forcing load for the vanishing-shift experiment.
 
@@ -1412,16 +1412,16 @@ Projects the initial data and assembles the forcing load for the vanishing-shift
 
 **Arguments**
 
-- `mesh` — The assembled MetricGraph mesh in the format returned by `kappa0_metricgraph_mesh()`.
+- `mesh` — The assembled MetricGraph mesh in the format returned by `metricgraph_mesh()`.
 
 **Returns**
 
 The mesh, FEM matrices, projected initial data, and constant-in-time spatial load.
 
-```{r fn-kappa0-tadpole-data, eval = TRUE}
-kappa0_tadpole_data <- function(mesh) {
+```{r fn-tadpole-data, eval = TRUE}
+tadpole_data <- function(mesh) {
     c_one <- as.numeric(mesh$C %*% rep(1, nrow(mesh$C)))
-    phi_load <- kappa0_assemble_load(mesh, kappa0_phi)
+    phi_load <- assemble_load(mesh, first_loop_sine)
     # Enforce the analytically known zero integral at quadrature roundoff.
     phi_load <- phi_load - sum(phi_load)/sum(c_one) * c_one
     initial_load <- spatial_load <- c_one + phi_load
@@ -1431,7 +1431,7 @@ kappa0_tadpole_data <- function(mesh) {
 }
 ```
 
-### Function `kappa0_l2_norm()`
+### Function `l2_norm()`
 
 Computes the FEM spatial norm of a coefficient vector using the mass matrix.
 
@@ -1446,8 +1446,8 @@ Computes the FEM spatial norm of a coefficient vector using the mass matrix.
 
 The FEM norm $\sqrt{\mathbf u^\top\mathbf C\mathbf u}$.
 
-```{r fn-kappa0-l2-norm, eval = TRUE}
-kappa0_l2_norm <- function(C, u) {
+```{r fn-l2-norm, eval = TRUE}
+l2_norm <- function(C, u) {
     sqrt(max(0, sum(u * as.numeric(C %*% u))))
 }
 ```
@@ -1469,7 +1469,7 @@ All remaining eigenvalues must be positive. Residual and mass
 orthogonality checks detect an invalid decomposition. The dimension
 guard runs before dense allocation.
 
-### Function `kappa0_discrete_spectrum()`
+### Function `discrete_spectrum()`
 
 Computes the complete generalized eigensystem of the shifted FEM operator. It diagonalizes the unshifted stiffness matrix on the mean-zero subspace, shifts the eigenvalues, and places the normalized constant mode first.
 
@@ -1486,10 +1486,10 @@ Computes the complete generalized eigensystem of the shifted FEM operator. It di
 
 The eigenvalues, mass-orthonormal eigenvectors, and decomposition diagnostics.
 
-```{r fn-kappa0-discrete-spectrum, eval = TRUE}
-kappa0_discrete_spectrum <- function(C, G, kappa = 0, max_dimension = 1200L) {
+```{r fn-discrete-spectrum, eval = TRUE}
+discrete_spectrum <- function(C, G, kappa = 0, max_dimension = 1200L) {
     n <- nrow(C)
-    stopifnot(kappa0_positive_scalar(max_dimension), n >= 2L,
+    stopifnot(positive_scalar(max_dimension), n >= 2L,
               n <= max_dimension, n == ncol(C), identical(dim(C), dim(G)))
     # Twenty dense n-by-n arrays is a conservative peak-storage estimate.
     estimated_dense_mib <- 20 * 8 * as.double(n)^2/1024^2
@@ -1536,7 +1536,7 @@ For the mean-zero experiment the reference has exactly 17 active
 columns. Only an explicitly requested nonzero-mean test appends the
 function one with coefficient `initial_mean + forcing_mean*t`.
 
-### Function `kappa0_mode_table()`
+### Function `mode_table()`
 
 Lists the frequencies and mode types of the numbered tadpole eigenfunctions.
 
@@ -1550,8 +1550,8 @@ Lists the frequencies and mode types of the numbered tadpole eigenfunctions.
 
 A table of the frequency indices and mode types, beginning with the constant mode.
 
-```{r fn-kappa0-mode-table, eval = TRUE}
-kappa0_mode_table <- function(max_mode = 21L) {
+```{r fn-mode-table, eval = TRUE}
+mode_table <- function(max_mode = 21L) {
     table <- data.frame(k = 0L, kind = "constant")
     for (k in seq_len(max_mode)) {
         table <- rbind(table, data.frame(k = k, kind = "phi"))
@@ -1561,7 +1561,7 @@ kappa0_mode_table <- function(max_mode = 21L) {
 }
 ```
 
-### Function `kappa0_mode_trig()`
+### Function `mode_trig()`
 
 Returns the trigonometric representation of one eigenmode on one graph edge.
 
@@ -1576,8 +1576,8 @@ Returns the trigonometric representation of one eigenmode on one graph edge.
 
 The coefficients `A` and `B` of the cosine and sine on that edge.
 
-```{r fn-kappa0-mode-trig, eval = TRUE}
-kappa0_mode_trig <- function(mode, edge) {
+```{r fn-mode-trig, eval = TRUE}
+mode_trig <- function(mode, edge) {
     k <- mode$k
     A <- B <- 0
     if (k==0L) A <- 1/sqrt(3)
@@ -1590,7 +1590,7 @@ kappa0_mode_trig <- function(mode, edge) {
 }
 ```
 
-### Function `kappa0_mode_basis()`
+### Function `mode_basis()`
 
 Evaluates the selected tadpole eigenmodes at the supplied graph locations.
 
@@ -1605,15 +1605,15 @@ Evaluates the selected tadpole eigenmodes at the supplied graph locations.
 
 A matrix with one column for each requested mode.
 
-```{r fn-kappa0-mode-basis, eval = TRUE}
-kappa0_mode_basis <- function(locations, modes) {
-    table <- kappa0_mode_table(max(modes))
+```{r fn-mode-basis, eval = TRUE}
+mode_basis <- function(locations, modes) {
+    table <- mode_table(max(modes))
     vapply(modes, function(j) {
         out <- numeric(nrow(locations))
         for (edge in 1:2) {
             ids <- which(locations[,1L]==edge)
             x <- locations[ids,2L]*c(1,2)[edge]
-            ab <- kappa0_mode_trig(table[j,],edge)
+            ab <- mode_trig(table[j,],edge)
             out[ids] <- ab[1L]*cos(table$k[j]*pi*x/2) + ab[2L]*sin(table$k[j]*pi*x/2)
         }
         out
@@ -1621,7 +1621,7 @@ kappa0_mode_basis <- function(locations, modes) {
 }
 ```
 
-### Function `kappa0_trig_hat_pair()`
+### Function `trig_hat_pair()`
 
 Integrates a trigonometric function against the two local hat functions on an element.
 
@@ -1637,8 +1637,8 @@ Integrates a trigonometric function against the two local hat functions on an el
 
 Two columns containing the integrals against the left and right hat functions.
 
-```{r fn-kappa0-trig-hat-pair, eval = TRUE}
-kappa0_trig_hat_pair <- function(a,b,w,A,B) {
+```{r fn-trig-hat-pair, eval = TRUE}
+trig_hat_pair <- function(a,b,w,A,B) {
     h <- b-a
     z <- w*h/2
     theta <- w*(a+b)/2
@@ -1654,7 +1654,7 @@ kappa0_trig_hat_pair <- function(a,b,w,A,B) {
 }
 ```
 
-### Function `kappa0_mode_load()`
+### Function `mode_load()`
 
 Assembles the FEM load vector for one tadpole eigenmode from analytic element integrals.
 
@@ -1669,15 +1669,15 @@ Assembles the FEM load vector for one tadpole eigenmode from analytic element in
 
 The FEM load vector for mode `j` in solver node order.
 
-```{r fn-kappa0-mode-load, eval = TRUE}
-kappa0_mode_load <- function(mesh, j) {
-    mode <- kappa0_mode_table(j)[j,]
+```{r fn-mode-load, eval = TRUE}
+mode_load <- function(mesh, j) {
+    mode <- mode_table(j)[j,]
     elements <- mesh$elements
     pair <- matrix(0,nrow(elements),2L)
     for (edge in 1:2) {
         ids <- which(elements$edge==edge)
-        ab <- kappa0_mode_trig(mode,edge)
-        pair[ids,] <- kappa0_trig_hat_pair(elements$a[ids],elements$b[ids],
+        ab <- mode_trig(mode,edge)
+        pair[ids,] <- trig_hat_pair(elements$a[ids],elements$b[ids],
                                          mode$k*pi/2,ab[1L],ab[2L])
     }
     summed <- rowsum(c(pair[,1L],pair[,2L]), c(elements$left,elements$right), reorder=FALSE)
@@ -1691,7 +1691,7 @@ kappa0_mode_load <- function(mesh, j) {
 }
 ```
 
-### Function `kappa0_smooth_data()`
+### Function `smooth_data()`
 
 Prepares the projected initial vector and spatial forcing load on the supplied mesh for the smooth studies.
 
@@ -1710,25 +1710,25 @@ Prepares the projected initial vector and spatial forcing load on the supplied m
 
 The mesh and FEM matrices, the projected initial vector, the spatial load, and the supplied mode and mean settings.
 
-```{r fn-kappa0-smooth-data, eval = TRUE}
-kappa0_smooth_data <- function(mesh, initial_modes=c(5L,6L,8:21), initial_amplitude=10,
+```{r fn-smooth-data, eval = TRUE}
+smooth_data <- function(mesh, initial_modes=c(5L,6L,8:21), initial_amplitude=10,
                                forcing_amplitude=10, initial_mean=0, forcing_mean=0) {
     stopifnot(length(initial_modes)>=1L, !anyDuplicated(initial_modes),
               all(initial_modes>=2L), all(initial_modes==as.integer(initial_modes)),
               all(is.finite(c(initial_amplitude,forcing_amplitude,initial_mean,forcing_mean))))
     C <- mesh$C
     c_one <- as.numeric(C %*% rep(1,nrow(C)))
-    loads <- vapply(initial_modes,function(j) kappa0_mode_load(mesh,j),numeric(nrow(C)))
+    loads <- vapply(initial_modes,function(j) mode_load(mesh,j),numeric(nrow(C)))
     b0 <- initial_mean*c_one+initial_amplitude/sqrt(length(initial_modes))*rowSums(loads)
     initial <- as.numeric(Matrix::solve(C,b0))
     list(mesh=mesh, C=C, G=mesh$G, initial=initial,
-         spatial_load=forcing_amplitude*kappa0_mode_load(mesh,7L),
+         spatial_load=forcing_amplitude*mode_load(mesh,7L),
          initial_modes=initial_modes, initial_amplitude=initial_amplitude,
          forcing_amplitude=forcing_amplitude, initial_mean=initial_mean, forcing_mean=forcing_mean)
 }
 ```
 
-### Function `kappa0_smooth_reference()`
+### Function `smooth_reference()`
 
 Builds the smooth continuum reference in its analytic modes for a given shift. Includes the constant mode when the data have a mean.
 
@@ -1738,7 +1738,7 @@ Builds the smooth continuum reference in its analytic modes for a given shift. I
 
 - `locations` — The edge indices and normalized coordinates of the fine mesh nodes.
 - `kappa` — The operator shift in the modal decay rates.
-- `data` — The smooth experiment data from `kappa0_smooth_data()`.
+- `data` — The smooth experiment data from `smooth_data()`.
 - `alpha` — The fractional order $\alpha$.
 - `diffusion` — The diffusion coefficient $\nu$.
 - `A`, `omega` — The amplitude and angular frequency of the sinusoidal time factor.
@@ -1748,16 +1748,16 @@ Builds the smooth continuum reference in its analytic modes for a given shift. I
 
 The reference basis, a function that evaluates its time coefficients, and the modal decay rates.
 
-```{r fn-kappa0-smooth-reference, eval = TRUE}
-kappa0_smooth_reference <- function(locations, data, alpha, diffusion, A = 1, omega = pi,
+```{r fn-smooth-reference, eval = TRUE}
+smooth_reference <- function(locations, data, alpha, diffusion, A = 1, omega = pi,
                                     basis = NULL, kappa = 0) {
     modes <- sort(unique(c(data$initial_modes, 7L)))
     include_mean <- data$initial_mean != 0 || data$forcing_mean != 0
     if (is.null(basis)) {
-        basis <- kappa0_mode_basis(locations, modes)
+        basis <- mode_basis(locations, modes)
         if (include_mean) basis <- cbind(basis, 1)
     }
-    table <- kappa0_mode_table(max(modes))
+    table <- mode_table(max(modes))
     rates <- diffusion * (kappa^2 + (table$k[modes] * pi / 2)^2)^(alpha / 2)
     mean_rate <- diffusion * kappa^alpha
     initial <- data$initial_amplitude / sqrt(length(data$initial_modes)) *
@@ -1769,7 +1769,7 @@ kappa0_smooth_reference <- function(locations, data, alpha, diffusion, A = 1, om
         for (j in seq_along(rates))
             out[j, ] <- initial[j] * exp(-rates[j] * t)
         out[forcing_row, ] <- out[forcing_row, ] + data$forcing_amplitude *
-            kappa0_decayed_sine_convolution(t, rates[forcing_row], A, omega)
+            decayed_sine_convolution(t, rates[forcing_row], A, omega)
         if (!include_mean) return(out)
         mean <- if (mean_rate == 0) data$initial_mean + data$forcing_mean * t
                 else data$initial_mean * exp(-mean_rate * t) -
@@ -1780,7 +1780,7 @@ kappa0_smooth_reference <- function(locations, data, alpha, diffusion, A = 1, om
 }
 ```
 
-### Function `kappa0_sampled_mean_error()`
+### Function `sampled_mean_error()`
 
 Computes the squared space–time contribution of the constant mode when the right-constant solution is sampled against the continuous mean.
 
@@ -1797,8 +1797,8 @@ Computes the squared space–time contribution of the constant mode when the rig
 
 The sampled squared error contributed by the mean.
 
-```{r fn-kappa0-sampled-mean-error, eval = TRUE}
-kappa0_sampled_mean_error <- function(grid, ref_grid, forcing_mean, graph_length = 3) {
+```{r fn-sampled-mean-error, eval = TRUE}
+sampled_mean_error <- function(grid, ref_grid, forcing_mean, graph_length = 3) {
     times <- ref_grid$times[-1L]
     steps <- findInterval(times, grid$times, left.open = TRUE)
     difference <- forcing_mean * (grid$times[steps + 1L] - times)
@@ -1806,7 +1806,7 @@ kappa0_sampled_mean_error <- function(grid, ref_grid, forcing_mean, graph_length
 }
 ```
 
-### Function `kappa0_map_cases()`
+### Function `map_cases()`
 
 Runs independent experiment cases with the requested number of workers and returns the results in input order.
 
@@ -1822,8 +1822,8 @@ Runs independent experiment cases with the requested number of workers and retur
 
 A list of results in the order of `cases`.
 
-```{r fn-kappa0-map-cases, eval = TRUE}
-kappa0_map_cases <- function(cases, FUN, workers = 1L) {
+```{r fn-map-cases, eval = TRUE}
+map_cases <- function(cases, FUN, workers = 1L) {
     run <- function(case) tryCatch(list(value = FUN(case)),
         error = function(e) list(error = conditionMessage(e)))
     values <- if (workers > 1L && length(cases) > 1L && .Platform$OS.type == "unix") {
@@ -1840,7 +1840,7 @@ kappa0_map_cases <- function(cases, FUN, workers = 1L) {
 }
 ```
 
-### Function `kappa0_discrete_be_coefficients()`
+### Function `discrete_be_coefficients()`
 
 Evolves the exact-discrete backward Euler reference in the full FEM eigenbasis at zero or positive shift.
 
@@ -1859,8 +1859,8 @@ Evolves the exact-discrete backward Euler reference in the full FEM eigenbasis a
 
 The modal coefficient history, forcing averages, modal load components, and decay rates.
 
-```{r fn-kappa0-discrete-be-coefficients, eval = TRUE}
-kappa0_discrete_be_coefficients <- function(data,spectrum,grid,alpha,diffusion,A=1,omega=pi) {
+```{r fn-discrete-be-coefficients, eval = TRUE}
+discrete_be_coefficients <- function(data,spectrum,grid,alpha,diffusion,A=1,omega=pi) {
     V <- spectrum$vectors
     y <- as.numeric(Matrix::crossprod(V,data$C %*% data$initial))
     f <- as.numeric(Matrix::crossprod(V,data$spatial_load))
@@ -1868,7 +1868,7 @@ kappa0_discrete_be_coefficients <- function(data,spectrum,grid,alpha,diffusion,A
     fc <- as.numeric(Matrix::crossprod(V,data$forcing_mean*c_one))
     rates <- diffusion*spectrum$values^(alpha/2)
     H <- 1/(1+grid$time_step*rates)
-    forcing <- kappa0_average_sine_forcing(grid$times,A,omega)
+    forcing <- average_sine_forcing(grid$times,A,omega)
     coefficients <- matrix(0,length(y),grid$N+1L); coefficients[,1L] <- y
     for(k in seq_len(grid$N)) {
         y <- H*(y+grid$time_step*(f*forcing[k+1L]+fc))
@@ -1879,7 +1879,7 @@ kappa0_discrete_be_coefficients <- function(data,spectrum,grid,alpha,diffusion,A
 }
 ```
 
-### Function `kappa0_zero_shift_order_diagnostics()`
+### Function `zero_shift_order_diagnostics()`
 
 Compares the sparse zero-shift result with its modal counterpart and collects error and mass diagnostics.
 
@@ -1892,15 +1892,15 @@ Compares the sparse zero-shift result with its modal counterpart and collects er
 - `grid` — The solver time grid.
 - `reference` — The exact-discrete backward Euler reference on that grid.
 - `op` — The prepared rational time-step operator.
-- `value` — The result from `kappa0_evolution()` for this order.
+- `value` — The result from `solve_evolution()` for this order.
 - `alpha` — The fractional order for the case.
 
 **Returns**
 
 One row with the isolated error, modal comparison, final-state difference, and mass-balance diagnostics.
 
-```{r fn-kappa0-zero-shift-order-diagnostics, eval = TRUE}
-kappa0_zero_shift_order_diagnostics <- function(data, spectrum, grid, reference, op, value, alpha) {
+```{r fn-zero-shift-order-diagnostics, eval = TRUE}
+zero_shift_order_diagnostics <- function(data, spectrum, grid, reference, op, value, alpha) {
     n <- nrow(data$C)
     gamma_star <- op$gamma
     diffusion <- op$diffusion
@@ -1908,7 +1908,7 @@ kappa0_zero_shift_order_diagnostics <- function(data, spectrum, grid, reference,
     H <- rep(1,n)
     if(alpha==2) H <- 1/(1+grid$time_step*diffusion*spectrum$values)
     else {
-        S <- kappa0_reciprocal_rational(spectrum$values[-1L]/gamma_star,op$coefficients)
+        S <- reciprocal_rational(spectrum$values[-1L]/gamma_star,op$coefficients)
         H[-1L] <- S/(S+grid$time_step*diffusion*gamma_star^(alpha/2))
     }
     y <- reference$coefficients[,1L]; total <- 0
@@ -1918,7 +1918,7 @@ kappa0_zero_shift_order_diagnostics <- function(data, spectrum, grid, reference,
         total <- total+grid$time_step*sum(dy^2)
     }
     modal_error <- sqrt(total)
-    gap <- kappa0_l2_norm(data$C,value$final_state-as.numeric(spectrum$vectors %*% y))
+    gap <- l2_norm(data$C,value$final_state-as.numeric(spectrum$vectors %*% y))
     data.frame(alpha=alpha,m=m,axis=m,error=value$error,product_error=modal_error,
         absolute_error_disagreement=abs(value$error-modal_error),final_state_gap_C=gap,
         max_mass_error=value$max_mass_error,max_exact_mass_error=value$max_exact_mass_error)
@@ -1933,7 +1933,7 @@ Both workflows record the parameter values, source hashes, package versions,
 and generation time. The mass-balance measurements and integer-power control
 are part of the numerical results.
 
-### Function `kappa0_study_result()`
+### Function `study_result()`
 
 Adds the experiment parameters, source hashes, package versions, and timing to the results before saving.
 
@@ -1950,8 +1950,8 @@ Adds the experiment parameters, source hashes, package versions, and timing to t
 
 The annotated results, including parameters, checksums, package versions, and elapsed time.
 
-```{r fn-kappa0-study-result, eval = TRUE}
-kappa0_study_result <- function(result, cfg, notebook_file, started) {
+```{r fn-study-result, eval = TRUE}
+study_result <- function(result, cfg, notebook_file, started) {
     result$mass_error_definition <- list(
         max_mass_error="maximum absolute mass residual against accumulated discrete recurrence",
         max_exact_mass_error="max over every time node including t0 of abs(1^T C U_k - 3*(initial_mean+forcing_mean*t_k))")
@@ -2001,7 +2001,7 @@ gets.graph.tadpole <- function(h) {
 }
 ```
 
-### Function `kappa0_metricgraph_mesh()`
+### Function `metricgraph_mesh()`
 
 Exposes the element endpoints and FEM matrices of a MetricGraph mesh in the format used by the load assembler.
 
@@ -2013,8 +2013,8 @@ Exposes the element endpoints and FEM matrices of a MetricGraph mesh in the form
 
 The mass and stiffness matrices and the element endpoints in MetricGraph node order.
 
-```{r fn-kappa0-metricgraph-mesh, eval = TRUE}
-kappa0_metricgraph_mesh <- function(graph) {
+```{r fn-metricgraph-mesh, eval = TRUE}
+metricgraph_mesh <- function(graph) {
     points <- graph$mesh$PtE
     lengths <- graph$get_edge_lengths()
     elements <- do.call(rbind, lapply(1:2, function(edge) {
@@ -2029,7 +2029,7 @@ kappa0_metricgraph_mesh <- function(graph) {
 }
 ```
 
-### Function `kappa0_isolated_rational_rates()`
+### Function `isolated_rational_rates()`
 
 Evaluates the effective rational diffusion rates on the supplied discrete eigenvalues.
 
@@ -2045,10 +2045,10 @@ Evaluates the effective rational diffusion rates on the supplied discrete eigenv
 
 The effective diffusion rate corresponding to each supplied eigenvalue.
 
-```{r fn-kappa0-isolated-rational-rates, eval = TRUE}
-kappa0_isolated_rational_rates <- function(eigenvalues, alpha, op) {
+```{r fn-isolated-rational-rates, eval = TRUE}
+isolated_rational_rates <- function(eigenvalues, alpha, op) {
     if (alpha == 2) return(op$diffusion * eigenvalues)
-    op$diffusion * op$gamma^(alpha / 2) / kappa0_reciprocal_rational(eigenvalues / op$gamma, op$coefficients)
+    op$diffusion * op$gamma^(alpha / 2) / reciprocal_rational(eigenvalues / op$gamma, op$coefficients)
 }
 ```
 
@@ -2076,7 +2076,7 @@ isolated_beta_bracket <- function(m,beta) {
 }
 ```
 
-### Function `kappa0_positive_shift_order_diagnostics()`
+### Function `positive_shift_order_diagnostics()`
 
 Compares the sparse isolated-order result with an independent modal evolution and reports their agreement.
 
@@ -2089,7 +2089,7 @@ Compares the sparse isolated-order result with an independent modal evolution an
 - `reference` — The exact-discrete backward Euler reference.
 - `grid` — The common time grid used for both trajectories.
 - `op` — The prepared rational operator for this case.
-- `sparse` — The output of `kappa0_evolution()` for this order.
+- `sparse` — The output of `solve_evolution()` for this order.
 - `started` — The elapsed-time reading when the case started.
 - `excitation_tolerance` — Relative threshold for deciding which modes are excited by the initial data or forcing.
 
@@ -2097,13 +2097,13 @@ Compares the sparse isolated-order result with an independent modal evolution an
 
 One diagnostic row with the isolated error, modal cross-check, rate errors, and timing.
 
-```{r fn-kappa0-positive-shift-order-diagnostics, eval = TRUE}
-kappa0_positive_shift_order_diagnostics <- function(data, spectrum, reference, grid, op, sparse,
+```{r fn-positive-shift-order-diagnostics, eval = TRUE}
+positive_shift_order_diagnostics <- function(data, spectrum, reference, grid, op, sparse,
                                                     started, excitation_tolerance = 1e-8) {
     m <- op$m
     constant <- 1L
     rates <- reference$rates
-    rates[-constant] <- kappa0_isolated_rational_rates(spectrum$values[-constant], reference$alpha, op)
+    rates[-constant] <- isolated_rational_rates(spectrum$values[-constant], reference$alpha, op)
     mu <- 1/(1 + grid$time_step * rates)
     mu[constant] <- op$mean_factor
     y <- reference$coefficients[, 1L]
@@ -2147,7 +2147,7 @@ The experiment takes the sum of the constant function and the first loop sine
 as both initial data and forcing. The scalar response below gives the time
 coefficient of each exact mode.
 
-### Function `kappa0_constant_forcing_response()`
+### Function `constant_forcing_response()`
 
 Evaluates the scalar response to unit initial data and constant unit forcing, with an optional backward Euler step count.
 
@@ -2163,8 +2163,8 @@ Evaluates the scalar response to unit initial data and constant unit forcing, wi
 
 The scalar response for unit initial value and constant unit forcing.
 
-```{r fn-kappa0-constant-forcing-response, eval = TRUE}
-kappa0_constant_forcing_response <- function(rate,t,N=NULL) {
+```{r fn-constant-forcing-response, eval = TRUE}
+constant_forcing_response <- function(rate,t,N=NULL) {
     if(rate==0) return(1+t)
     log_decay <- if(is.null(N)) -rate*t else -N*log1p(rate*t/N)
     exp(log_decay)-expm1(log_decay)/rate

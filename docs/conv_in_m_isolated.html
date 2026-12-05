@@ -659,35 +659,35 @@ Computation</h2>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;data_files/&quot;</span>, result_name)</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co"># Assemble the FEM system once and use the same time grid for each order.</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>time_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau_0)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>time_grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau_0)</span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(h_0)</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>graph<span class="sc">$</span><span class="fu">compute_fem</span>()</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_data</span>(<span class="fu">kappa0_metricgraph_mesh</span>(graph), initial_modes,</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">smooth_data</span>(<span class="fu">metricgraph_mesh</span>(graph), initial_modes,</span>
 <span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>    initial_amplitude, forcing_amplitude)</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>spectrum <span class="ot">&lt;-</span> <span class="fu">kappa0_discrete_spectrum</span>(data<span class="sc">$</span>C, data<span class="sc">$</span>G, kappa)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>spectrum <span class="ot">&lt;-</span> <span class="fu">discrete_spectrum</span>(data<span class="sc">$</span>C, data<span class="sc">$</span>G, kappa)</span>
 <span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a></span>
 <span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co"># Compare sparse rational evolution with exact-discrete backward Euler.</span></span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="fu">compile_sampled_solver</span>()</span>
 <span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>m_vector <span class="ot">&lt;-</span> <span class="fu">seq.int</span>(m_min, m_max)</span>
 <span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>run_order <span class="ot">&lt;-</span> <span class="cf">function</span>(m, reference, exact_states) {</span>
 <span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>    started <span class="ot">&lt;-</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]</span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>    op <span class="ot">&lt;-</span> <span class="fu">kappa0_shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, reference<span class="sc">$</span>alpha <span class="sc">/</span> <span class="dv">2</span>, kappa, gamma_star,</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>    op <span class="ot">&lt;-</span> <span class="fu">shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, reference<span class="sc">$</span>alpha <span class="sc">/</span> <span class="dv">2</span>, kappa, gamma_star,</span>
 <span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>        m, time_grid<span class="sc">$</span>time_step, diffusion)</span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>    value <span class="ot">&lt;-</span> <span class="fu">kappa0_evolution</span>(op, time_grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>spatial_load,</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>    value <span class="ot">&lt;-</span> <span class="fu">solve_evolution</span>(op, time_grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>spatial_load,</span>
 <span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>        reference<span class="sc">$</span>forcing, time_grid, <span class="cf">function</span>(t) exact_states)</span>
-<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>    <span class="fu">kappa0_positive_shift_order_diagnostics</span>(data, spectrum, reference, time_grid, op, value, started)</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>    <span class="fu">positive_shift_order_diagnostics</span>(data, spectrum, reference, time_grid, op, value, started)</span>
 <span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>}</span>
 <span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a></span>
 <span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>rows <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
 <span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="cf">for</span> (alpha <span class="cf">in</span> alpha_vector) {</span>
-<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">kappa0_discrete_be_coefficients</span>(data, spectrum, time_grid, alpha, diffusion, AAA, OMEGA)</span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">discrete_be_coefficients</span>(data, spectrum, time_grid, alpha, diffusion, AAA, OMEGA)</span>
 <span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>    exact_states <span class="ot">&lt;-</span> spectrum<span class="sc">$</span>vectors <span class="sc">%*%</span> reference<span class="sc">$</span>coefficients[, <span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
 <span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>    <span class="cf">for</span> (m <span class="cf">in</span> m_vector) {</span>
 <span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>        rows[[<span class="fu">length</span>(rows) <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span>]] <span class="ot">&lt;-</span> <span class="fu">run_order</span>(m, reference, exact_states)</span>
 <span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a>    }</span>
 <span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a>}</span>
 <span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, rows)</span>
-<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a>control_reference <span class="ot">&lt;-</span> <span class="fu">kappa0_discrete_be_coefficients</span>(data, spectrum, time_grid, <span class="dv">2</span>, diffusion, AAA, OMEGA)</span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a>control_reference <span class="ot">&lt;-</span> <span class="fu">discrete_be_coefficients</span>(data, spectrum, time_grid, <span class="dv">2</span>, diffusion, AAA, OMEGA)</span>
 <span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a>control_states <span class="ot">&lt;-</span> spectrum<span class="sc">$</span>vectors <span class="sc">%*%</span> control_reference<span class="sc">$</span>coefficients[, <span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
 <span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>control <span class="ot">&lt;-</span> <span class="fu">run_order</span>(m_min, control_reference, control_states)</span>
 <span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a>results<span class="sc">$</span>noise_indicator <span class="ot">&lt;-</span> <span class="fu">pmax</span>(results<span class="sc">$</span>absolute_error_disagreement, control<span class="sc">$</span>error, .Machine<span class="sc">$</span>double.xmin)</span>

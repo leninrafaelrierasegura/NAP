@@ -175,34 +175,34 @@ least squares and compare the observed slope with $2$.
 
 ```{r nonzero-mean-cov-in-h-mat-recompute, eval=FALSE}
 invisible(loadNamespace("rSPDE"))
-kappa0_compile_sampled_solver()
+compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
 reference_graph <- gets.graph.tadpole(h_star)
 reference_graph$compute_fem()
 locations <- reference_graph$get_mesh_locations()
-reference_grid <- kappa0_time_grid(T_final, tau_star)
+reference_grid <- make_time_grid(T_final, tau_star)
 
 # The solver and reference time grids are shared across meshes.
-grid <- kappa0_time_grid(T_final, tau_0)
-forcing <- kappa0_average_sine_forcing(grid$times, AAA, OMEGA)
-mean_error_squared <- kappa0_sampled_mean_error(grid, reference_grid, forcing_mean)
+grid <- make_time_grid(T_final, tau_0)
+forcing <- average_sine_forcing(grid$times, AAA, OMEGA)
+mean_error_squared <- sampled_mean_error(grid, reference_grid, forcing_mean)
 
 # Vary the mesh size at the fixed time step.
 sweep <- lapply(h_vector, function(h) {
     graph <- gets.graph.tadpole(h)
     graph$compute_fem()
-    data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+    data <- smooth_data(metricgraph_mesh(graph), initial_modes,
         initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
-    reference <- kappa0_smooth_reference(locations, data, alpha_vector[1L], diffusion, AAA, OMEGA)
+    reference <- smooth_reference(locations, data, alpha_vector[1L], diffusion, AAA, OMEGA)
     Psi <- graph$fem_basis(locations)
-    projection <- kappa0_prepare_reference_error(Psi, reference_graph$mesh$C, reference$basis)
+    projection <- prepare_reference_error(Psi, reference_graph$mesh$C, reference$basis)
     mesh_h <- max(graph$mesh$h_e)
-    cases <- kappa0_map_cases(alpha_vector, function(alpha) {
-        exact <- kappa0_smooth_reference(NULL, data, alpha, diffusion, AAA, OMEGA,
+    cases <- map_cases(alpha_vector, function(alpha) {
+        exact <- smooth_reference(NULL, data, alpha, diffusion, AAA, OMEGA,
                                          basis = reference$basis)
-        op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
+        op <- shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
             gamma_star, m_0, grid$time_step, diffusion)
-        value <- kappa0_evolution(op, grid, data$initial, data$spatial_load, forcing,
+        value <- solve_evolution(op, grid, data$initial, data$spatial_load, forcing,
             reference_grid, exact$coefficients, projection, forcing_mean = forcing_mean,
             exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
         data.frame(alpha = alpha, axis = mesh_h, error = value$error,
@@ -224,7 +224,7 @@ settings <- list(study="h",T_final=T_final,kappa=0,gamma_star=gamma_star,
     initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
     initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_vector,tau=tau_0,m=m_0,
     reference_h=h_star,reference_tau=tau_star)
-result <- kappa0_study_result(list(results = results, rates = rates), settings, "nonzero_mean_cov_in_h_mat.Rmd", started)
+result <- study_result(list(results = results, rates = rates), settings, "nonzero_mean_cov_in_h_mat.Rmd", started)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```

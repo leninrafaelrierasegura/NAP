@@ -673,42 +673,42 @@ Computation</h2>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co"># Compile once before starting parallel cases.</span></span>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">loadNamespace</span>(<span class="st">&quot;rSPDE&quot;</span>))</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">compile_sampled_solver</span>()</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>time_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(<span class="at">T_final =</span> T_final, <span class="at">target_step =</span> tau_0)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>time_grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(<span class="at">T_final =</span> T_final, <span class="at">target_step =</span> tau_0)</span>
 <span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>tau_0 <span class="ot">&lt;-</span> time_grid<span class="sc">$</span>time_step</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>g_average <span class="ot">&lt;-</span> <span class="fu">kappa0_average_sine_forcing</span>(time_grid<span class="sc">$</span>times, <span class="at">A =</span> AAA, <span class="at">omega =</span> OMEGA)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>g_average <span class="ot">&lt;-</span> <span class="fu">average_sine_forcing</span>(time_grid<span class="sc">$</span>times, <span class="at">A =</span> AAA, <span class="at">omega =</span> OMEGA)</span>
 <span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a></span>
 <span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co"># Assemble the reference grid and evaluate the active modes on it.</span></span>
 <span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>overkill_graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(<span class="at">h =</span> h_star)</span>
 <span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>overkill_graph<span class="sc">$</span><span class="fu">compute_fem</span>()</span>
 <span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>overkill_C <span class="ot">&lt;-</span> overkill_graph<span class="sc">$</span>mesh<span class="sc">$</span>C</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(<span class="at">T_final =</span> T_final, <span class="at">target_step =</span> tau_star)</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(<span class="at">T_final =</span> T_final, <span class="at">target_step =</span> tau_star)</span>
 <span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>locations <span class="ot">&lt;-</span> overkill_graph<span class="sc">$</span><span class="fu">get_mesh_locations</span>()</span>
 <span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>active_modes <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">c</span>(initial_modes, <span class="dv">7</span><span class="dt">L</span>)))</span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>exact_basis <span class="ot">&lt;-</span> <span class="fu">kappa0_mode_basis</span>(locations, active_modes)</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>exact_basis <span class="ot">&lt;-</span> <span class="fu">mode_basis</span>(locations, active_modes)</span>
 <span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a></span>
 <span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co"># Assemble each solver mesh and its reference projection once.</span></span>
 <span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>meshes <span class="ot">&lt;-</span> <span class="fu">lapply</span>(h_vector, <span class="cf">function</span>(h) {</span>
 <span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>    graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(<span class="at">h =</span> h)</span>
 <span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>    graph<span class="sc">$</span><span class="fu">compute_fem</span>()</span>
-<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>    data <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_data</span>(<span class="fu">kappa0_metricgraph_mesh</span>(graph), initial_modes,</span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>    data <span class="ot">&lt;-</span> <span class="fu">smooth_data</span>(<span class="fu">metricgraph_mesh</span>(graph), initial_modes,</span>
 <span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>        initial_amplitude, forcing_amplitude)</span>
 <span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>    Psi <span class="ot">&lt;-</span> graph<span class="sc">$</span><span class="fu">fem_basis</span>(locations)</span>
-<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>    data<span class="sc">$</span>projection <span class="ot">&lt;-</span> <span class="fu">kappa0_prepare_reference_error</span>(Psi, overkill_C, exact_basis)</span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>    data<span class="sc">$</span>projection <span class="ot">&lt;-</span> <span class="fu">prepare_reference_error</span>(Psi, overkill_C, exact_basis)</span>
 <span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>    data</span>
 <span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a>})</span>
 <span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a></span>
 <span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a><span class="co"># Each worker reuses the same exact reference samples across the mesh sweep.</span></span>
-<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a>cases <span class="ot">&lt;-</span> <span class="fu">kappa0_map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a>cases <span class="ot">&lt;-</span> <span class="fu">map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
 <span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a>    beta <span class="ot">&lt;-</span> alpha <span class="sc">/</span> <span class="dv">2</span></span>
-<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_reference</span>(<span class="cn">NULL</span>, meshes[[<span class="dv">1</span><span class="dt">L</span>]], alpha, diffusion, AAA, OMEGA,</span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">smooth_reference</span>(<span class="cn">NULL</span>, meshes[[<span class="dv">1</span><span class="dt">L</span>]], alpha, diffusion, AAA, OMEGA,</span>
 <span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a>        <span class="at">basis =</span> exact_basis, <span class="at">kappa =</span> kappa)</span>
 <span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a>    coefficients <span class="ot">&lt;-</span> reference<span class="sc">$</span><span class="fu">coefficients</span>(reference_grid<span class="sc">$</span>times[<span class="sc">-</span><span class="dv">1</span><span class="dt">L</span>])</span>
 <span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a>    <span class="fu">vapply</span>(meshes, <span class="cf">function</span>(mesh) {</span>
-<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a>        op <span class="ot">&lt;-</span> <span class="fu">kappa0_shifted_operator</span>(mesh<span class="sc">$</span>G, mesh<span class="sc">$</span>C, beta, kappa, gamma_star,</span>
+<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a>        op <span class="ot">&lt;-</span> <span class="fu">shifted_operator</span>(mesh<span class="sc">$</span>G, mesh<span class="sc">$</span>C, beta, kappa, gamma_star,</span>
 <span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a>                                      m_0, tau_0, diffusion)</span>
-<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a>        <span class="fu">kappa0_evolution</span>(op, time_grid, mesh<span class="sc">$</span>initial, mesh<span class="sc">$</span>spatial_load, g_average, reference_grid,</span>
+<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a>        <span class="fu">solve_evolution</span>(op, time_grid, mesh<span class="sc">$</span>initial, mesh<span class="sc">$</span>spatial_load, g_average, reference_grid,</span>
 <span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a>            <span class="cf">function</span>(t) coefficients, mesh<span class="sc">$</span>projection)<span class="sc">$</span>error</span>
 <span id="cb6-42"><a href="#cb6-42" tabindex="-1"></a>    }, <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
 <span id="cb6-43"><a href="#cb6-43" tabindex="-1"></a>}, <span class="at">workers =</span> workers)</span>

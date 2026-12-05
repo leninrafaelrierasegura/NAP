@@ -670,34 +670,34 @@ class="math inline">\(2\)</span>.</p>
 <h2 class="custom-box"><span class="header-section-number">5</span>
 Computation</h2>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">loadNamespace</span>(<span class="st">&quot;rSPDE&quot;</span>))</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">compile_sampled_solver</span>()</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>started <span class="ot">&lt;-</span> <span class="fu">proc.time</span>()[[<span class="st">&quot;elapsed&quot;</span>]]</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>reference_graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(h_star)</span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>reference_graph<span class="sc">$</span><span class="fu">compute_fem</span>()</span>
 <span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>locations <span class="ot">&lt;-</span> reference_graph<span class="sc">$</span><span class="fu">get_mesh_locations</span>()</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau_star)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>reference_grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau_star)</span>
 <span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a></span>
 <span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co"># The solver and reference time grids are shared across meshes.</span></span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau_0)</span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>forcing <span class="ot">&lt;-</span> <span class="fu">kappa0_average_sine_forcing</span>(grid<span class="sc">$</span>times, AAA, OMEGA)</span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>mean_error_squared <span class="ot">&lt;-</span> <span class="fu">kappa0_sampled_mean_error</span>(grid, reference_grid, forcing_mean)</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">make_time_grid</span>(T_final, tau_0)</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>forcing <span class="ot">&lt;-</span> <span class="fu">average_sine_forcing</span>(grid<span class="sc">$</span>times, AAA, OMEGA)</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>mean_error_squared <span class="ot">&lt;-</span> <span class="fu">sampled_mean_error</span>(grid, reference_grid, forcing_mean)</span>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a></span>
 <span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co"># Vary the mesh size at the fixed time step.</span></span>
 <span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>sweep <span class="ot">&lt;-</span> <span class="fu">lapply</span>(h_vector, <span class="cf">function</span>(h) {</span>
 <span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>    graph <span class="ot">&lt;-</span> <span class="fu">gets.graph.tadpole</span>(h)</span>
 <span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>    graph<span class="sc">$</span><span class="fu">compute_fem</span>()</span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>    data <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_data</span>(<span class="fu">kappa0_metricgraph_mesh</span>(graph), initial_modes,</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>    data <span class="ot">&lt;-</span> <span class="fu">smooth_data</span>(<span class="fu">metricgraph_mesh</span>(graph), initial_modes,</span>
 <span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>        initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)</span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_reference</span>(locations, data, alpha_vector[<span class="dv">1</span><span class="dt">L</span>], diffusion, AAA, OMEGA)</span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>    reference <span class="ot">&lt;-</span> <span class="fu">smooth_reference</span>(locations, data, alpha_vector[<span class="dv">1</span><span class="dt">L</span>], diffusion, AAA, OMEGA)</span>
 <span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>    Psi <span class="ot">&lt;-</span> graph<span class="sc">$</span><span class="fu">fem_basis</span>(locations)</span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>    projection <span class="ot">&lt;-</span> <span class="fu">kappa0_prepare_reference_error</span>(Psi, reference_graph<span class="sc">$</span>mesh<span class="sc">$</span>C, reference<span class="sc">$</span>basis)</span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>    projection <span class="ot">&lt;-</span> <span class="fu">prepare_reference_error</span>(Psi, reference_graph<span class="sc">$</span>mesh<span class="sc">$</span>C, reference<span class="sc">$</span>basis)</span>
 <span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>    mesh_h <span class="ot">&lt;-</span> <span class="fu">max</span>(graph<span class="sc">$</span>mesh<span class="sc">$</span>h_e)</span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>    cases <span class="ot">&lt;-</span> <span class="fu">kappa0_map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
-<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>        exact <span class="ot">&lt;-</span> <span class="fu">kappa0_smooth_reference</span>(<span class="cn">NULL</span>, data, alpha, diffusion, AAA, OMEGA,</span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>    cases <span class="ot">&lt;-</span> <span class="fu">map_cases</span>(alpha_vector, <span class="cf">function</span>(alpha) {</span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>        exact <span class="ot">&lt;-</span> <span class="fu">smooth_reference</span>(<span class="cn">NULL</span>, data, alpha, diffusion, AAA, OMEGA,</span>
 <span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>                                         <span class="at">basis =</span> reference<span class="sc">$</span>basis)</span>
-<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>        op <span class="ot">&lt;-</span> <span class="fu">kappa0_shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, <span class="at">kappa =</span> <span class="dv">0</span>,</span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>        op <span class="ot">&lt;-</span> <span class="fu">shifted_operator</span>(data<span class="sc">$</span>G, data<span class="sc">$</span>C, alpha <span class="sc">/</span> <span class="dv">2</span>, <span class="at">kappa =</span> <span class="dv">0</span>,</span>
 <span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>            gamma_star, m_0, grid<span class="sc">$</span>time_step, diffusion)</span>
-<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>        value <span class="ot">&lt;-</span> <span class="fu">kappa0_evolution</span>(op, grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>spatial_load, forcing,</span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>        value <span class="ot">&lt;-</span> <span class="fu">solve_evolution</span>(op, grid, data<span class="sc">$</span>initial, data<span class="sc">$</span>spatial_load, forcing,</span>
 <span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>            reference_grid, exact<span class="sc">$</span>coefficients, projection, <span class="at">forcing_mean =</span> forcing_mean,</span>
 <span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>            <span class="at">exact_mass_initial =</span> <span class="dv">3</span> <span class="sc">*</span> initial_mean, <span class="at">exact_mass_rate =</span> <span class="dv">3</span> <span class="sc">*</span> forcing_mean)</span>
 <span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a>        <span class="fu">data.frame</span>(<span class="at">alpha =</span> alpha, <span class="at">axis =</span> mesh_h, <span class="at">error =</span> value<span class="sc">$</span>error,</span>
@@ -719,7 +719,7 @@ Computation</h2>
 <span id="cb5-48"><a href="#cb5-48" tabindex="-1"></a>    <span class="at">initial_amplitude=</span>initial_amplitude,<span class="at">forcing_amplitude=</span>forcing_amplitude,</span>
 <span id="cb5-49"><a href="#cb5-49" tabindex="-1"></a>    <span class="at">initial_mean=</span>initial_mean,<span class="at">forcing_mean=</span>forcing_mean,<span class="at">A=</span>AAA,<span class="at">omega=</span>OMEGA,<span class="at">h=</span>h_vector,<span class="at">tau=</span>tau_0,<span class="at">m=</span>m_0,</span>
 <span id="cb5-50"><a href="#cb5-50" tabindex="-1"></a>    <span class="at">reference_h=</span>h_star,<span class="at">reference_tau=</span>tau_star)</span>
-<span id="cb5-51"><a href="#cb5-51" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">kappa0_study_result</span>(<span class="fu">list</span>(<span class="at">results =</span> results, <span class="at">rates =</span> rates), settings, <span class="st">&quot;nonzero_mean_cov_in_h_mat.Rmd&quot;</span>, started)</span>
+<span id="cb5-51"><a href="#cb5-51" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">study_result</span>(<span class="fu">list</span>(<span class="at">results =</span> results, <span class="at">rates =</span> rates), settings, <span class="st">&quot;nonzero_mean_cov_in_h_mat.Rmd&quot;</span>, started)</span>
 <span id="cb5-52"><a href="#cb5-52" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(output_file), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb5-53"><a href="#cb5-53" tabindex="-1"></a><span class="fu">saveRDS</span>(result, output_file)</span></code></pre></div>
 </div>
