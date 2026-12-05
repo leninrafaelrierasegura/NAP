@@ -192,7 +192,6 @@ stopifnot(identical(isolated$parameters$K, 16L),
     identical(isolated$parameters$initial_modes, c(5L, 6L, 8:21)))
 rough <- readRDS(file.path("data_files", "rough_h_as_in_mat_results.rds"))
 alpha_vector <- rough$parameters$alpha
-J_vector <- rough$parameters$J
 axis <- rough$parameters$h
 m_fixed <- rough$parameters$m
 time_step <- rough$parameters$time_steps[1L]
@@ -235,7 +234,7 @@ left_panel <- ggplot(isolated_data,
             latex_scientific(isolated$parameters$h), latex_scientific(isolated$parameters$tau))) + panel_theme
 spatial_data <- expand.grid(row=seq_along(axis), column=seq_along(alpha_vector))
 spatial_data$h <- axis[spatial_data$row]
-spatial_data$error <- as.vector(rough$errors * J_vector)
+spatial_data$error <- as.vector(rough$corrected_errors)
 spatial_data$alpha_label <- factor(alpha_vector[spatial_data$column], levels=alpha_vector)
 spatial_guides <- spatial_data
 for(j in seq_along(alpha_vector)) {

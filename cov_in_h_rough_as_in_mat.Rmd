@@ -167,7 +167,6 @@ reference_J <- 18L
 tau_star <- 4e-7
 fit_J <- 5:9
 workers <- 9L
-max_tail_squared_fraction <- 0.002
 result_name <- "rough_h_as_in_mat_results.rds"
 ```
 
@@ -222,56 +221,27 @@ kappa0_compile_sampled_solver()
 cases <- kappa0_map_cases(alpha_vector, function(alpha) {
     decay <- diffusion * omega^(alpha / 2)
     coefficients <- -expm1(-outer(decay, reference_times)) / (reference_modes * decay)
-    lapply(seq_along(meshes), function(i) {
-        mesh <- meshes[[i]]
+    vapply(meshes, function(mesh) {
         op <- kappa0_shifted_operator(mesh$G, mesh$C, alpha / 2, kappa, gamma_star,
             m_0, time_grid$time_step, diffusion)
-        started <- proc.time()[["elapsed"]]
-        value <- kappa0_evolution(op, time_grid, numeric(nrow(mesh$C)), mesh$load,
-            forcing, reference_grid, function(t) coefficients, mesh$projection)
-        list(error = value$error, sampled_squared = value$error^2,
-            elapsed = proc.time()[["elapsed"]] - started, tau = time_grid$time_step,
-            reference_tau = reference_grid$time_step, N = time_grid$N,
-            reference_N = reference_grid$N, J = J_vector[i], alpha = alpha)
-    })
+        kappa0_evolution(op, time_grid, numeric(nrow(mesh$C)), mesh$load,
+            forcing, reference_grid, function(t) coefficients, mesh$projection)$error
+    }, numeric(1))
 }, workers = workers)
-values <- do.call(c, cases)
 
 # Fit the raw error and the logarithmically corrected error.
-errors <- matrix(vapply(values, `[[`, numeric(1), "error"),
-    nrow = length(J_vector), ncol = length(alpha_vector))
+errors <- do.call(cbind, cases)
 corrected <- J_vector * errors
 fit <- J_vector %in% fit_J
 slope <- function(e) unname(coef(lm(log10(e[fit]) ~ log10(axis[fit])))[2L])
 rates <- data.frame(alpha = alpha_vector, reference = alpha_vector,
     raw = apply(errors, 2L, slope), corrected = apply(corrected, 2L, slope))
 
-# Estimate the contribution of the omitted continuum modes.
-cutoff_squared_bound <- T_final/(diffusion^2*pi^(2*alpha_vector)) *
-    2^(-2*alpha_vector*(n_ref+1))/
-    ((n_ref+1)^2*(1-2^(-2*alpha_vector)))
-tail_fraction <- sweep(errors^2,2L,cutoff_squared_bound,
-                       function(squared,bound) bound/squared)
-
-actual_steps <- rep(time_grid$time_step, length(alpha_vector))
-result <- list(parameters=list(study="rough_h_sampled_reference",
-    T_final=T_final,kappa=kappa,gamma_star=gamma_star,diffusion=diffusion,alpha=alpha_vector,
-    J=J_vector,h=axis,time_steps=actual_steps,m=m_0,
-    reference_cutoff=n_ref,reference_J=reference_J,
-    reference_h=max(reference_graph$mesh$h_e),reference_tau=reference_grid$time_step,
-    reference_nodes=nrow(reference_graph$mesh$C),fit_J=fit_J,
-    max_tail_squared_fraction=max_tail_squared_fraction,
-    solver_mesh="full tadpole",
-    forcing="fixed infinite sum phi_j/j; zero on stem",
-    reconstruction="right-constant backward Euler",
-    error="sampled finite-series reference with consistent P1 reference mass"),
-    coefficient_source="rSPDE BRASIL",
-    rSPDE_version=as.character(utils::packageVersion("rSPDE")),
-    errors=errors,corrected_errors=corrected,rates=rates,cases=values,
-    cutoff_squared_bound=cutoff_squared_bound,
-    max_tail_squared_fraction=apply(tail_fraction,2L,max),
-    source_hashes=tools::md5sum(c("kappa0func.Rmd","cov_in_h_rough_as_in_mat.Rmd")),
-    generated_at=format(Sys.time(),"%Y-%m-%d %H:%M:%S %Z",tz="Asia/Riyadh"))
+result <- list(
+    parameters = list(alpha = alpha_vector, h = axis, m = m_0, time_steps = time_grid$time_step),
+    corrected_errors = corrected,
+    rates = rates
+)
 
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
