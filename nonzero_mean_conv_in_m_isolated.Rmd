@@ -168,8 +168,10 @@ kappa0_compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
 
 # Assemble one FEM system and its exact discrete eigensystem.
-data <- kappa0_smooth_data(h_0, initial_modes, initial_amplitude, forcing_amplitude,
-                          initial_mean, forcing_mean)
+graph <- gets.graph.tadpole(h_0)
+graph$compute_fem()
+data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+    initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
 grid <- kappa0_time_grid(T_final, tau_0)
 spectrum <- kappa0_discrete_spectrum(data$C, data$G)
 

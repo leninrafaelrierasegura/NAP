@@ -177,15 +177,19 @@ least squares and compare the observed slope with $1$.
 invisible(loadNamespace("rSPDE"))
 kappa0_compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
-reference_mesh <- kappa0_tadpole_mesh(h_star)
+reference_graph <- gets.graph.tadpole(h_star)
+reference_graph$compute_fem()
+locations <- reference_graph$get_mesh_locations()
 reference_grid <- kappa0_time_grid(T_final, tau_star)
 
 # Assemble the spatial system and reference projection once.
-data <- kappa0_smooth_data(h_0, initial_modes, initial_amplitude, forcing_amplitude,
-                          initial_mean, forcing_mean)
-reference <- kappa0_smooth_reference(reference_mesh, data, alpha_vector[1L], diffusion, AAA, OMEGA)
-Psi <- kappa0_fem_basis(data$mesh, kappa0_mesh_locations(reference_mesh))
-projection <- kappa0_prepare_reference_error(Psi, reference_mesh$C, reference$basis)
+graph <- gets.graph.tadpole(h_0)
+graph$compute_fem()
+data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+    initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
+reference <- kappa0_smooth_reference(locations, data, alpha_vector[1L], diffusion, AAA, OMEGA)
+Psi <- graph$fem_basis(locations)
+projection <- kappa0_prepare_reference_error(Psi, reference_graph$mesh$C, reference$basis)
 
 # Vary the time step on the fixed mesh.
 sweep <- lapply(tau_vector, function(tau) {
@@ -193,7 +197,7 @@ sweep <- lapply(tau_vector, function(tau) {
     forcing <- kappa0_average_sine_forcing(grid$times, AAA, OMEGA)
     mean_error_squared <- kappa0_sampled_mean_error(grid, reference_grid, forcing_mean)
     cases <- kappa0_map_cases(alpha_vector, function(alpha) {
-        exact <- kappa0_smooth_reference(reference_mesh, data, alpha, diffusion, AAA, OMEGA,
+        exact <- kappa0_smooth_reference(NULL, data, alpha, diffusion, AAA, OMEGA,
                                          basis = reference$basis)
         op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
             gamma_star, m_0, grid$time_step, diffusion)

@@ -186,8 +186,9 @@ reference_modes <- seq_len(n_ref)
 omega <- kappa^2 + pi^2 * 2^(2 * reference_modes)
 
 # Sample the sine modes on the full reference mesh. They vanish on the stem.
-reference <- kappa0_tadpole_mesh(2^-reference_J)
-reference_locations <- kappa0_mesh_locations(reference)
+reference_graph <- gets.graph.tadpole(2^-reference_J)
+reference_graph$compute_fem()
+reference_locations <- reference_graph$get_mesh_locations()
 reference_loop <- reference_locations[, 1L] == 2L
 reference_x <- 2 * reference_locations[reference_loop, 2L]
 reference_basis <- matrix(0, nrow(reference_locations), n_ref)
@@ -196,19 +197,22 @@ reference_basis[reference_loop, ] <- outer(reference_x, 2^reference_modes,
 
 # Assemble the analytical P1 load and reference projection on each solver mesh.
 meshes <- lapply(J_vector, function(J) {
-    mesh <- kappa0_tadpole_mesh(2^-J)
-    locations <- kappa0_mesh_locations(mesh)
+    h <- 2^-J
+    graph <- gets.graph.tadpole(h)
+    graph$compute_fem()
+    locations <- graph$get_mesh_locations()
     loop <- locations[, 1L] == 2L
     x <- 2 * locations[loop, 2L]
     j <- seq_len(J - 1L)
-    z <- pi * 2^j * mesh$h / 2
+    z <- pi * 2^j * h / 2
     # Modes j >= J have zero load. The sine-hat integral supplies the squared sinc factor.
     modes <- outer(x, 2^j, function(x, frequency) sinpi(x * frequency))
-    load <- numeric(nrow(mesh$C))
-    load[loop] <- modes %*% (mesh$h * (sin(z) / z)^2 / j)
-    Psi <- kappa0_fem_basis(mesh, reference_locations)
-    list(G = mesh$G, C = mesh$C, load = load,
-        projection = kappa0_prepare_reference_error(Psi, reference$C, reference_basis))
+    C <- graph$mesh$C
+    load <- numeric(nrow(C))
+    load[loop] <- modes %*% (h * (sin(z) / z)^2 / j)
+    Psi <- graph$fem_basis(reference_locations)
+    list(G = graph$mesh$G, C = C, load = load,
+        projection = kappa0_prepare_reference_error(Psi, reference_graph$mesh$C, reference_basis))
 })
 
 # Reuse the exact coefficients across all solver meshes for each alpha.
@@ -254,8 +258,8 @@ result <- list(parameters=list(study="rough_h_sampled_reference",
     T_final=T_final,kappa=kappa,gamma_star=gamma_star,diffusion=diffusion,alpha=alpha_vector,
     J=J_vector,h=axis,time_steps=actual_steps,m=m_0,
     reference_cutoff=n_ref,reference_J=reference_J,
-    reference_h=reference$h,reference_tau=reference_grid$time_step,
-    reference_nodes=nrow(reference$C),fit_J=fit_J,
+    reference_h=max(reference_graph$mesh$h_e),reference_tau=reference_grid$time_step,
+    reference_nodes=nrow(reference_graph$mesh$C),fit_J=fit_J,
     max_tail_squared_fraction=max_tail_squared_fraction,
     solver_mesh="full tadpole",
     forcing="fixed infinite sum phi_j/j; zero on stem",

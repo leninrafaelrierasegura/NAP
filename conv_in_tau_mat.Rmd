@@ -157,7 +157,6 @@ tau_vector <- T_final/c(200L,63L,20L,6L,2L)
 h_0 <- 1e-3
 h_star <- 1e-5
 tau_star <- 1e-6
-N_finite <- 14L
 initial_modes <- c(5L, 6L, 8:21)
 K <- length(initial_modes)
 initial_amplitude <- 10
@@ -192,35 +191,29 @@ reference_grid <- kappa0_time_grid(T_final = T_final, target_step = tau_star)
 
 graph <- gets.graph.tadpole(h = h_0)
 graph$compute_fem()
-C <- graph$mesh$C
-G <- graph$mesh$G
-Psi <- graph$fem_basis(overkill_graph$get_mesh_locations())
-U_0 <- project_initial_modes_tadpole(graph, initial_modes, initial_amplitude)
+data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+    initial_amplitude, forcing_amplitude)
+locations <- overkill_graph$get_mesh_locations()
+Psi <- graph$fem_basis(locations)
 
 # Build the projection used to compare with the exact modal solution.
-reference_modes <- gets.eigen.params(N_finite = N_finite, kappa = kappa,
-    alpha = alpha_vector[1], graph = overkill_graph)
 active_modes <- sort(unique(c(initial_modes, 7L)))
-exact_basis <- reference_modes$EIGENFUN[, active_modes, drop = FALSE]
-exact_eigenvalues <- reference_modes$EIGENVAL[active_modes]
-exact_initial <- (initial_amplitude / sqrt(K)) * (active_modes %in% initial_modes)
-exact_forcing <- forcing_amplitude * (active_modes == 7L)
-spatial_load <- forcing_amplitude * assemble_e7_load_tadpole(graph)
+exact_basis <- kappa0_mode_basis(locations, active_modes)
 error_projection <- kappa0_prepare_reference_error(Psi, overkill_C, exact_basis)
 
 # Each worker runs the time-step sweep for one fractional exponent.
 cases <- kappa0_map_cases(seq_along(alpha_vector), function(j) {
     alpha <- alpha_vector[j]
     beta <- alpha/2
-    exact_rates <- diffusion * exact_eigenvalues^beta
-    coefficients <- exact_modal_coefficients(reference_grid$times[-1L], exact_rates,
-        exact_initial, exact_forcing, A = AAA, omega = OMEGA)
+    reference <- kappa0_smooth_reference(NULL, data, alpha, diffusion, AAA, OMEGA,
+        basis = exact_basis, kappa = kappa)
+    coefficients <- reference$coefficients(reference_grid$times[-1L])
     vapply(seq_along(tau_vector), function(i) {
         time_grid <- time_grids[[i]]
         time_step <- time_grid$time_step
         g_average <- g_averages[[i]]
-        op <- kappa0_shifted_operator(G, C, beta, kappa, gamma_star, m_0, time_step, diffusion)
-        kappa0_evolution(op, time_grid, U_0, spatial_load, g_average, reference_grid,
+        op <- kappa0_shifted_operator(data$G, data$C, beta, kappa, gamma_star, m_0, time_step, diffusion)
+        kappa0_evolution(op, time_grid, data$initial, data$spatial_load, g_average, reference_grid,
             function(t) coefficients, error_projection)$error
     }, numeric(1))
 }, workers = workers)
@@ -230,7 +223,7 @@ errors_projected <- do.call(cbind, cases)
 attr(errors_projected, "coefficient_source") <- "rSPDE BRASIL"
 attr(errors_projected, "parameters") <- list(study = "tau", axis = time_steps, alpha = alpha_vector,
     m = m_0, diffusion = diffusion, kappa = kappa, gamma_star = gamma_star, T = T_final, reference_h = h_star, reference_tau = reference_grid$time_step,
-    N_finite = N_finite, K = K, initial_modes = initial_modes,
+    K = K, initial_modes = initial_modes,
     initial_amplitude = initial_amplitude, forcing_amplitude = forcing_amplitude,
     AAA = AAA, OMEGA = OMEGA, fixed = list(h = h_0))
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)

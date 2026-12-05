@@ -177,7 +177,9 @@ least squares and compare the observed slope with $2$.
 invisible(loadNamespace("rSPDE"))
 kappa0_compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
-reference_mesh <- kappa0_tadpole_mesh(h_star)
+reference_graph <- gets.graph.tadpole(h_star)
+reference_graph$compute_fem()
+locations <- reference_graph$get_mesh_locations()
 reference_grid <- kappa0_time_grid(T_final, tau_star)
 
 # The solver and reference time grids are shared across meshes.
@@ -187,20 +189,23 @@ mean_error_squared <- kappa0_sampled_mean_error(grid, reference_grid, forcing_me
 
 # Vary the mesh size at the fixed time step.
 sweep <- lapply(h_vector, function(h) {
-    data <- kappa0_smooth_data(h, initial_modes, initial_amplitude, forcing_amplitude,
-                              initial_mean, forcing_mean)
-    reference <- kappa0_smooth_reference(reference_mesh, data, alpha_vector[1L], diffusion, AAA, OMEGA)
-    Psi <- kappa0_fem_basis(data$mesh, kappa0_mesh_locations(reference_mesh))
-    projection <- kappa0_prepare_reference_error(Psi, reference_mesh$C, reference$basis)
+    graph <- gets.graph.tadpole(h)
+    graph$compute_fem()
+    data <- kappa0_smooth_data(kappa0_metricgraph_mesh(graph), initial_modes,
+        initial_amplitude, forcing_amplitude, initial_mean, forcing_mean)
+    reference <- kappa0_smooth_reference(locations, data, alpha_vector[1L], diffusion, AAA, OMEGA)
+    Psi <- graph$fem_basis(locations)
+    projection <- kappa0_prepare_reference_error(Psi, reference_graph$mesh$C, reference$basis)
+    mesh_h <- max(graph$mesh$h_e)
     cases <- kappa0_map_cases(alpha_vector, function(alpha) {
-        exact <- kappa0_smooth_reference(reference_mesh, data, alpha, diffusion, AAA, OMEGA,
+        exact <- kappa0_smooth_reference(NULL, data, alpha, diffusion, AAA, OMEGA,
                                          basis = reference$basis)
         op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
             gamma_star, m_0, grid$time_step, diffusion)
         value <- kappa0_evolution(op, grid, data$initial, data$spatial_load, forcing,
             reference_grid, exact$coefficients, projection, forcing_mean = forcing_mean,
             exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
-        data.frame(alpha = alpha, axis = data$mesh$h, error = value$error,
+        data.frame(alpha = alpha, axis = mesh_h, error = value$error,
             max_mass_error = value$max_mass_error, max_exact_mass_error = value$max_exact_mass_error,
             steps = grid$N, unknowns = nrow(data$C), mean_error_squared = mean_error_squared,
             mean_squared_error_fraction = mean_error_squared / value$error^2)

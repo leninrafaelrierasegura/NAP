@@ -166,18 +166,21 @@ The recompute chunk updates the saved space–time errors.
 
 ```{r true-diff-benchmark-recompute, eval=FALSE}
 kappa0_compile_sampled_solver()
-data <- kappa0_tadpole_data(h)
+graph <- gets.graph.tadpole(h)
+graph$compute_fem()
+data <- kappa0_tadpole_data(kappa0_metricgraph_mesh(graph))
 grid <- kappa0_time_grid(T_final, tau)
 reference_grid <- kappa0_time_grid(T_final, tau_star)
 
 # Evaluate the two exact modes on the fine mesh and prepare the error projection.
-reference_mesh <- kappa0_tadpole_mesh(h_star)
-locations <- kappa0_mesh_locations(reference_mesh)
+reference_graph <- gets.graph.tadpole(h_star)
+reference_graph$compute_fem()
+locations <- reference_graph$get_mesh_locations()
 edge <- locations[, 1L]
 x <- c(1, 2)[edge] * locations[, 2L]
 reference_basis <- cbind(1, ifelse(edge == 2L, sin(2 * pi * x), 0))
-Psi <- kappa0_fem_basis(data$mesh, locations)
-projection <- kappa0_prepare_reference_error(Psi, reference_mesh$C, reference_basis)
+Psi <- graph$fem_basis(locations)
+projection <- kappa0_prepare_reference_error(Psi, reference_graph$mesh$C, reference_basis)
 forcing <- rep(1, length(grid$times))
 
 continuity <- do.call(rbind, lapply(kappa_vector, function(kappa) {
@@ -196,7 +199,7 @@ continuity <- do.call(rbind, lapply(kappa_vector, function(kappa) {
 
 parameters <- list(alpha = alpha, T_final = T_final, diffusion = diffusion,
     h = h, tau = grid$time_step, m = m, gamma_star = gamma_star,
-    kappa_vector = kappa_vector, reference_h = reference_mesh$h,
+    kappa_vector = kappa_vector, reference_h = max(reference_graph$mesh$h_e),
     reference_tau = reference_grid$time_step)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(list(parameters = parameters, continuity = continuity), output_file)
