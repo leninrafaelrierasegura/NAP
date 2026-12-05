@@ -92,12 +92,34 @@ As \(\kappa\) tends to zero, the mean tends to \(1+t\) and \(a_\kappa\)
 tends to \(\nu(2\pi)^\alpha\).
 
 
+```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
+source_if_updated <- function(name) {
+  rmd_file <- paste0(name, ".Rmd")
+  r_file <- paste0(name, ".R")
+  hash_file <- paste0(name, ".hash")
+  envir <- parent.frame()
+
+  new_hash <- digest::digest(file = rmd_file, algo = "md5")
+  old_hash <- if (file.exists(hash_file)) readLines(hash_file, warn = FALSE)
+
+  if (!file.exists(r_file) || !identical(new_hash, old_hash)) {
+    extracted <- tempfile(pattern = ".solver-", tmpdir = dirname(r_file), fileext = ".R")
+    on.exit(unlink(extracted))
+    chunk_options <- knitr::opts_chunk$get()
+    on.exit(knitr::opts_chunk$restore(chunk_options), add = TRUE)
+    knitr::opts_chunk$set(engine = "R")
+    knitr::purl(rmd_file, output = extracted, quiet = TRUE, documentation = 0L)
+    sys.source(extracted, envir = envir)
+    if (!file.rename(extracted, r_file)) stop("Could not save ", r_file)
+    writeLines(new_hash, hash_file)
+  } else {
+    sys.source(r_file, envir = envir)
+  }
+}
+```
+
 ```{r true-diff-benchmark-setup, eval = TRUE, error = FALSE}
-knitr::opts_chunk$set(error = FALSE)
-solver_file <- tempfile(fileext = ".R")
-invisible(knitr::purl("kappa0func.Rmd", output = solver_file, quiet = TRUE, documentation = 0L))
-sys.source(solver_file, envir = environment())
-unlink(solver_file)
+source_if_updated("kappa0func")
 ```
 
 ::: {.custom-box}

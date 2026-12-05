@@ -55,7 +55,7 @@ captioner <- function(caption) {
 ```
 
 
-```{css, echo = FALSE, eval = TRUE}
+```{css, echo = FALSE, eval = TRUE, purl = FALSE}
 .custom-box {
   background-color: #f5f7fa; /* Light grey-blue background */
   border-color: #e1e8ed; /* Light border color */
