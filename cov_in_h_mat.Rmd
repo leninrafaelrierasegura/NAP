@@ -405,7 +405,7 @@ result_name <- "errors_projected_h_mat_K16.RData"
 ## Computation
 :::
 
-```{r recompute, eval=FALSE}
+```{r recompute, eval=TRUE}
 output_file <- paste0("data_files/", result_name)
 
 # Compile once before starting parallel cases.
@@ -510,13 +510,28 @@ show_saved_png(figure_file)
 ```{r rates, eval = TRUE}
 observed <- apply(errors_projected, 2, function(e)
     unname(coef(lm(log10(e) ~ log10(h_vector)))[2]))
-knitr::kable(data.frame(alpha=alpha_vector, reference=2, observed=observed), digits=5)
+spatial_rates <- data.frame(alpha = alpha_vector, reference = 2, observed = observed)
+knitr::kable(spatial_rates, digits = 5)
 ```
 
 ```{r errors, eval = TRUE}
 knitr::kable(data.frame(h=h_vector, errors_projected, check.names=FALSE),
     col.names=c("h", paste("alpha =", alpha_vector)),
     format.args=list(scientific=TRUE, digits=5))
+```
+
+```{r slack-message, eval = TRUE, echo = FALSE}
+library(slackr)
+source("keys.R")
+slackr_setup(token = token) # token comes from keys.R
+rate_rows <- with(spatial_rates, sprintf("%5.1f  %9.5f", alpha, observed))
+slack_message <- paste(
+    c("*Smooth spatial convergence (kappa = 4, mean zero)*", "Reference slope: 2",
+      "```", "alpha   observed", rate_rows, "```"),
+    collapse = "\n"
+)
+
+slackr::slackr_msg(txt = slack_message, channel = "#research")
 ```
 
 ::: {.custom-box}

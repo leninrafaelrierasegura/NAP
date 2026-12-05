@@ -217,7 +217,7 @@ observed slopes independently of the root-exponential reference guide.
 ## Computation
 :::
 
-```{r nonzero-mean-conv-in-m-isolated-recompute, eval=FALSE}
+```{r nonzero-mean-conv-in-m-isolated-recompute, eval=TRUE}
 invisible(loadNamespace("rSPDE"))
 kappa0_compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
@@ -377,6 +377,20 @@ knitr::kable(data.frame(package=names(result$package_versions),
 ```
 
 The production dataset records its settings, source hashes, package versions and computation date.
+
+```{r slack-message, eval = TRUE, echo = FALSE}
+library(slackr)
+source("keys.R")
+slackr_setup(token = token) # token comes from keys.R
+rate_rows <- with(result$rates, sprintf("%5.1f  %10.5f  %9.5f", alpha, reference, observed))
+slack_message <- paste(
+    c("*Rational-order convergence (kappa = 0, nonzero mean)*", "Reference slope: -2*pi*sqrt(alpha/2)",
+      "```", "alpha   reference   observed", rate_rows, "```"),
+    collapse = "\n"
+)
+
+slackr::slackr_msg(txt = slack_message, channel = "#research")
+```
 
 ::: {.custom-box}
 ## References

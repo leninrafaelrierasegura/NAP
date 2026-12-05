@@ -429,7 +429,7 @@ The rational orders are $m=$ `r m_min`, ..., `r m_max`.
 ## Computation
 :::
 
-```{r recompute, eval=FALSE}
+```{r recompute, eval=TRUE}
 output_file <- paste0("data_files/", result_name)
 
 # Assemble the FEM system once and use the same time grid for each order.
@@ -593,6 +593,20 @@ if (NROW(unit_max_errors) > 0L) {
         width = 8, height = 5, dpi = 144)
     show_saved_png(file.path(figure_dir, "unit-interval-error-convergence.png"))
 }
+```
+
+```{r slack-message, eval = TRUE, echo = FALSE}
+library(slackr)
+source("keys.R")
+slackr_setup(token = token) # token comes from keys.R
+rate_rows <- with(r$slopes, sprintf("%5.1f  %10.5f  %9.5f", alpha, benchmark, all_orders_slope))
+slack_message <- paste(
+    c("*Rational-order convergence (kappa = 4, mean zero)*", "Reference slope: -2*pi*sqrt(alpha/2)",
+      "```", "alpha   reference   observed", rate_rows, "```"),
+    collapse = "\n"
+)
+
+slackr::slackr_msg(txt = slack_message, channel = "#research")
 ```
 
 ::: {.custom-box}

@@ -553,7 +553,7 @@ eight-exponent run.
 ## Computation
 :::
 
-```{r recompute, eval=FALSE}
+```{r recompute, eval=TRUE}
 output_file <- paste0("data_files/", result_name)
 
 # Assemble the reference and project it onto each solver mesh.
@@ -741,6 +741,20 @@ integration.
 
 The selected parameters kept those discrepancies within the validation
 thresholds. The reported norm is evaluated on a sampled reference grid.
+
+```{r slack-message, eval = TRUE, echo = FALSE}
+library(slackr)
+source("keys.R")
+slackr_setup(token = token) # token comes from keys.R
+rate_rows <- with(rates, sprintf("%5.1f  %10.5f  %9.5f", alpha, raw, corrected))
+slack_message <- paste(
+    c("*Rough spatial convergence (kappa = 4, mean zero)*", "Reference slope for the corrected errors: alpha",
+      "```", "alpha         raw   corrected", rate_rows, "```"),
+    collapse = "\n"
+)
+
+slackr::slackr_msg(txt = slack_message, channel = "#research")
+```
 
 ::: {.custom-box}
 ## References

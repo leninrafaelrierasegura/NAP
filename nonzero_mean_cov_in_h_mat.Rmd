@@ -227,7 +227,7 @@ the time-discretization error may become significant.
 ## Computation
 :::
 
-```{r nonzero-mean-cov-in-h-mat-recompute, eval=FALSE}
+```{r nonzero-mean-cov-in-h-mat-recompute, eval=TRUE}
 invisible(loadNamespace("rSPDE"))
 kappa0_compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
@@ -351,6 +351,20 @@ knitr::kable(data.frame(package=names(result$package_versions),
 The result in `data_files/nonzero_mean_cov_in_h_mat_publication.rds`
 records the source hashes, package versions, and computation date.
 The sampled space–time error includes the full added mean.
+
+```{r slack-message, eval = TRUE, echo = FALSE}
+library(slackr)
+source("keys.R")
+slackr_setup(token = token) # token comes from keys.R
+rate_rows <- with(result$rates, sprintf("%5.1f  %9.5f", alpha, observed))
+slack_message <- paste(
+    c("*Smooth spatial convergence (kappa = 0, nonzero mean)*", "Reference slope: 2",
+      "```", "alpha   observed", rate_rows, "```"),
+    collapse = "\n"
+)
+
+slackr::slackr_msg(txt = slack_message, channel = "#research")
+```
 
 ::: {.custom-box}
 ## References
