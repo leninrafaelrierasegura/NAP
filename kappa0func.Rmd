@@ -916,6 +916,14 @@ kappa0_project <- function(obj, initial_load) {
     as.numeric(Matrix::solve(obj$mass_factor, initial_load, system = "A"))
 }
 
+kappa0_restricted_solve <- function(op,b) {
+    if (op$beta==1) return(as.numeric(Matrix::solve(op$factorization,b,system="A")))
+    u <- op$remainder*as.numeric(Matrix::solve(op$mass_factor,b,system="A"))
+    for (i in seq_along(op$residues)) u <- u+op$residues[i]*
+        as.numeric(Matrix::solve(op$factorizations[[i]],b,system="A"))
+    u
+}
+
 my.solver.kappa0 <- function(obj, v) {
     v <- kappa0_check_vector(v, length(obj$one))
     rhs_mean <- sum(v)/obj$volume
@@ -2318,14 +2326,6 @@ kappa0_rough_operator <- function(mesh,beta,m,time_step,diffusion=1,gamma_star=1
         op$factorizations <- lapply(op$partial_fraction_terms,factorize)
     }
     op
-}
-
-kappa0_restricted_solve <- function(op,b) {
-    if (op$beta==1) return(as.numeric(Matrix::solve(op$factorization,b,system="A")))
-    u <- op$remainder*as.numeric(Matrix::solve(op$mass_factor,b,system="A"))
-    for (i in seq_along(op$residues)) u <- u+op$residues[i]*
-        as.numeric(Matrix::solve(op$factorizations[[i]],b,system="A"))
-    u
 }
 
 kappa0_map_cases <- function(cases, FUN, workers = 1L) {
