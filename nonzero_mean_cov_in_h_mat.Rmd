@@ -252,13 +252,9 @@ knitr::kable(result$rates[c("alpha", "reference", "observed")], digits = 5,
     col.names = c("$\\alpha$", "Reference slope", "$s_h$"))
 ```
 
-```{r nonzero-mean-cov-in-h-mat-plot-results, eval = TRUE}
+```{r nonzero-mean-cov-in-h-mat-plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
 d <- result$results
-d$alpha_label <- factor(d$alpha,levels=settings$alpha)
-p <- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
-    ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_x_log10()+
-    ggplot2::scale_y_log10()+ggplot2::labs(x=expression(h), y=expression(E),
-        colour=expression(alpha),title="Zero-shift convergence: nonzero mean")
+d$alpha_label <- factor(d$alpha, levels = settings$alpha)
 # Anchor the reference slope to the plotted errors.
 guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x <- d[d$alpha==a,]
@@ -268,15 +264,17 @@ guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x
 }))
 guides$alpha_label <- factor(guides$alpha,levels=settings$alpha)
-p <- p+ggplot2::geom_line(data=guides,ggplot2::aes(y=guide),linetype="dashed",alpha=0.6)+
-    ggplot2::theme_minimal(base_size=12)+ggplot2::labs(subtitle=bquote(kappa == 0 ~~ gamma["*"] == .(settings$gamma_star)))
-pdf_dir <- "data_files/nonzero_mean_cov_in_h_mat_publication"
-figure_dir <- "figures/nonzero_mean_cov_in_h_mat_publication"
-dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
-ggplot2::ggsave(file.path(pdf_dir, "convergence.pdf"), p, width = 8, height = 5)
-figure_file <- file.path(figure_dir, "convergence.png")
-ggplot2::ggsave(figure_file, p, width = 8, height = 5)
+axis <- sort(unique(d$axis))
+p <- ggplot2::ggplot(d, ggplot2::aes(axis, error, colour = alpha_label, group = alpha_label)) +
+    ggplot2::geom_line(data = guides, ggplot2::aes(y = guide), linetype = "dashed") +
+    ggplot2::geom_line() + ggplot2::geom_point() +
+    ggplot2::scale_x_log10(breaks = axis, labels = function(x) paste0("1/", round(1 / x))) +
+    ggplot2::scale_y_log10() +
+    ggplot2::labs(title = "Spatial convergence at zero shift", x = "$h\\quad(\\log_{10}\\mbox{ scale})$",
+        y = "$E\\quad(\\log_{10}\\mbox{ scale})$", subtitle = sprintf("$m_0=%d,\\quad\\tau_0=%s$", settings$m, convergence_latex_number(settings$tau))) +
+    convergence_panel_style(settings$alpha)
+figure_file <- "figures/nonzero_mean_cov_in_h_mat_publication/convergence.png"
+save_convergence_panel(p, figure_file, "data_files/nonzero_mean_cov_in_h_mat_publication/convergence.pdf")
 show_saved_png(figure_file)
 ```
 

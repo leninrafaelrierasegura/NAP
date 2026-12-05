@@ -253,7 +253,7 @@ figure_dir <- "figures/isolated_m_K16"
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 ```
 
-```{r matrix-figure, fig.width=8, fig.height=5, out.width="750px", eval = TRUE}
+```{r matrix-figure, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
 # Plot the matrix error and fit slopes in sqrt(m).
 plot_data <- results
 plot_data$alpha_label <- factor(plot_data$alpha, levels = alpha_vector)
@@ -264,16 +264,22 @@ for (alpha in alpha_vector) {
     constant <- mean(plot_data$error[index]/model)
     guides$error[index] <- constant * model
 }
-p_m_isolated <- ggplot(plot_data, aes(sqrt(m), error, colour = alpha_label, group = alpha_label)) +
-    geom_line() + geom_point(aes(shape = resolved), size = 2) + geom_line(data = guides, linetype = "dashed") +
-    scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 16)) + scale_x_continuous(breaks = sqrt(m_vector),
-    labels = m_vector) + scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
-    labs(x = expression(m~"(square-root scale)"), y = expression(E[m]), colour = expression(alpha),
-        shape = "Resolved", subtitle = bquote(h[0] == .(r$parameters$h) ~~ tau[0] == .(r$parameters$tau))) + theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
-    colour = NA))
-ggsave(file.path(figure_dir, "plot.png"), p_m_isolated,
-    width=8, height=5, dpi=144)
-show_saved_png(file.path(figure_dir, "plot.png"))
+orders <- sort(unique(plot_data$m))
+p_m_isolated <- ggplot2::ggplot(plot_data, ggplot2::aes(sqrt(m), error,
+    colour = alpha_label, group = alpha_label)) +
+    ggplot2::geom_line() + ggplot2::geom_point(ggplot2::aes(shape = resolved), size = 2) +
+    ggplot2::geom_line(data = guides, linetype = "dashed") +
+    ggplot2::scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 16), guide = "none") +
+    ggplot2::scale_x_continuous(breaks = sqrt(orders), labels = orders) +
+    ggplot2::scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
+    ggplot2::labs(title = "Rational-order convergence", x = "$m\\quad(\\sqrt{\\phantom{x}}\\mbox{ scale})$",
+        y = "$E_m\\quad(\\ln\\mbox{ scale})$",
+        subtitle = sprintf("$h_0=%s,\\quad\\tau_0=%s$",
+            convergence_latex_number(r$parameters$h), convergence_latex_number(r$parameters$tau))) +
+    convergence_panel_style(alpha_vector)
+figure_file <- file.path(figure_dir, "plot.png")
+save_convergence_panel(p_m_isolated, figure_file)
+show_saved_png(figure_file)
 ```
 
 Dashed lines show the reference slopes. 

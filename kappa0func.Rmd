@@ -2991,6 +2991,103 @@ kappa0_benchmark_exact <- function(edge,x,t,alpha=1.2,diffusion=1,kappa=0) {
 ## Displaying saved report figures
 :::
 
+### Function `convergence_panel_style()`
+
+Applies the serif theme, color palette, and bottom legend used in the combined figure.
+
+**Arguments**
+
+- `alpha_values` — Fractional orders in legend order.
+
+**Returns**
+
+The ggplot scales, theme, and legend settings to add to the panel.
+
+```{r fn-convergence-panel-style, eval = TRUE}
+convergence_panel_style <- function(alpha_values) {
+    levels <- as.character(alpha_values)
+    colors <- setNames(scales::hue_pal()(length(levels)), levels)
+    list(
+        ggplot2::scale_color_manual(values = colors, limits = levels,
+            labels = paste0("$", formatC(alpha_values, format = "f", digits = 1), "$"),
+            name = "$\\alpha$", drop = FALSE),
+        ggplot2::theme_minimal(base_size = 11, base_family = "serif"),
+        ggplot2::theme(plot.title = ggplot2::element_text(size = 12),
+            legend.position = "bottom",
+            plot.background = ggplot2::element_rect(fill = "white", colour = NA)),
+        ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1, byrow = TRUE,
+            keywidth = grid::unit(0.65, "cm")))
+    )
+}
+```
+
+### Function `convergence_latex_number()`
+
+Formats a positive fixed parameter in the scientific notation used in the panel subtitles.
+
+**Arguments**
+
+- `x` — Positive parameter value.
+
+**Returns**
+
+A LaTeX expression to use inside math delimiters.
+
+```{r fn-convergence-latex-number, eval = TRUE}
+convergence_latex_number <- function(x) {
+    exponent <- floor(log10(x))
+    sprintf("%g\\cdot10^{%d}", x / 10^exponent, exponent)
+}
+```
+
+### Function `save_convergence_panel()`
+
+Saves a panel with the same TikZ and mathpazo rendering used in the combined figure.
+
+**Arguments**
+
+- `plot` — The ggplot panel with LaTeX labels.
+- `png_file` — The path for the saved PNG shown in the notebook.
+- `pdf_file` — Optional path for a matching PDF.
+
+**Returns**
+
+The PNG path, invisibly, after writing the requested files.
+
+```{r fn-save-convergence-panel, eval = TRUE}
+save_convergence_panel <- function(plot, png_file, pdf_file = NULL) {
+    build_dir <- tempfile("nap-panel-")
+    dir.create(build_dir)
+    on.exit(unlink(build_dir, recursive = TRUE))
+    previous <- options(tikzMetricsDictionary = file.path(tempdir(), "nap-tikz-metrics"))
+    on.exit(options(previous), add = TRUE)
+
+    tex_file <- file.path(build_dir, "panel.tex")
+    tikzDevice::tikz(tex_file, standAlone = TRUE, width = 6.3, height = 4.2,
+        documentDeclaration = "\\documentclass[tikz,border=0pt]{standalone}",
+        packages = c("\\usepackage{tikz}", "\\usetikzlibrary{calc}",
+            "\\usepackage[T1]{fontenc}", "\\usepackage[sc]{mathpazo}", "\\usepackage{amsmath}"))
+    tryCatch(print(plot), finally = grDevices::dev.off())
+
+    log_file <- file.path(build_dir, "build.log")
+    status <- system2("pdflatex", c("-interaction=nonstopmode", "-halt-on-error",
+        paste0("-output-directory=", shQuote(build_dir)), shQuote(tex_file)),
+        stdout = log_file, stderr = log_file)
+    if (status != 0L) stop(paste(tail(readLines(log_file), 20), collapse = "\n"))
+
+    pdf <- file.path(build_dir, "panel.pdf")
+    dir.create(dirname(png_file), recursive = TRUE, showWarnings = FALSE)
+    status <- system2("pdftoppm", c("-png", "-singlefile", "-r", "300",
+        shQuote(pdf), shQuote(tools::file_path_sans_ext(png_file))))
+    if (status != 0L) stop("Could not save ", png_file)
+    if (!is.null(pdf_file)) {
+        dir.create(dirname(pdf_file), recursive = TRUE, showWarnings = FALSE)
+        if (!file.copy(pdf, pdf_file, overwrite = TRUE)) stop("Could not save ", pdf_file)
+    }
+    invisible(png_file)
+}
+```
+
 ### Function `show_saved_png()`
 
 Displays a saved PNG in the knitted report or draws it in an interactive R session.

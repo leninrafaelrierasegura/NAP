@@ -246,7 +246,7 @@ load(paste0("data_files/", result_name))
 For smooth finite-mode data, the spatial reference slope is two. Temporal
 and rational error floors can mask this rate.
 
-```{r plot-results, fig.width=4, fig.height=5, out.width="650px", eval = TRUE}
+```{r plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
 figure_file <- "figures/p_h_nicer_tadpole_mat_with_mathpazo_K16.png"
 # Average reference curves anchored at every error point, keeping the prescribed slope.
 errors <- errors_projected
@@ -263,13 +263,17 @@ for (j in seq_along(alpha)) {
     constant <- mean(errors[, j]/axis^rate)
     guide$error[ids] <- constant * guide$x[ids]^rate
 }
-plot <- ggplot2::ggplot(frame, ggplot2::aes(x, error, color = alpha, group = alpha)) + ggplot2::geom_line(data = guide,
-    linetype = "dashed") + ggplot2::geom_line() + ggplot2::geom_point() + ggplot2::scale_x_log10() +
-    ggplot2::scale_y_log10() + ggplot2::labs(x = expression(h), y = expression(E), color = expression(alpha)) +
-    ggplot2::theme_bw() + ggplot2::theme(legend.position = "bottom")
-dir.create(dirname(figure_file), recursive = TRUE, showWarnings = FALSE)
-ggplot2::ggsave(figure_file, plot, width = 4, height = 5, dpi = 300, bg = "white")
-
+settings <- attr(errors_projected, "parameters")
+plot <- ggplot2::ggplot(frame, ggplot2::aes(x, error, colour = alpha, group = alpha)) +
+    ggplot2::geom_line(data = guide, linetype = "dashed") +
+    ggplot2::geom_line() + ggplot2::geom_point() +
+    ggplot2::scale_x_log10(breaks = axis, labels = function(x) paste0("1/", round(1 / x))) +
+    ggplot2::scale_y_log10() +
+    ggplot2::labs(title = "Spatial convergence",
+        x = "$h\\quad(\\log_{10}\\mbox{ scale})$", y = "$E\\quad(\\log_{10}\\mbox{ scale})$",
+        subtitle = sprintf("$m_0=%d,\\quad\\tau_0=%s$", settings$m, convergence_latex_number(settings$fixed$tau))) +
+    convergence_panel_style(alpha)
+save_convergence_panel(plot, figure_file)
 show_saved_png(figure_file)
 ```
 

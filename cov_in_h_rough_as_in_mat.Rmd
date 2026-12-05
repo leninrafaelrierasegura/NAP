@@ -254,7 +254,7 @@ figure_dir <- "figures/rough_h_as_in_mat"
 pdf_dir <- "data_files/rough_h_as_in_mat"
 ```
 
-```{r corrected-figure, fig.width = 7, fig.height = 5, out.width = "800px", eval = TRUE}
+```{r corrected-figure, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
 frame <- expand.grid(row = seq_along(axis), column = seq_along(alpha_plot))
 frame$h <- axis[frame$row]
 frame$error <- as.vector(corrected)
@@ -264,21 +264,18 @@ for (a in seq_along(alpha_plot)) {
     model <- axis^alpha_plot[a]
     guide$error[guide$column == a] <- mean(corrected[, a] / model) * model
 }
-alpha_colors <- setNames(scales::hue_pal()(length(alpha_plot)), as.character(alpha_plot))
-plot <- ggplot2::ggplot(frame, ggplot2::aes(h, error, color = alpha, group = alpha)) +
+plot <- ggplot2::ggplot(frame, ggplot2::aes(h, error, colour = alpha, group = alpha)) +
     ggplot2::geom_line(data = guide, linetype = "dashed") +
     ggplot2::geom_line() + ggplot2::geom_point() +
     ggplot2::scale_x_log10(breaks = axis, labels = function(x) paste0("1/", round(1 / x))) +
     ggplot2::scale_y_log10() +
-    ggplot2::scale_color_manual(values = alpha_colors, drop = FALSE) +
-    ggplot2::labs(x = expression(h[J]), y = expression(J*E[h[J]]), color = expression(alpha)) +
-    ggplot2::theme_bw() + ggplot2::theme(legend.position = "bottom")
-
-dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
+    ggplot2::labs(title = "Spatial convergence", x = "$h\\quad(\\log_{10}\\mbox{ scale})$",
+        y = "$JE_{h_J}\\quad(\\log_{10}\\mbox{ scale})$",
+        subtitle = sprintf("$m_0=%d,\\quad\\tau_0=%s$", r$parameters$m,
+            convergence_latex_number(r$parameters$time_steps[1L]))) +
+    convergence_panel_style(alpha_plot)
 figure_file <- file.path(figure_dir, "corrected.png")
-ggplot2::ggsave(figure_file, plot, width = 7, height = 5, dpi = 180, bg = "white")
-ggplot2::ggsave(file.path(pdf_dir, "corrected.pdf"), plot, width = 7, height = 5, bg = "white")
+save_convergence_panel(plot, figure_file, file.path(pdf_dir, "corrected.pdf"))
 show_saved_png(figure_file)
 ```
 
