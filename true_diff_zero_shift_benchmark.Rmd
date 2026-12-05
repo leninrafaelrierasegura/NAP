@@ -64,7 +64,6 @@ captioner <- function(caption) {
 }
 ```
 
-<!-- [Functionality](kappa0func.html) -->
 
 We reproduce **Behavior as the shift vanishes** from Section 7.4 of
 the paper and measure the final-time and space–time errors of the

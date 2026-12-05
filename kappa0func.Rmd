@@ -66,7 +66,6 @@ captioner <- function(caption) {
 }
 ```
 
-<!-- [Home](index.html) -->
 
 We follow the derivation in the paper. We start from the FEM equations,
 separate the constant mode, and derive the shifted sparse
@@ -562,45 +561,81 @@ uses the corresponding finite-element matrix directly.
 
 ### Step 25. Derive the reduction when \(\kappa^2\geq\gamma_*\)
 
-#### A. Normalize the full operator at positive shift
+#### A. Specialize the paper's split scheme to the positive shift
 
-Take \(0<\alpha<2\), \(\beta=\alpha/2\), and \(\kappa>0\). Since
-\(\mathbf{G}\mathbf{1}=0\) and \(\mathbf{G}\) is positive semidefinite, the
-smallest eigenvalue of \(\mathbf{B}=\mathbf{C}^{-1}\mathbf{L}\) is
-\(\kappa^2\). Set
+Take \(0<\alpha<2\) and \(\beta=\alpha/2\). When
+\(\kappa^2\geq\gamma_*\), the paper's scale is \(\gamma_\kappa=\kappa^2>0\).
+With \(\mathbf{B}=\mathbf{C}^{-1}\mathbf{L}\), set
 \[
- \mathbf{Y}_+=\mathbf{B}/\kappa^2,\qquad
+ \mathbf{Y}_+=\frac{\mathbf{B}}{\kappa^2},\qquad
  a_+=\tau\nu\kappa^{2\beta}=\tau\nu\kappa^\alpha.
 \]
-The spectrum of \(\mathbf{Y}_+^{-1}\) lies in \((0,1]\), so the same BRASIL
-approximation \(r_m\) to \(x^\beta\) on \([0,1]\) can be used on the full
-coefficient space. In the exact backward Euler equation,
-\(\mathbf{B}^\beta=\kappa^{2\beta}(\mathbf{Y}_+^{-\beta})^{-1}\).
-Replacing \(\mathbf{Y}_+^{-\beta}\) by \(r_m(\mathbf{Y}_+^{-1})\) gives
+The scalar backward Euler update and centered rational update therefore
+take the form
 \[
- \bigl(\mathbf{I}+a_+ r_m(\mathbf{Y}_+^{-1})^{-1}\bigr)\mathbf{U}^{k+1}
- =\mathbf{C}^{-1}\mathbf{v}^{k+1},
- \qquad
- \mathbf{v}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}.
+ \begin{aligned}
+ q^{k+1}&=\bar U^k+\tau\bar f^{k+1},&
+ \bar U^{k+1}&=\frac{q^{k+1}}{1+a_+},\\
+ \mathbf{b}^{k+1}&=\mathbf{C}\mathbf{V}^k+\tau\mathbf{F}_Q^{k+1},&
+ \mathbf{V}^{k+1}&=H_m(\mathbf{Y}_+)\mathbf{C}^{-1}\mathbf{b}^{k+1},\\
+ \mathbf{U}^{k+1}&=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1}.
+ \end{aligned}
 \]
-Multiplying by \(r_m(\mathbf{Y}_+^{-1})\) and solving gives
+The transfer is \(H_m(y)=S_m(y)/(S_m(y)+a_+)\), where \(S_m(y)=r_m(1/y)\).
+Substituting its partial fractions and using
 \[
- \mathbf{U}^{k+1}=H_m(\mathbf{Y}_+)\mathbf{C}^{-1}\mathbf{v}^{k+1},
- \qquad
- H_m(y)=\frac{S_m(y)}{S_m(y)+a_+},\qquad S_m(y)=r_m(1/y).
+ (\mathbf{Y}_+-z_n\mathbf{I})^{-1}\mathbf{C}^{-1}
+ =\bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}
 \]
+gives the centered update
+\[
+ \mathbf{V}^{k+1}
+ =r_\tau\mathbf{C}^{-1}\mathbf{b}^{k+1}
+ +\sum_{n=1}^m a_n
+   \bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}\mathbf{b}^{k+1}.
+\]
+Each shifted matrix is
+\(\mathbf{G}/\kappa^2+(1-z_n)\mathbf{C}\), and each solve preserves the
+mean-zero subspace as shown in Step 21.
 
-#### B. Recover the sparse matrix formula
+#### B. Compare the two factors on the constant mode
 
-Use the partial fractions \(H_m(y)=r_\tau+\sum_{n=1}^m a_n/(y-z_n)\)
-with the parameter \(a_+\). Because
+Since \(\mathbf{G}\mathbf{1}=0\) and \(\mathbf{G}\) is positive semidefinite,
+the smallest eigenvalue of \(\mathbf{B}\) is \(\kappa^2\).
+The spectrum of \(\mathbf{Y}_+^{-1}\) therefore lies in \((0,1]\), and the
+same rational transfer can also be applied on the full coefficient space.
+For the same incoming vector and forcing, write the full load as
 \[
- \mathbf{Y}_+-z_n\mathbf{I}
- =\mathbf{C}^{-1}\bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr),
+ \mathbf{v}^{k+1}
+ =\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}
+ =\mathbf{b}^{k+1}+q^{k+1}\mathbf{c},
+ \qquad \mathbf{c}=\mathbf{C}\mathbf{1}.
 \]
-each term \((\mathbf{Y}_+-z_n\mathbf{I})^{-1}\mathbf{C}^{-1}\) equals
-\((\mathbf{L}/\kappa^2-z_n\mathbf{C})^{-1}\). The full positive-shift
-rational update is therefore
+Because \(\mathbf{Y}_+\mathbf{1}=\mathbf{1}\), applying the full rational
+transfer to this load yields
+\[
+ H_m(\mathbf{Y}_+)\mathbf{C}^{-1}\mathbf{v}^{k+1}
+ =\mathbf{V}^{k+1}+H_m(1)q^{k+1}\mathbf{1},
+ \qquad H_m(1)=\frac{r_m(1)}{r_m(1)+a_+}.
+\]
+The paper's split step instead adds \(q^{k+1}\mathbf{1}/(1+a_+)\).
+For the same incoming data, the difference of the two steps is
+\[
+ \left(H_m(1)-\frac{1}{1+a_+}\right)q^{k+1}\mathbf{1}
+ =\frac{a_+(r_m(1)-1)}
+        {(r_m(1)+a_+)(1+a_+)}\,q^{k+1}\mathbf{1}.
+\]
+The factors coincide if \(r_m(1)=1\). When \(q^{k+1}=0\), the two
+updates agree in exact arithmetic even if the factors differ.
+
+#### C. Specialize to the mean-zero data in the \(\kappa=4\) notebooks
+
+The initial data and forcing in these experiments have zero spatial mean,
+so \(\bar U^0=0\) and \(\bar f^{k+1}=0\). The scalar recurrence then gives
+\(q^{k+1}=\bar U^{k+1}=0\) at every step. Consequently
+\(\mathbf{V}^k=\mathbf{U}^k\) and
+\(\mathbf{b}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\).
+Substituting into the centered sparse update gives the direct update
 \[
  \boxed{\displaystyle
  \mathbf{U}^{k+1}=
@@ -609,58 +644,16 @@ rational update is therefore
         \bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}\right]
  \bigl(\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\bigr).}
 \]
-If \(\kappa^2\geq\gamma_*\), then \(\gamma_\kappa=\kappa^2\) and
-\(a=\tau\nu\gamma_\kappa^\beta=a_+\). Thus the centered scheme uses the
-same shifted matrices and, for the same \(r_m\), the same \(r_\tau\),
-poles \(z_n\), and residues \(a_n\). This includes
-\(\kappa^2=\gamma_*\).
+For \(\kappa=4\), the shifted matrices are
+\(\mathbf{G}/16+(1-z_n)\mathbf{C}\). This is the direct nodal update used
+in the isolated rational-order notebook.
 
-#### C. Identify when the full iterates agree
-
-The combined load splits as
-\[
- \mathbf{v}^{k+1}=\mathbf{b}^{k+1}+q^{k+1}\mathbf{c},
- \qquad
- q^{k+1}=\bar U^k+\tau\bar f^{k+1},
- \qquad
- \mathbf{1}^\top\mathbf{b}^{k+1}=0.
-\]
-The mass solve converts \(\mathbf{b}^{k+1}\) to a vector in \(W_0\) because
-\(\mathbf{c}^\top\mathbf{C}^{-1}\mathbf{b}^{k+1}
-=\mathbf{1}^\top\mathbf{b}^{k+1}=0\). Every shifted solve also preserves
-this zero mean by Step 21. If \(\bar U^0=0\) and
-\(\bar f^{k+1}=0\) at every step, the scalar recurrence gives
-\(q^{k+1}=\bar U^{k+1}=0\) by induction. Hence
-\(\mathbf{b}^{k+1}=\mathbf{v}^{k+1}\) and
-\(\mathbf{V}^{k+1}=\mathbf{U}^{k+1}\), so the two formulations give the
-same full iterates in exact arithmetic. The notebooks under the
-**Convergence when 𝜅 > 0** tab use this regime.
-
-#### D. Compare the constant-mode updates for general data
-
-On the constant coefficient vector \(\mathbf{Y}_+\mathbf{1}=\mathbf{1}\),
-and \(\mathbf{C}^{-1}\mathbf{c}=\mathbf{1}\). Consequently the full
-rational update maps \(q^{k+1}\mathbf{c}\) to
-\(H_m(1)q^{k+1}\mathbf{1}\), where
-\(H_m(1)=r_m(1)/(r_m(1)+a_+)\). The split scheme advances the constant
-mode with the exact scalar backward Euler factor \(1/(1+a_+)\).
-For the same incoming vector and load, and with
-\(\kappa^2\geq\gamma_*\), the difference between the full rational step
-and the split step is therefore
-\[
- \left(H_m(1)-\frac{1}{1+a_+}\right)q^{k+1}\mathbf{1}
- =\frac{a_+\bigl(r_m(1)-1\bigr)}
-        {\bigl(r_m(1)+a_+\bigr)(1+a_+)}\,q^{k+1}\mathbf{1}.
-\]
-Thus the steps agree for arbitrary data if the rational approximation
-satisfies \(r_m(1)=1\). For \(\alpha=2\), Step 24 gives the exact
-backward Euler matrix update for arbitrary data.
-
-For \(0<\kappa^2<\gamma_*\), the centered scheme instead uses
-\(\mathbf{L}/\gamma_*\) and \(a=\tau\nu\gamma_*^\beta\). The two
-normalizations can then yield different centered updates at finite
-\(m\). At \(\kappa=0\) the normalization by \(\kappa^2\) is undefined,
-while the centered scheme uses the positive scale \(\gamma_*\).
+For \(0<\kappa^2<\gamma_*\), the centered scheme uses
+\(\mathbf{L}/\gamma_*\) and \(a=\tau\nu\gamma_*^\beta\), so normalizing
+by \(\kappa^2\) can change the centered rational update at finite \(m\).
+At \(\kappa=0\), the centered scheme still uses the positive scale
+\(\gamma_*\). For \(\alpha=2\), Step 24 gives the exact backward Euler
+matrix update for arbitrary data.
 
 ::: {.custom-box}
 ## Source coefficients and time-step partial fractions

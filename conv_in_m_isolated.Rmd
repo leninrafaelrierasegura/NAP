@@ -64,7 +64,6 @@ captioner <- function(caption) {
 }
 ```
 
-<!-- [Home](index.html) · [Functionality](kappa0func.html) · [Convergence in 𝑚](conv_in_m_isolated.html) · [Convergence in 𝜏](conv_in_tau_mat.html) · [Convergence in 𝘩](cov_in_h_mat.html) · [Convergence in 𝘩 (rough data)](cov_in_h_rough_as_in_mat.html) · [Behavior as 𝜅 vanishes](true_diff_zero_shift_benchmark.html) -->
 
 We use the saved error data to generate the convergence plots.
 

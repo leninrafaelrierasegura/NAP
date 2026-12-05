@@ -64,7 +64,6 @@ captioner <- function(caption) {
 }
 ```
 
-<!-- [Home](index.html) · [Functionality](kappa0func.html) · [Convergence in 𝑚](nonzero_mean_conv_in_m_isolated.html) · [Convergence in 𝜏](nonzero_mean_conv_in_tau_mat.html) · [Convergence in 𝘩](nonzero_mean_cov_in_h_mat.html) · [Behavior as 𝜅 vanishes](true_diff_zero_shift_benchmark.html) -->
 
 ::: {.custom-box}
 ## Experiment and its relation to the mean-zero studies
