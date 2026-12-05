@@ -457,18 +457,28 @@ spectrum <- isolated_discrete_spectrum(data$C, data$L)
 # Compare sparse rational evolution with exact-discrete backward Euler.
 kappa0_compile_sampled_solver()
 m_vector <- seq.int(m_min, m_max)
+run_order <- function(m, reference) {
+    started <- proc.time()[["elapsed"]]
+    op <- kappa0_shifted_operator(data$G, data$C, reference$alpha / 2, kappa, gamma_star,
+        m, time_grid$time_step, diffusion)
+    exact_states <- reference$states[, -1L, drop = FALSE]
+    value <- kappa0_evolution(op, time_grid, data$initial, data$spatial_load,
+        reference$g_average, time_grid, function(t) exact_states)
+    kappa0_positive_shift_order_diagnostics(data, spectrum, reference, time_grid, op, value, started)
+}
+
 rows <- list()
 for (alpha in alpha_vector) {
     reference <- isolated_exact_be_reference(data$C, spectrum, data$initial, data$spatial_load, time_seq,
         alpha, diffusion, A = AAA, omega = OMEGA)
     for (m in m_vector) {
-        rows[[length(rows) + 1L]] <- kappa0_isolated_rational_error(data, spectrum, reference, m, gamma_star)
+        rows[[length(rows) + 1L]] <- run_order(m, reference)
     }
 }
 results <- do.call(rbind, rows)
 control_reference <- isolated_exact_be_reference(data$C, spectrum, data$initial, data$spatial_load,
     time_seq, alpha = 2, diffusion = diffusion, A = AAA, omega = OMEGA)
-control <- kappa0_isolated_rational_error(data, spectrum, control_reference, m_min, gamma_star)
+control <- run_order(m_min, control_reference)
 results$noise_indicator <- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)
 results$resolved <- results$product_error > 100 * results$noise_indicator
 errors <- matrix(results$error, nrow = length(m_vector), dimnames = list(m = m_vector, alpha = alpha_vector))

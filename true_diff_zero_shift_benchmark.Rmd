@@ -193,7 +193,7 @@ continuity <- do.call(rbind, lapply(kappa_vector, function(kappa) {
 
     # The sampler selects U^k and the interval width using its right endpoint.
     # Evaluate the exact coefficient at the midpoint of that same interval.
-    evolved <- kappa0_sampled_error(
+    evolved <- kappa0_evolution(
         op, grid, centered_initial, centered_load, centered_forcing, grid,
         function(t) matrix(kappa0_benchmark_scalar(phi_rate, t - dt / 2), nrow = 1L),
         reference, split_mean = FALSE

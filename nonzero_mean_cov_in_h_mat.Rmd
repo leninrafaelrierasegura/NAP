@@ -249,8 +249,11 @@ sweep <- lapply(h_vector, function(h) {
     cases <- kappa0_map_cases(alpha_vector, function(alpha) {
         exact <- kappa0_smooth_reference(reference_mesh, data, alpha, diffusion, AAA, OMEGA,
                                          basis = reference$basis)
-        value <- kappa0_smooth_case(data, grid, forcing, reference_grid, exact, projection,
-                                   alpha, m_fixed, diffusion, gamma_star)
+        op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
+            gamma_star, m_fixed, grid$time_step, diffusion)
+        value <- kappa0_evolution(op, grid, data$initial, data$spatial_load, forcing,
+            reference_grid, exact$coefficients, projection, forcing_mean = forcing_mean,
+            exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
         data.frame(alpha = alpha, axis = data$mesh$h, error = value$error,
             max_mass_error = value$max_mass_error, max_exact_mass_error = value$max_exact_mass_error,
             steps = grid$N, unknowns = nrow(data$C), mean_error_squared = mean_error_squared,

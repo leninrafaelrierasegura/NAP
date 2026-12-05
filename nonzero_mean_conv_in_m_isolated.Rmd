@@ -228,11 +228,27 @@ data <- kappa0_smooth_data(h, initial_modes, initial_amplitude, forcing_amplitud
 grid <- kappa0_time_grid(T_final, tau)
 spectrum <- kappa0_discrete_spectrum(data$C, data$G)
 
+n <- nrow(data$C)
+projection <- list(projection = spectrum$vectors, metric = data$C,
+                   residual_gram = matrix(0, n, n), exact_gram = diag(n))
+run_order <- function(alpha, m, reference) {
+    op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
+        gamma_star, m, grid$time_step, diffusion)
+    exact_coefficients <- function(t) {
+        steps <- pmin(grid$N, as.integer(round(t / grid$time_step)))
+        reference$coefficients[, steps + 1L, drop = FALSE]
+    }
+    value <- kappa0_evolution(op, grid, data$initial, data$spatial_load, reference$forcing,
+        grid, exact_coefficients, projection, forcing_mean = forcing_mean,
+        exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
+    kappa0_zero_shift_order_diagnostics(data, spectrum, grid, reference, op, value, alpha)
+}
+
 # Use the same exact backward Euler reference for every order at a given alpha.
 cases <- kappa0_map_cases(alpha_vector, function(alpha) {
     reference <- kappa0_discrete_be_coefficients(data, spectrum, grid, alpha, diffusion, AAA, OMEGA)
     rows <- lapply(m_vector, function(m) {
-        kappa0_isolated_m_case(data, spectrum, grid, reference, alpha, m, diffusion, gamma_star)
+        run_order(alpha, m, reference)
     })
     do.call(rbind, rows)
 }, workers)
@@ -240,8 +256,7 @@ results <- do.call(rbind, cases)
 
 # The integer-power case gives a numerical noise scale for the isolated errors.
 reference <- kappa0_discrete_be_coefficients(data, spectrum, grid, 2, diffusion, AAA, OMEGA)
-control <- kappa0_isolated_m_case(data, spectrum, grid, reference, 2, min(m_vector),
-                                diffusion, gamma_star)
+control <- run_order(2, min(m_vector), reference)
 results$noise_indicator <- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)
 results$resolved <- results$product_error > 100 * results$noise_indicator
 slope <- function(d) {

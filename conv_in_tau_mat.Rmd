@@ -470,7 +470,7 @@ cases <- kappa0_map_cases(seq_along(alpha_vector), function(j) {
         time_step <- time_grid$time_step
         g_average <- g_averages[[i]]
         op <- kappa0_shifted_operator(G, C, beta, kappa, gamma_star, m_fixed, time_step, diffusion)
-        kappa0_sampled_error(op, time_grid, U_0, spatial_load, g_average, reference_grid,
+        kappa0_evolution(op, time_grid, U_0, spatial_load, g_average, reference_grid,
             function(t) coefficients, error_projection)$error
     }, numeric(1))
 }, workers = workers)

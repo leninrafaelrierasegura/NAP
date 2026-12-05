@@ -451,7 +451,7 @@ cases <- kappa0_map_cases(alpha_vector, function(alpha) {
     vapply(meshes, function(mesh) {
         op <- kappa0_shifted_operator(mesh$G, mesh$C, beta, kappa, gamma_star,
                                       m_fixed, time_step, diffusion)
-        kappa0_sampled_error(op, time_grid, mesh$initial, mesh$load, g_average, reference_grid,
+        kappa0_evolution(op, time_grid, mesh$initial, mesh$load, g_average, reference_grid,
             function(t) coefficients, mesh$projection)$error
     }, numeric(1))
 }, workers = workers)
