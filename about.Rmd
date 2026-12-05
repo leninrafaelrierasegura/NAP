@@ -62,6 +62,10 @@ captioner <- function(caption) {
   border-radius: 5px; /* Rounded corners */
   margin-bottom: 20px; /* Spacing below the box */
 }
+.rate-table {
+  display: block;
+  overflow-x: auto;
+}
 ```
 
 We summarize the numerical experiments and supporting material on this site.
@@ -72,7 +76,9 @@ We summarize the numerical experiments and supporting material on this site.
 
 __________
 
-- [Contents](about.html) is the current page.
+- [Contents](about.html) describes the solver and numerical experiments for
+  fractional diffusion on the tadpole graph. It also shows the rational-order
+  and rough spatial convergence plots side by side.
 
 __________
 
@@ -82,7 +88,10 @@ __________
 
 __________
 
-- [Functionality](kappa0func.html) derives the sparse time-stepping scheme, documents its implementation, and compares it with spectral reference solutions.
+- [Functionality](kappa0func.html) derives and implements the sparse rational
+  backward Euler scheme for zero and positive shifts. It explains how the
+  solver advances the spatial mean separately from the mean-zero component,
+  and documents the functions used by the experiment notebooks.
 
 __________
 
@@ -90,12 +99,73 @@ __________
 # Convergence when 𝜅 > 0
 :::
 
+```{r rate-table-functions, eval = TRUE, echo = FALSE}
+rate_table <- function(rates, labels) {
+    values <- rates[setdiff(names(rates), "alpha")]
+    values[] <- lapply(values, function(x) format(round(x, 5), trim = TRUE))
+    knitr::kable(cbind(Rate = labels, as.data.frame(t(values))),
+        format = "html", row.names = FALSE, align = c("l", rep("r", nrow(rates))),
+        col.names = c("α", format(rates$alpha)),
+        table.attr = 'class="table table-condensed rate-table"')
+}
+
+smooth_rates <- function(file, reference) {
+    results <- new.env()
+    load(file, envir = results)
+    errors <- results$errors_projected
+    parameters <- attr(errors, "parameters")
+    observed <- apply(errors, 2, function(e)
+        unname(coef(lm(log10(e) ~ log10(parameters$axis)))[2L]))
+    data.frame(alpha = parameters$alpha, reference = reference, observed = observed)
+}
+```
+
 __________
 
-- [Convergence in 𝑚](conv_in_m_isolated.html) studies the order of the rational approximation.
-- [Convergence in 𝜏](conv_in_tau_mat.html) studies the time step.
-- [Convergence in 𝘩](cov_in_h_mat.html) studies the spatial mesh size.
-- [Convergence in 𝘩 (rough data)](cov_in_h_rough_as_in_mat.html) shows the effect of a logarithmic correction on the spatial errors.
+- [Convergence in 𝑚](conv_in_m_isolated.html) isolates the rational approximation
+  error for smooth mean-zero data at $\kappa=4$. It varies $m$ from 2 to 16
+  and uses a full-eigensystem backward Euler reference on the same mesh and
+  time grid. The plot and rates table show the fitted slopes of $\ln E_m$
+  against $\sqrt m$.
+
+```{r positive-shift-rational-rates, eval = TRUE, echo = FALSE}
+rates <- readRDS("data_files/isolated_m_results_K16.rds")$slopes
+rate_table(rates[c("alpha", "benchmark", "all_orders_slope")],
+    c("Reference slope", "Observed slope"))
+```
+
+- [Convergence in 𝜏](conv_in_tau_mat.html) varies the time step for smooth
+  mean-zero data at $\kappa=4$, with mesh size $h_0$ and rational order $m_0$
+  fixed. It measures the space–time error against the exact continuum
+  solution on a fine reference grid and compares the fitted slopes with
+  the first-order rate.
+
+```{r positive-shift-temporal-rates, eval = TRUE, echo = FALSE}
+rates <- smooth_rates("data_files/errors_projected_tau_mat_K16.RData", reference = 1)
+rate_table(rates, c("Reference slope", "Observed slope"))
+```
+
+- [Convergence in 𝘩](cov_in_h_mat.html) refines the spatial mesh for smooth
+  mean-zero data at $\kappa=4$, with time step $\tau_0$ and rational order
+  $m_0$ fixed. It measures the space–time error against the exact continuum
+  solution and compares the fitted slopes with the second-order rate.
+
+```{r positive-shift-spatial-rates, eval = TRUE, echo = FALSE}
+rates <- smooth_rates("data_files/errors_projected_h_mat_K16.RData", reference = 2)
+rate_table(rates, c("Reference slope", "Observed slope"))
+```
+
+- [Convergence in 𝘩 (rough data)](cov_in_h_rough_as_in_mat.html) refines dyadic
+  meshes $h_J=2^{-J}$ at $\kappa=4$ with zero initial data and rough forcing
+  on the loop. It computes space–time errors against a 16-mode truncation
+  of the exact solution, plots the logarithmically corrected errors
+  $JE_{h_J}$, and compares the fitted slopes with $\alpha$.
+
+```{r rough-spatial-rates, eval = TRUE, echo = FALSE}
+rates <- readRDS("data_files/rough_h_as_in_mat_results.rds")$rates
+rate_table(rates[c("alpha", "reference", "corrected")],
+    c("Reference slope", "Corrected slope"))
+```
 
 __________
 
@@ -247,9 +317,40 @@ __________
 
 __________
 
-- [Convergence in 𝑚](nonzero_mean_conv_in_m_isolated.html) studies the order of the rational approximation.
-- [Convergence in 𝜏](nonzero_mean_conv_in_tau_mat.html) studies the time step.
-- [Convergence in 𝘩](nonzero_mean_cov_in_h_mat.html) studies the spatial mesh size.
+- [Convergence in 𝑚](nonzero_mean_conv_in_m_isolated.html) varies the rational
+  order at $\kappa=0$ with smooth nonzero-mean initial data and forcing. It
+  fits $\ln E_m$ against $\sqrt m$ using a full-eigensystem backward Euler
+  reference on the same mesh and time grid. The reference and numerical
+  means agree at the time nodes in exact arithmetic, and the notebook
+  reports the maximum discrepancy from the exact mass $3(1+t_k)$.
+
+```{r zero-shift-rational-rates, eval = TRUE, echo = FALSE}
+rates <- readRDS("data_files/nonzero_mean_conv_in_m_isolated_publication.rds")$rates
+rate_table(rates[c("alpha", "reference", "observed")],
+    c("Reference slope", "Observed slope"))
+```
+
+- [Convergence in 𝜏](nonzero_mean_conv_in_tau_mat.html) varies the time step
+  at $\kappa=0$ with smooth nonzero-mean data, holding $h_0$ and $m_0$ fixed.
+  It measures the full space–time error against the exact continuum solution
+  with mean $1+t$, compares the fitted slopes with the first-order rate,
+  and reports the maximum mass discrepancy at the solver time nodes.
+
+```{r zero-shift-temporal-rates, eval = TRUE, echo = FALSE}
+rates <- readRDS("data_files/nonzero_mean_conv_in_tau_mat_publication.rds")$rates
+rate_table(rates, c("Reference slope", "Observed slope"))
+```
+
+- [Convergence in 𝘩](nonzero_mean_cov_in_h_mat.html) refines the spatial mesh
+  at $\kappa=0$ with smooth nonzero-mean data, holding $\tau_0$ and $m_0$
+  fixed. It measures the full space–time error against the exact continuum
+  solution with mean $1+t$, compares the fitted slopes with the second-order
+  rate, and reports the maximum mass discrepancy at the solver time nodes.
+
+```{r zero-shift-spatial-rates, eval = TRUE, echo = FALSE}
+rates <- readRDS("data_files/nonzero_mean_cov_in_h_mat_publication.rds")$rates
+rate_table(rates, c("Reference slope", "Observed slope"))
+```
 
 __________
 
@@ -259,7 +360,18 @@ __________
 
 __________
 
-- [Behavior as 𝜅 vanishes](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes) reports final-time and space–time errors at the three shifts used in the paper, with the mesh, time step, and rational order fixed.
+- [Behavior as 𝜅 vanishes](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes)
+  tests $\kappa=10^{-2},10^{-4},0$ at a fixed mesh size, time step, and
+  rational order. With $u_0=f=1+\phi_1$, it compares the full numerical
+  solution with the exact constant and loop modes and tabulates the sampled
+  space–time error for each shift.
+
+```{r vanishing-shift-errors, eval = TRUE, echo = FALSE}
+continuity <- readRDS("data_files/true_diff_zero_shift_benchmark.rds")$continuity
+shifts <- format(continuity$kappa, scientific = TRUE, trim = TRUE)
+errors <- formatC(continuity$space_time_error, format = "e", digits = 5)
+knitr::kable(rbind(c("Space–time error", errors)), col.names = c("$\\kappa$", shifts))
+```
 
 __________
 

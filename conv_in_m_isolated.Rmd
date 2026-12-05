@@ -285,8 +285,8 @@ show_saved_png(figure_file)
 Dashed lines show the reference slopes. 
 
 ```{r slopes, eval = TRUE}
-knitr::kable(r$slopes, digits = 5,
-    col.names = c("$\\alpha$", "$c_\\alpha$", "$s_m$", "Resolved orders", "Resolved-only slope"))
+knitr::kable(r$slopes[c("alpha", "benchmark", "all_orders_slope")], digits = 5,
+    col.names = c("$\\alpha$", "$c_\\alpha$", "$s_m$"))
 ```
 
 ```{r slack-message, eval = TRUE, echo = FALSE}
