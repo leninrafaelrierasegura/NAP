@@ -66,7 +66,7 @@ separate the constant mode, and derive the shifted sparse
 systems used to advance the mean-zero component. The same derivation covers
 \(\kappa=0\) and positive shifts. The code below identifies which parts are
 used by the zero-shift solver, the mean-zero convergence studies, and the
-varying-shift benchmark.
+vanishing-shift experiment.
 
 The smooth convergence studies use a compiled sparse time loop and BRASIL
 coefficients from `rSPDE`. The mesh, reference, and solver functions below
@@ -1320,7 +1320,7 @@ loop incidences at the junction. We set the physical edge lengths to 1 and
 2 when constructing the graph.
 The supplied tadpole's diameter is exactly 2 and the scale is $1/3$.
 
-The varying-shift benchmark uses ten-point Gauss--Legendre quadrature on
+The vanishing-shift experiment uses ten-point Gauss--Legendre quadrature on
 each FEM interval to assemble the load. The smooth convergence studies
 integrate their sine and cosine modes against the hat functions analytically.
 The initial coefficients come from a mass solve. The quadrature nodes and
@@ -1387,7 +1387,7 @@ kappa0_assemble_load <- function(mesh, fun, quadrature = kappa0_gauss()) {
 
 ### Function `kappa0_phi()`
 
-Evaluates the benchmark sine mode on the loop and gives zero on the stem.
+Evaluates the first sine mode on the loop and gives zero on the stem.
 
 
 
@@ -1398,7 +1398,7 @@ Evaluates the benchmark sine mode on the loop and gives zero on the stem.
 
 **Returns**
 
-The values of the benchmark mode $\phi_1$.
+The values of the first loop sine mode $\phi_1$.
 
 ```{r fn-kappa0-phi, eval = TRUE}
 kappa0_phi <- function(edge, x) if (edge == 2L) sin(2*pi*x) else rep(0, length(x))
@@ -1406,7 +1406,7 @@ kappa0_phi <- function(edge, x) if (edge == 2L) sin(2*pi*x) else rep(0, length(x
 
 ### Function `kappa0_tadpole_data()`
 
-Projects the initial data and assembles the forcing load for the varying-shift benchmark.
+Projects the initial data and assembles the forcing load for the vanishing-shift experiment.
 
 
 
@@ -2140,14 +2140,14 @@ kappa0_positive_shift_order_diagnostics <- function(data, spectrum, reference, g
 ```
 
 ::: {.custom-box}
-## Exact solution for the varying-shift benchmark
+## Exact solution for the vanishing-shift experiment
 :::
 
-The benchmark takes the sum of the constant function and the first loop sine
+The experiment takes the sum of the constant function and the first loop sine
 as both initial data and forcing. The scalar response below gives the time
 coefficient of each exact mode.
 
-### Function `kappa0_benchmark_scalar()`
+### Function `kappa0_constant_forcing_response()`
 
 Evaluates the scalar response to unit initial data and constant unit forcing, with an optional backward Euler step count.
 
@@ -2163,8 +2163,8 @@ Evaluates the scalar response to unit initial data and constant unit forcing, wi
 
 The scalar response for unit initial value and constant unit forcing.
 
-```{r fn-kappa0-benchmark-scalar, eval = TRUE}
-kappa0_benchmark_scalar <- function(rate,t,N=NULL) {
+```{r fn-kappa0-constant-forcing-response, eval = TRUE}
+kappa0_constant_forcing_response <- function(rate,t,N=NULL) {
     if(rate==0) return(1+t)
     log_decay <- if(is.null(N)) -rate*t else -N*log1p(rate*t/N)
     exp(log_decay)-expm1(log_decay)/rate

@@ -508,7 +508,7 @@ div.tocify {
   </ul>
 </li>
 <li>
-  <a href="true_diff_zero_shift_benchmark.html">Behavior as 𝜅 vanishes</a>
+  <a href="vanishing_shift.html">Behavior as 𝜅 vanishes</a>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
@@ -583,8 +583,8 @@ equations, separate the constant mode, and derive the shifted sparse
 systems used to advance the mean-zero component. The same derivation
 covers <span class="math inline">\(\kappa=0\)</span> and positive
 shifts. The code below identifies which parts are used by the zero-shift
-solver, the mean-zero convergence studies, and the varying-shift
-benchmark.</p>
+solver, the mean-zero convergence studies, and the vanishing-shift
+experiment.</p>
 <p>The smooth convergence studies use a compiled sparse time loop and
 BRASIL coefficients from <code>rSPDE</code>. The mesh, reference, and
 solver functions below are organized by their role in the
@@ -2106,7 +2106,7 @@ including both loop incidences at the junction. We set the physical edge
 lengths to 1 and 2 when constructing the graph. The supplied tadpole’s
 diameter is exactly 2 and the scale is <span
 class="math inline">\(1/3\)</span>.</p>
-<p>The varying-shift benchmark uses ten-point Gauss–Legendre quadrature
+<p>The vanishing-shift experiment uses ten-point Gauss–Legendre quadrature
 on each FEM interval to assemble the load. The smooth convergence
 studies integrate their sine and cosine modes against the hat functions
 analytically. The initial coefficients come from a mass solve. The
@@ -2169,7 +2169,7 @@ element.</li>
 <div id="function-kappa0_phi" class="section level3" number="7.3">
 <h3><span class="header-section-number">7.3</span> Function
 <code>kappa0_phi()</code></h3>
-<p>Evaluates the benchmark sine mode on the loop and gives zero on the
+<p>Evaluates the first sine mode on the loop and gives zero on the
 stem.</p>
 <p><strong>Arguments</strong></p>
 <ul>
@@ -2178,7 +2178,7 @@ for the loop.</li>
 <li><code>x</code> — Physical coordinates along that edge.</li>
 </ul>
 <p><strong>Returns</strong></p>
-<p>The values of the benchmark mode <span
+<p>The values of the first loop sine mode <span
 class="math inline">\(\phi_1\)</span>.</p>
 <div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>kappa0_phi <span class="ot">&lt;-</span> <span class="cf">function</span>(edge, x) <span class="cf">if</span> (edge <span class="sc">==</span> <span class="dv">2</span><span class="dt">L</span>) <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>x) <span class="cf">else</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">length</span>(x))</span></code></pre></div>
 </div>
@@ -2187,7 +2187,7 @@ number="7.4">
 <h3><span class="header-section-number">7.4</span> Function
 <code>kappa0_tadpole_data()</code></h3>
 <p>Projects the initial data and assembles the forcing load for the
-varying-shift benchmark.</p>
+vanishing-shift experiment.</p>
 <p><strong>Arguments</strong></p>
 <ul>
 <li><code>mesh</code> — The assembled MetricGraph mesh in the format
@@ -2921,17 +2921,17 @@ errors, and timing.</p>
 <span id="cb38-39"><a href="#cb38-39" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 </div>
-<div id="exact-solution-for-the-varying-shift-benchmark"
+<div id="exact-solution-for-the-vanishing-shift-experiment"
 class="section level2 custom-box" number="10">
 <h2 class="custom-box"><span class="header-section-number">10</span>
-Exact solution for the varying-shift benchmark</h2>
-<p>The benchmark takes the sum of the constant function and the first
+Exact solution for the vanishing-shift experiment</h2>
+<p>The experiment takes the sum of the constant function and the first
 loop sine as both initial data and forcing. The scalar response below
 gives the time coefficient of each exact mode.</p>
-<div id="function-kappa0_benchmark_scalar" class="section level3"
+<div id="function-kappa0_constant_forcing_response" class="section level3"
 number="10.1">
 <h3><span class="header-section-number">10.1</span> Function
-<code>kappa0_benchmark_scalar()</code></h3>
+<code>kappa0_constant_forcing_response()</code></h3>
 <p>Evaluates the scalar response to unit initial data and constant unit
 forcing, with an optional backward Euler step count.</p>
 <p><strong>Arguments</strong></p>
@@ -2944,7 +2944,7 @@ evolution over time <code>t</code>.</li>
 <p><strong>Returns</strong></p>
 <p>The scalar response for unit initial value and constant unit
 forcing.</p>
-<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a>kappa0_benchmark_scalar <span class="ot">&lt;-</span> <span class="cf">function</span>(rate,t,<span class="at">N=</span><span class="cn">NULL</span>) {</span>
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a>kappa0_constant_forcing_response <span class="ot">&lt;-</span> <span class="cf">function</span>(rate,t,<span class="at">N=</span><span class="cn">NULL</span>) {</span>
 <span id="cb39-2"><a href="#cb39-2" tabindex="-1"></a>    <span class="cf">if</span>(rate<span class="sc">==</span><span class="dv">0</span>) <span class="fu">return</span>(<span class="dv">1</span><span class="sc">+</span>t)</span>
 <span id="cb39-3"><a href="#cb39-3" tabindex="-1"></a>    log_decay <span class="ot">&lt;-</span> <span class="cf">if</span>(<span class="fu">is.null</span>(N)) <span class="sc">-</span>rate<span class="sc">*</span>t <span class="cf">else</span> <span class="sc">-</span>N<span class="sc">*</span><span class="fu">log1p</span>(rate<span class="sc">*</span>t<span class="sc">/</span>N)</span>
 <span id="cb39-4"><a href="#cb39-4" tabindex="-1"></a>    <span class="fu">exp</span>(log_decay)<span class="sc">-</span><span class="fu">expm1</span>(log_decay)<span class="sc">/</span>rate</span>

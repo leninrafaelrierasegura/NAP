@@ -359,14 +359,14 @@ __________
 
 __________
 
-- [Behavior as 𝜅 vanishes](true_diff_zero_shift_benchmark.html#behavior-as-the-shift-vanishes)
+- [Behavior as 𝜅 vanishes](vanishing_shift.html#behavior-as-the-shift-vanishes)
   tests $\kappa=10^{-2},10^{-4},0$ at a fixed mesh size, time step, and
   rational order. With $u_0=f=1+\phi_1$, it compares the full numerical
   solution with the exact constant and loop modes and tabulates the sampled
   space–time error for each shift.
 
 ```{r vanishing-shift-errors, eval = TRUE, echo = FALSE}
-continuity <- readRDS("data_files/true_diff_zero_shift_benchmark.rds")$continuity
+continuity <- readRDS("data_files/vanishing_shift.rds")$continuity
 shifts <- format(continuity$kappa, scientific = TRUE, trim = TRUE)
 errors <- formatC(continuity$space_time_error, format = "e", digits = 5)
 knitr::kable(rbind(c("Space–time error", errors)), col.names = c("$\\kappa$", shifts))

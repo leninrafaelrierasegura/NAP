@@ -23,7 +23,7 @@ bibliography:
   - grateful-refs.bib
 ---
 
-```{r true-diff-zero-shift-benchmark-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+```{r vanishing-shift-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
 # Add copy buttons to code blocks in the rendered HTML
 if (knitr::is_html_output()) {
   source(here::here("clipboard.R"), local = TRUE)
@@ -109,7 +109,7 @@ source_if_updated <- function(name) {
 }
 ```
 
-```{r true-diff-benchmark-setup, eval = TRUE, error = FALSE}
+```{r vanishing-shift-setup, eval = TRUE, error = FALSE}
 source_if_updated("kappa0func")
 ```
 
@@ -117,7 +117,7 @@ source_if_updated("kappa0func")
 ## Parameters
 :::
 
-```{r true-diff-benchmark-parameters, eval = TRUE}
+```{r vanishing-shift-parameters, eval = TRUE}
 alpha <- 1.2
 T_final <- 0.5
 diffusion <- 1
@@ -128,7 +128,7 @@ tau_star <- 1e-6
 m <- 16L
 gamma_star <- 1/3
 kappa_vector <- c(1e-2, 1e-4, 0)
-output_file <- "data_files/true_diff_zero_shift_benchmark.rds"
+output_file <- "data_files/vanishing_shift.rds"
 ```
 
 ::: {.custom-box}
@@ -164,7 +164,7 @@ time nodes.
 
 The recompute chunk updates the saved space–time errors.
 
-```{r true-diff-benchmark-recompute, eval=FALSE}
+```{r vanishing-shift-recompute, eval=FALSE}
 kappa0_compile_sampled_solver()
 graph <- gets.graph.tadpole(h)
 graph$compute_fem()
@@ -187,8 +187,8 @@ continuity <- do.call(rbind, lapply(kappa_vector, function(kappa) {
     mean_rate <- diffusion * kappa^alpha
     r_kappa <- diffusion * (kappa^2 + (2 * pi)^2)^(alpha / 2)
     exact_coefficients <- function(t) {
-        rbind(kappa0_benchmark_scalar(mean_rate, t),
-              kappa0_benchmark_scalar(r_kappa, t))
+        rbind(kappa0_constant_forcing_response(mean_rate, t),
+              kappa0_constant_forcing_response(r_kappa, t))
     }
     op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa, gamma_star,
                                  m, grid$time_step, diffusion)
@@ -209,12 +209,12 @@ saveRDS(list(parameters = parameters, continuity = continuity), output_file)
 ## Results {#behavior-as-the-shift-vanishes}
 :::
 
-```{r true-diff-benchmark-load-results, eval = TRUE}
+```{r vanishing-shift-load-results, eval = TRUE}
 result <- readRDS(output_file)
 continuity <- result$continuity
 ```
 
-```{r true-diff-benchmark-small-shift, eval = TRUE}
+```{r vanishing-shift-small-shift, eval = TRUE}
 knitr::kable(data.frame(kappa = format(continuity$kappa, scientific = TRUE, trim = TRUE),
     space_time_error = formatC(continuity$space_time_error, format = "e", digits = 5)),
     col.names = c("$\\kappa$", "$\\lVert u_\\kappa-\\widetilde U_{h,m}^\\tau\\rVert_{L_2(H)}$"))

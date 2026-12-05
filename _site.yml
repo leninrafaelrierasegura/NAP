@@ -29,7 +29,7 @@ navbar:
         - text: "Convergence in 𝘩"
           href: nonzero_mean_cov_in_h_mat.html
     - text: "Behavior as 𝜅 vanishes"
-      href: true_diff_zero_shift_benchmark.html
+      href: vanishing_shift.html
   right:
     - icon: fa-file-pdf
       href: https://arxiv.org/abs/0000.00000
