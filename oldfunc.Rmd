@@ -1,0 +1,3252 @@
+---
+title: "Functionality"
+date: "Last modified: `r format(Sys.time(), '%d-%m-%Y.')`"
+output:
+  html_document:
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"
+    highlight: pygments
+    theme: flatly
+    code_folding: show # class.source = "fold-hide" to hide code and add a button to show it
+    df_print: paged
+    toc: true
+    toc_depth: 4
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    fig_caption: true
+    code_download: true
+    css: visual.css
+    self_contained: true
+always_allow_html: true
+bibliography:
+  - references.bib
+  - grateful-refs.bib
+---
+
+```{r kappa0func-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+# Add copy buttons to code blocks in the rendered HTML
+if (knitr::is_html_output()) {
+  source(here::here("clipboard.R"), local = TRUE)
+  clipboard
+}
+
+# Set the seed and defaults for the remaining chunks
+set.seed(1982)
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  echo = TRUE,
+  include = TRUE,
+  eval = FALSE,
+  cache = FALSE,
+  fig.align = "center",
+  fig.retina = 2,
+  error = TRUE,
+  collapse = FALSE
+)
+
+# Number figure captions in order of appearance
+fig_count <- 0
+captioner <- function(caption) {
+  fig_count <<- fig_count + 1
+  paste0("Figure ", fig_count, ": ", caption)
+}
+```
+
+
+```{css, echo = FALSE, eval = TRUE, purl = FALSE}
+.custom-box {
+  background-color: #f5f7fa; /* Light grey-blue background */
+  border-color: #e1e8ed; /* Light border color */
+  color: #2c3e50; /* Dark text color */
+  padding: 15px; /* Padding inside the box */
+  border-radius: 5px; /* Rounded corners */
+  margin-bottom: 20px; /* Spacing below the box */
+}
+```
+
+
+We follow the derivation in the paper. We start from the FEM equations,
+separate the constant mode, and derive the shifted sparse
+systems used to advance the mean-zero component. The same derivation covers
+\(\kappa=0\) and positive shifts. The code below identifies which parts are
+used by the zero-shift solver, the mean-zero convergence studies, and the
+varying-shift benchmark.
+
+We validate the R implementation on small examples. The
+sparse R step uses `Matrix` and, for \(0<\alpha<2\), rational approximation
+coefficients from `rSPDE`. The compiled convergence routines and the optional
+MetricGraph mesh interface are described in their respective sections.
+
+```{r kappa0-setup, purl=FALSE, dev="pdf", eval = TRUE}
+knitr::opts_chunk$set(error = FALSE, dev = "pdf")
+if (!requireNamespace("Matrix", quietly = TRUE)) stop("The Matrix package is required.")
+```
+
+::: {.custom-box}
+## Equation, FEM, and the constant mode
+:::
+### Step 1. State the equation and identify the constant eigenfunction
+
+On a connected compact metric graph \(\Gamma\), write
+\[
+ A=-\Delta_\Gamma,\qquad L_\kappa=A+\kappa^2 I,\qquad
+ u_t+\nu L_\kappa^\beta u=f,\qquad u(0)=u_0,
+\]
+where \(\kappa\geq 0\), \(\nu>0\), and \(\beta=\alpha/2\in(0,1]\).
+Functions are continuous at the vertices and satisfy the Kirchhoff flux
+conditions. At a degree-one vertex the flux condition is Neumann. The
+constant function belongs to the domain and satisfies
+\[
+ A1=0,\qquad L_\kappa1=\kappa^2\,1,\qquad
+ L_\kappa^\beta1=\kappa^\alpha\,1.
+\]
+At zero shift the diffusion leaves constants unchanged. A spatially constant
+forcing can still change the mean.
+
+### Step 2. Separate the mean in function space
+
+Put \(M_\Gamma=|\Gamma|\), and let \(P_0\) and \(Q\) be the constant and
+mean-zero orthogonal projections in \(H=L_2(\Gamma)\):
+\[
+ \bar u=\frac{(u,1)_H}{M_\Gamma},\qquad P_0u=\bar u\,1,\qquad Q=I-P_0.
+\]
+The projections commute with \(L_\kappa^\beta\) because constants form an
+eigenspace of the self-adjoint operator. For \(u=\bar u\,1+w\) this gives
+\[
+ \bar u'(t)+\nu\kappa^\alpha\bar u(t)=\bar f(t),\qquad
+ w_t+\nu L_\kappa^\beta w=Qf,\qquad (w,1)_H=0.
+\]
+At \(\kappa=0\), the mean is
+\(\bar u_0+\int_0^t\bar f(s)\,ds\). The rational approximation in the paper
+is applied to the second equation. The first is advanced by scalar backward
+Euler with the exact rate \(\nu\kappa^\alpha\).
+
+### Step 3. Assemble the consistent FEM matrices and loads
+
+Let \(\{\psi_i\}_{i=1}^{N_h}\) be the continuous, piecewise affine nodal
+basis with the endpoint degrees of freedom identified at each vertex.
+For \(\mathbf{U}\in\mathbb R^{N_h}\), the associated finite element function is
+\(u_h=\sum_j U_j\psi_j\). Define
+\[
+ \mathbf{C}_{ij}=(\psi_j,\psi_i)_H,\qquad
+ \mathbf{G}_{ij}=\sum_{e}\int_e\psi_j'(s)\psi_i'(s)\,ds,\qquad
+ \mathbf{L}=\mathbf{G}+\kappa^2 \mathbf{C} .
+\]
+Here \(\mathbf{C}\) is the consistent mass matrix and is symmetric positive
+definite. The stiffness matrix \(\mathbf{G}\) is symmetric positive semidefinite:
+\[
+ \mathbf{U}^\top\mathbf{C}\mathbf{U}=\|u_h\|_H^2,\qquad
+ \mathbf{U}^\top\mathbf{G}\mathbf{U}=\sum_e\|u_h'\|_{L_2(e)}^2.
+\]
+With \(\mathbf{1}=(1,\ldots,1)^\top\), partition of unity gives
+\(\sum_i\psi_i=1\), \(\mathbf{G}\mathbf{1}=0\), and \(\ker \mathbf{G}=\operatorname{span}\{\mathbf{1}\}\)
+on the connected graph. The vector
+\[
+ \mathbf{c}=\mathbf{C}\mathbf{1},\qquad c_i=(1,\psi_i)_H,\qquad
+ \mathbf{1}^\top\mathbf{c}=M_\Gamma
+\]
+is the load for the constant function one.
+
+The forcing enters as an integrated load. With \(t_k=k\tau\) and
+\(f^{k+1}=\tau^{-1}\int_{t_k}^{t_{k+1}} f(t)\,dt\), define
+\[
+ \mathbf{F}_i^{k+1}=(f^{k+1},\psi_i)_H,\qquad (\mathbf{b}_0)_i=(u_0,\psi_i)_H .
+\]
+In the matrix derivation, write \(\mathbf{U}^k=\mathbf{U}_{h,m}^k\) and
+\(\mathbf{V}^k=\mathbf{V}_{h,m}^k\) for the full and centered coefficients.
+The initial vector solves \(\mathbf{C}\mathbf{U}^0=\mathbf{b}_0\). Since \(\mathbf{1}^\top\mathbf{b}_0=(u_0,1)_H\),
+the initialization preserves the initial mass.
+
+### Step 4. Derive the coefficient matrix of the discrete operator
+
+Let \(\mathbf{B}\) represent \(L_h\) in the nodal basis. If \(\mathbf{B}\mathbf{U}\) are the coefficients
+of \(L_h u_h\), testing against an arbitrary finite element function with
+coefficient vector \(\mathbf{W}\) gives
+\[
+ \mathbf{W}^\top\mathbf{C}\mathbf{B}\mathbf{U}=\mathbf{W}^\top\mathbf{L}\mathbf{U}.
+\]
+Consequently \(\mathbf{C}\mathbf{B}=\mathbf{L}\) and \(\mathbf{B}=\mathbf{C}^{-1}\mathbf{L}\). Although \(\mathbf{B}\) need not be
+Euclidean-symmetric, \(\mathbf{B}^\top\mathbf{C}=\mathbf{C}\mathbf{B}\). Indeed,
+\[
+ \mathbf{C}^{1/2}\mathbf{B}\mathbf{C}^{-1/2}=\mathbf{C}^{-1/2}\mathbf{L}\mathbf{C}^{-1/2}
+\]
+is symmetric positive semidefinite. A \(\mathbf{C}\)-orthonormal generalized
+eigenbasis \(\mathbf{Z}\) can therefore be chosen with
+\(\mathbf{L}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda}\) and \(\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I}\). The matrix of the fractional bilinear form
+is \(\mathbf{C}\mathbf{B}^\beta\), because
+\[
+ (L_h^\beta u_h,w_h)_H=\mathbf{W}^\top\mathbf{C}\mathbf{B}^\beta \mathbf{U}.
+\]
+In particular, \(\mathbf{L}\mathbf{1}=\kappa^2\mathbf{C}\mathbf{1}\), so \(\mathbf{B}\mathbf{1}=\kappa^2\mathbf{1}\).
+The normalized constant eigenvector is \(\mathbf{1}/\sqrt{M_\Gamma}\).
+
+### Step 5. Distinguish coefficient projection from load projection
+
+For the solution, the FEM mean and centered vector are
+\[
+ \bar U=\frac{\mathbf{c}^\top\mathbf{U}}{M_\Gamma},\qquad
+ \mathbf{P}_0\mathbf{U}=\mathbf{1}\bar U,\qquad \mathbf{Q}_h\mathbf{U}=\mathbf{U}-\mathbf{1}\bar U .
+\]
+The mean-zero coefficient subspace is \(W_0=\{\mathbf{V}:\mathbf{c}^\top\mathbf{V}=0\}\).
+The matrix \(\mathbf{Q}_h=\mathbf{I}-\mathbf{1} \mathbf{c}^\top/M_\Gamma\) satisfies
+\[
+ \mathbf{Q}_h^2=\mathbf{Q}_h,\qquad \mathbf{Q}_h^T\mathbf{C}=\mathbf{C}\mathbf{Q}_h .
+\]
+For an integrated load \(\mathbf{F}\), its spatial mean and centered load are
+\[
+ \bar f=\frac{\mathbf{1}^\top\mathbf{F}}{M_\Gamma},\qquad
+ \mathbf{F}_Q=\mathbf{Q}_h^T\mathbf{F}=\mathbf{F}-\bar f \mathbf{c},\qquad \mathbf{1}^\top\mathbf{F}_Q=0.
+\]
+Indeed, \(\mathbf{1}^\top\mathbf{F}=\int_\Gamma f\) by partition of unity. Applying
+\(\mathbf{C}^{-1}\) converts the centered load back to coefficients:
+\[
+ \mathbf{C}^{-1}\mathbf{F}_Q=\mathbf{Q}_h\mathbf{C}^{-1}\mathbf{F}\in W_0.
+\]
+This identity also gives \(\mathbf{Q}_h\mathbf{U}^0=\mathbf{C}^{-1}(\mathbf{b}_0-\bar u_0\mathbf{c})\), the finite element
+projection of the centered initial condition. The arithmetic average of
+nodal coefficients cannot in general replace \(\mathbf{c}^\top\mathbf{U}/M_\Gamma\).
+
+### Step 6. Assemble the exact fractional backward Euler step
+
+Testing the discrete time equation against every basis function yields
+\[
+ \mathbf{C}\frac{\mathbf{U}^{k+1}-\mathbf{U}^k}{\tau}+\nu \mathbf{C}\mathbf{B}^\beta \mathbf{U}^{k+1}=\mathbf{F}^{k+1}.
+\]
+Thus if
+\[
+ \mathbf{v}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1},
+\]
+the exact step is \((\mathbf{C}+\tau\nu \mathbf{C}\mathbf{B}^\beta)\mathbf{U}^{k+1}=\mathbf{v}^{k+1}\).
+Here \(\nu\) multiplies the diffusion only. The time-averaged forcing enters
+with the factor \(\tau\).
+
+### Step 7. Derive the scalar mean update and the centered equation
+
+Since \(\mathbf{B}^\beta\mathbf{1}=\kappa^\alpha\mathbf{1}\) and \(\mathbf{B}^\beta\) is
+\(\mathbf{C}\)-self-adjoint, \(\mathbf{1}^\top\mathbf{C}\mathbf{B}^\beta=\kappa^\alpha \mathbf{c}^\top\). Multiplying
+the equation by \(\mathbf{1}^\top\) gives
+\[
+ (1+\tau\nu\kappa^\alpha)\mathbf{c}^\top\mathbf{U}^{k+1}
+ =\mathbf{c}^\top\mathbf{U}^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
+\]
+Dividing by \(M_\Gamma\) yields the scalar recurrence for the mean.
+\[
+ \boxed{\displaystyle
+ \bar U^{k+1}=\frac{\bar U^k+\tau\bar f^{k+1}}{1+\tau\nu\kappa^\alpha}.}
+\]
+Let \(\mathbf{B}_0\) be the restriction of \(\mathbf{B}\) to \(W_0\), and write
+\(\mathbf{V}^k=\mathbf{Q}_h\mathbf{U}^k\). Applying \(\mathbf{Q}_h\) in coefficient coordinates gives
+\[
+ (\mathbf{I}+\tau\nu \mathbf{B}_0^\beta)\mathbf{V}^{k+1}
+   =\mathbf{V}^k+\tau \mathbf{C}^{-1}\mathbf{F}_Q^{k+1}=\mathbf{C}^{-1}\mathbf{b}^{k+1},\qquad
+ \mathbf{b}^{k+1}=\mathbf{C}\mathbf{V}^k+\tau \mathbf{F}_Q^{k+1}.
+\]
+
+### Step 8. Center the combined load before damping its mean
+
+Let \(q^{k+1}=\mathbf{1}^\top\mathbf{v}^{k+1}/M_\Gamma=\bar U^k+\tau\bar f^{k+1}\).
+The two quantities needed by the step can be computed from the full load:
+\[
+ \begin{aligned}
+ \mathbf{b}^{k+1}
+    &=\mathbf{v}^{k+1}-q^{k+1}\mathbf{c}\\
+    &=\mathbf{C}(\mathbf{U}^k-\bar U^k\mathbf{1})+\tau(\mathbf{F}^{k+1}-\bar f^{k+1}\mathbf{c}),\\
+ \bar U^{k+1}&=q^{k+1}/(1+\tau\nu\kappa^\alpha).
+ \end{aligned}
+\]
+The load subtraction uses \(q^{k+1}\), **the undamped mean**. Subtracting
+\(\bar U^{k+1}\mathbf{c}\) when \(\kappa>0\) would leave a load sum
+\(M_\Gamma(q^{k+1}-\bar U^{k+1})\) and feed a constant into the centered
+solve. At zero shift the two scalars coincide. This accounts for the
+`next_mean` name used by the zero-shift code.
+
+::: {.custom-box}
+## Derivation of the sparse rational update
+:::
+
+### Step 9. Bound the spectrum on the centered subspace
+
+Let \(0=\mu_1<\mu_2\leq\cdots\) be the eigenvalues of \(A\).
+For a mean-zero function \(w\) in the energy space,
+\[
+ \|w\|_H^2=\frac{1}{2M_\Gamma}
+    \int_\Gamma\int_\Gamma |w(x)-w(y)|^2\,dx\,dy .
+\]
+If \(D\) is an upper bound for the graph diameter, Cauchy–Schwarz on a
+shortest path gives \(|w(x)-w(y)|^2\leq D\|w'\|_H^2\). Hence
+\[
+ \|w\|_H^2\leq \frac{M_\Gamma D}{2}\|w'\|_H^2,\qquad
+ \mu_2\geq \frac{2}{M_\Gamma D}.
+\]
+On the tadpole considered here, \(M_\Gamma=3\) and \(D=2\), so one may
+take \(\gamma_*=1/3\). More generally choose a fixed
+\(0<\gamma_*\leq\mu_2\). The conforming finite element Rayleigh quotient
+on \(W_0\) is at least \(\mu_2\); adding the shift raises it by \(\kappa^2\).
+Thus every eigenvalue of \(\mathbf{B}_0\) is at least \(\mu_2+\kappa^2\).
+The continuous bound is what makes the same \(\gamma_*\) admissible on
+every mesh.
+
+### Step 10. Normalize the inverse with a scale that stays positive
+
+We use the scaling from the paper.
+\[
+ \gamma_\kappa=\max\{\kappa^2,\gamma_*\},\qquad
+ c_\kappa=\gamma_\kappa^\beta,\qquad
+ \mathbf{Y}_0=\mathbf{B}_0/\gamma_\kappa .
+\]
+Since \(\gamma_\kappa\leq \mu_2+\kappa^2\), the spectrum of \(\mathbf{Y}_0^{-1}\)
+lies in \((0,1]\). With this normalization the scaled inverse fractional
+power is
+\[
+ \mathbf{Y}_0^{-\beta}=c_\kappa \mathbf{B}_0^{-\beta}.
+\]
+The inverse here is only on \(W_0\). At \(\kappa=0\), \(\mathbf{B}\) still has its
+zero eigenvalue on the full space, while \(\mathbf{Y}_0\) is invertible and uses
+\(\gamma_\kappa=\gamma_*\). The scale becomes \(\kappa^2\) for
+\(\kappa^2\geq\gamma_*\).
+
+### Step 11. Introduce the source rational approximation
+
+For \(0<\beta<1\), let \(r_m(x)=q_1(x)/q_2(x)\) be the type-\((m,m)\)
+rational approximation to \(x^\beta\) on \([0,1]\). On the centered coefficient
+space define
+\[
+ R_{h,m}=r_m(\mathbf{Y}_0^{-1})\approx \mathbf{Y}_0^{-\beta}.
+\]
+The paper uses the exponentiation and inverse in this order: approximate
+the **scaled inverse** and use \(c_\kappa R_{h,m}^{-1}\) to approximate
+\(\mathbf{B}_0^\beta\). In full coefficient coordinates the resulting discrete
+operator acts as
+\[
+ \kappa^\alpha \mathbf{P}_0 + c_\kappa R_{h,m}^{-1} \mathbf{Q}_h .
+\]
+The second term means apply \(\mathbf{Q}_h\) first, then apply the inverse on
+\(W_0\). The constant mode retains the exact scalar eigenvalue.
+
+### Step 12. Change variables and form the reciprocal polynomials
+
+Write
+\[
+ q_1(x)=\sum_{i=0}^m c_i x^i,\qquad q_2(x)=\sum_{j=0}^m b_jx^j,\qquad
+ S_m(y)=r_m(1/y).
+\]
+Define \(p_r(y)=y^m q_1(1/y)\) and \(p_\ell(y)=y^m q_2(1/y)\).
+For example \(p_r(y)=c_0y^m+c_1y^{m-1}+\cdots+c_m\).
+If \(r_{1i}\), \(r_{2j}\) are the roots of \(q_1\), \(q_2\), then
+\[
+ p_r(y)=c_m\prod_{i=1}^m(1-r_{1i}y),\qquad
+ p_\ell(y)=b_m\prod_{j=1}^m(1-r_{2j}y).
+\]
+It follows that \(S_m(y)=p_r(y)/p_\ell(y)\) and
+\(R_{h,m}=S_m(\mathbf{Y}_0)\). The source poles are reciprocals of the roots of
+\(q_2\). The constant term at infinity is \(d_m=c_0/b_0=r_m(0)\).
+The implementation reads the source partial fractions directly.
+
+### Step 13. Substitute into backward Euler and clear the denominator
+
+Set \(a=\tau\nu c_\kappa\). The centered equation becomes
+\[
+ (\mathbf{I}+aR_{h,m}^{-1})\mathbf{V}^{k+1}=\mathbf{C}^{-1}\mathbf{b}^{k+1}.
+\]
+Multiplying by \(R_{h,m}\) gives
+\[
+ (R_{h,m}+a\mathbf{I})\mathbf{V}^{k+1}=R_{h,m}\mathbf{C}^{-1}\mathbf{b}^{k+1}.
+\]
+Substituting the quotient and clearing its denominator with \(p_\ell(\mathbf{Y}_0)\)
+gives the product form
+\[
+ \bigl(p_r(\mathbf{Y}_0)+a p_\ell(\mathbf{Y}_0)\bigr)\mathbf{V}^{k+1}
+     =p_r(\mathbf{Y}_0)\mathbf{C}^{-1}\mathbf{b}^{k+1}.
+\]
+All these matrices are functions of the same restricted operator and
+commute with one another. The right-hand load conversion \(\mathbf{C}^{-1}\mathbf{b}^{k+1}\)
+is performed before those functions act in coefficient coordinates.
+
+### Step 14. Identify the time-step transfer
+
+The product form defines the scalar rational transfer function.
+\[
+ H_m(y)=\frac{p_r(y)}{p_r(y)+a p_\ell(y)}
+       =\frac{S_m(y)}{S_m(y)+a}.
+\]
+Therefore
+\[
+ \mathbf{V}^{k+1}=H_m(\mathbf{Y}_0)\mathbf{C}^{-1}\mathbf{b}^{k+1}.
+\]
+The source approximation \(S_m\) depends on \(m,\beta\). The update
+\(H_m\) also depends on \(a=\tau\nu\gamma_\kappa^\beta\).
+The distinction determines which coefficients can be reused after a
+parameter change.
+
+### Step 15. Locate the poles of the time-step transfer
+
+The source structure used in the paper is
+\[
+ S_m(y)=d_m+\sum_{j=1}^m\frac{\rho_j}{y-\eta_j},
+ \qquad \eta_1<\cdots<\eta_m<0,\qquad \rho_j>0,\qquad d_m>0.
+\]
+Define \(D_m(y)=S_m(y)+a\). It has derivative
+\[
+ D_m'(y)=-\sum_{j=1}^m\frac{\rho_j}{(y-\eta_j)^2}<0
+\]
+on each open interval between its poles. The identity \(H_m=1-a/D_m\)
+shows that the poles of \(H_m\) are the zeros of \(D_m\).
+At a source pole \(\eta_j\), \(1/D_m\) tends to zero and \(H_m\) tends
+to one. Thus the source poles are removable singularities of \(H_m\).
+
+### Step 16. Use endpoint limits to prove interlacing
+
+| Interval | Left-hand limit of \(D_m\) | Right-hand limit of \(D_m\) | Number of zeros |
+|:--|:--|:--|--:|
+| \((-\infty,\eta_1)\) | \(d_m+a>0\) | \(-\infty\) | 1 |
+| \((\eta_j,\eta_{j+1})\) | \(+\infty\) | \(-\infty\) | 1 |
+| \((\eta_m,\infty)\) | \(+\infty\) | \(d_m+a>0\) | 0 |
+
+The signs follow from the positive \(\rho_j\) and the sign of
+\(y-\eta_j\) at each endpoint. Strict monotonicity yields one simple
+root in each of the first \(m\) intervals. Thus
+\[
+ z_1<\eta_1<z_2<\eta_2<\cdots<z_m<\eta_m<0.
+\]
+The polynomial \(p_r+a p_\ell\) has degree \(m\) and leading coefficient
+\(c_0+a b_0=b_0(d_m+a)\ne 0\), so the \(m\) real roots account for
+all its zeros.
+
+### Step 17. Derive the residues and the constant remainder
+
+The root \(z_n\) satisfies \(S_m(z_n)=-a\) and \(D_m'(z_n)\ne0\).
+The residue at that root is
+\[
+ \begin{aligned}
+ a_n&=\lim_{y\to z_n}(y-z_n)H_m(y)
+      =\frac{-a}{D_m'(z_n)}
+      =\frac{a}{\sum_j\rho_j/(z_n-\eta_j)^2}>0 .
+ \end{aligned}
+\]
+Since \(S_m(y)\to d_m\) as \(y\to\infty\), the polynomial part of
+\(H_m\) is the scalar
+\[
+ r_\tau=\frac{d_m}{d_m+a}.
+\]
+Subtracting the simple fractions and this scalar leaves a rational
+function with no poles and zero limit at infinity. It is identically zero,
+so the partial-fraction expansion is
+\[
+ H_m(y)=r_\tau+\sum_{n=1}^m\frac{a_n}{y-z_n}.
+\]
+
+### Step 18. Relate the two matrix representations
+
+The full nodal coefficient matrix is
+\[
+ \mathbf{Y}_h=\frac{1}{\gamma_\kappa}\mathbf{C}^{-1}\mathbf{L},\qquad
+ \mathbf{D}_h=\mathbf{Y}_h^T=\frac{1}{\gamma_\kappa}\mathbf{L}\mathbf{C}^{-1}.
+\]
+They satisfy \(\mathbf{D}_h=\mathbf{C} \mathbf{Y}_h \mathbf{C}^{-1}\), hence
+\(H_m(\mathbf{D}_h)=\mathbf{C} H_m(\mathbf{Y}_h)\mathbf{C}^{-1}\) by similarity. The right-hand coefficient
+vector lies in \(W_0\), where \(\mathbf{Y}_h\) restricts to \(\mathbf{Y}_0\), so
+\[
+ H_m(\mathbf{Y}_0)\mathbf{C}^{-1}\mathbf{b}^{k+1}
+   =H_m(\mathbf{Y}_h)\mathbf{C}^{-1}\mathbf{b}^{k+1}
+   =\mathbf{C}^{-1}H_m(\mathbf{D}_h)\mathbf{b}^{k+1}.
+\]
+This explains the transpose in the load-coordinate representation. Both
+uses of \(H_m\) are well defined by the partial fractions on the full
+space, since \(z_n<0\). The derivation of \(R_{h,m}\) itself only used the
+inverse on \(W_0\).
+
+### Step 19. Turn the resolvents into shifted sparse solves
+
+For each pole \(z_n\) factor
+\[
+ \mathbf{D}_h-z_n \mathbf{I}=\bigl(\mathbf{L}/\gamma_\kappa-z_n \mathbf{C}\bigr)\mathbf{C}^{-1}.
+\]
+Thus \((\mathbf{D}_h-z_n \mathbf{I})^{-1}=\mathbf{C}(\mathbf{L}/\gamma_\kappa-z_n \mathbf{C})^{-1}\).
+Substituting this identity into \(\mathbf{C}^{-1}H_m(\mathbf{D}_h)\mathbf{b}^{k+1}\) gives the
+paper's sparse update.
+\[
+ \boxed{\displaystyle
+ \mathbf{V}^{k+1}=r_\tau \mathbf{C}^{-1}\mathbf{b}^{k+1}
+     +\sum_{n=1}^m a_n\bigl(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\bigr)^{-1}\mathbf{b}^{k+1}.}
+\]
+In an implementation, solve \(\mathbf{C}\mathbf{w}_0=\mathbf{b}^{k+1}\) and
+\((\mathbf{L}/\gamma_\kappa-z_n\mathbf{C})\mathbf{w}_n=\mathbf{b}^{k+1}\), then form
+\(r_\tau \mathbf{w}_0+\sum_n a_n\mathbf{w}_n\). Computing these vectors requires
+only the sparse mass and stiffness matrices. No dense \(\mathbf{B}^\beta\),
+\(\mathbf{C}^{-1}\), or eigensystem is needed for the time step.
+
+### Step 20. Prove that the factorizations exist at zero shift
+
+Let \(\mathbf{A}_n=\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\). It is symmetric, and for any
+nonzero \(\mathbf{w}\),
+\[
+ \mathbf{w}^\top \mathbf{A}_n \mathbf{w}=
+  \frac{\mathbf{w}^\top\mathbf{G}\mathbf{w}+\kappa^2\mathbf{w}^\top\mathbf{C}\mathbf{w}}{\gamma_\kappa}
+  +(-z_n)\mathbf{w}^\top\mathbf{C}\mathbf{w}>0.
+\]
+The second term is strictly positive since \(\mathbf{C}\succ0\) and \(z_n<0\).
+In particular all shifted matrices remain positive definite at
+\(\kappa=0\), even though \(\mathbf{G}\) alone is singular. The mass and shifted
+factorizations can be reused for all steps at fixed discretization,
+shift, and rational parameters.
+
+### Step 21. Prove that every shifted solve preserves the centered space
+
+The centered load satisfies \(\mathbf{1}^\top\mathbf{b}^{k+1}=0\). For the mass solve
+this immediately gives \(\mathbf{c}^\top\mathbf{w}_0=0\). For a shifted solve, use
+\(\mathbf{L}\mathbf{1}=\kappa^2 \mathbf{c}\) and symmetry:
+\[
+ \mathbf{1}^\top\mathbf{A}_n \mathbf{w}_n=
+ \left(\frac{\kappa^2}{\gamma_\kappa}-z_n\right)\mathbf{c}^\top\mathbf{w}_n
+ =\mathbf{1}^\top\mathbf{b}^{k+1}=0 .
+\]
+Since the parenthesis is positive, \(\mathbf{c}^\top\mathbf{w}_n=0\). Thus the weighted sum
+lies in \(W_0\) in exact arithmetic. In a full-space split update,
+subtracting the residual \(\mathbf{c}^\top\mathbf{V}^{k+1}/M_\Gamma\) from every component can
+remove the constant introduced by floating-point roundoff.
+
+### Step 22. Restore the constant mode and recover the mass identity
+
+We restore the constant mode to reconstruct the full coefficient vector.
+\[
+ \mathbf{U}^{k+1}=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1} .
+\]
+Its total mass \(M_h^{k+1}=\mathbf{c}^\top\mathbf{U}^{k+1}=M_\Gamma\bar U^{k+1}\) therefore
+satisfies
+\[
+ (1+\tau\nu\kappa^\alpha)M_h^{k+1}
+   =M_h^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
+\]
+For \(\kappa=0\), the mass changes by exactly the integrated forcing over
+the step. For zero-mean forcing it is conserved at zero shift and decays
+according to backward Euler at positive shift. In the paper's smooth
+nonzero-mean zero-shift experiments, \(\bar U^0=\bar f^{k+1}=1\), so the
+discrete mass at time \(t_k\) is \(3(1+t_k)\).
+
+### Step 23. Check the decay factors mode by mode
+
+For a centered eigenpair \(\mathbf{B}_0\mathbf{z}=\lambda \mathbf{z}\), the homogeneous update has
+amplification \(H_m(\lambda/\gamma_\kappa)\). Since
+\(S_m(y)>0\) for \(y\geq1\) and \(a>0\), it obeys
+\[
+ 0<H_m(\lambda/\gamma_\kappa)<1.
+\]
+In particular, the rational effective rate on that mode is
+\(\nu\gamma_\kappa^\beta/S_m(\lambda/\gamma_\kappa)\), giving the usual
+backward Euler form \(1/(1+\tau\,\text{rate})\).
+The constant coefficient has the separate amplification
+\(1/(1+\tau\nu\kappa^\alpha)\). At zero shift this equals one. Substituting
+\(y=0\) into the extended rational transfer would generally give
+\(H_m(0)<1\) and impose spurious damping on a constant.
+
+### Step 24. Recover ordinary backward Euler for \(\alpha=2\)
+
+For \(\beta=1\), the paper takes \(r_m(x)=x\), so the exact centered
+operator is \(\mathbf{B}_0\). Equivalently, solve the full system
+\[
+ (\mathbf{C}+\tau\nu \mathbf{L})\mathbf{U}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1}.
+\]
+If the implementation uses the split, it solves
+\((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{V}^{k+1}=\mathbf{b}^{k+1}\) and adds the scalar mean.
+This is equivalent because
+\((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{1}=(1+\tau\nu\kappa^2)\mathbf{c}\).
+At zero shift the matrix reduces to \(\mathbf{C}+\tau\nu \mathbf{G}\). The integer branch
+uses the corresponding finite-element matrix directly.
+
+::: {.custom-box}
+## Reduction to the full positive-shift matrix update {#positive-shift-matrix-reduction}
+:::
+
+### Step 25. Derive the reduction when \(\kappa^2\geq\gamma_*\)
+
+#### A. Specialize the paper's split scheme to the positive shift
+
+Take \(0<\alpha<2\) and \(\beta=\alpha/2\). When
+\(\kappa^2\geq\gamma_*\), the paper's scale is \(\gamma_\kappa=\kappa^2>0\).
+With \(\mathbf{B}=\mathbf{C}^{-1}\mathbf{L}\), set
+\[
+ \mathbf{Y}_+=\frac{\mathbf{B}}{\kappa^2},\qquad
+ a_+=\tau\nu\kappa^{2\beta}=\tau\nu\kappa^\alpha.
+\]
+The scalar backward Euler update and centered rational update therefore
+take the form
+\[
+ \begin{aligned}
+ q^{k+1}&=\bar U^k+\tau\bar f^{k+1},&
+ \bar U^{k+1}&=\frac{q^{k+1}}{1+a_+},\\
+ \mathbf{b}^{k+1}&=\mathbf{C}\mathbf{V}^k+\tau\mathbf{F}_Q^{k+1},&
+ \mathbf{V}^{k+1}&=H_m(\mathbf{Y}_+)\mathbf{C}^{-1}\mathbf{b}^{k+1},\\
+ \mathbf{U}^{k+1}&=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1}.
+ \end{aligned}
+\]
+The transfer is \(H_m(y)=S_m(y)/(S_m(y)+a_+)\), where \(S_m(y)=r_m(1/y)\).
+Substituting its partial fractions and using
+\[
+ (\mathbf{Y}_+-z_n\mathbf{I})^{-1}\mathbf{C}^{-1}
+ =\bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}
+\]
+gives the centered update
+\[
+ \mathbf{V}^{k+1}
+ =r_\tau\mathbf{C}^{-1}\mathbf{b}^{k+1}
+ +\sum_{n=1}^m a_n
+   \bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}\mathbf{b}^{k+1}.
+\]
+Each shifted matrix is
+\(\mathbf{G}/\kappa^2+(1-z_n)\mathbf{C}\), and each solve preserves the
+mean-zero subspace as shown in Step 21.
+
+#### B. Compare the two factors on the constant mode
+
+Since \(\mathbf{G}\mathbf{1}=0\) and \(\mathbf{G}\) is positive semidefinite,
+the smallest eigenvalue of \(\mathbf{B}\) is \(\kappa^2\).
+The spectrum of \(\mathbf{Y}_+^{-1}\) therefore lies in \((0,1]\), and the
+same rational transfer can also be applied on the full coefficient space.
+For the same incoming vector and forcing, write the full load as
+\[
+ \mathbf{v}^{k+1}
+ =\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}
+ =\mathbf{b}^{k+1}+q^{k+1}\mathbf{c},
+ \qquad \mathbf{c}=\mathbf{C}\mathbf{1}.
+\]
+Because \(\mathbf{Y}_+\mathbf{1}=\mathbf{1}\), applying the full rational
+transfer to this load yields
+\[
+ H_m(\mathbf{Y}_+)\mathbf{C}^{-1}\mathbf{v}^{k+1}
+ =\mathbf{V}^{k+1}+H_m(1)q^{k+1}\mathbf{1},
+ \qquad H_m(1)=\frac{r_m(1)}{r_m(1)+a_+}.
+\]
+The paper's split step instead adds \(q^{k+1}\mathbf{1}/(1+a_+)\).
+For the same incoming data, the difference of the two steps is
+\[
+ \left(H_m(1)-\frac{1}{1+a_+}\right)q^{k+1}\mathbf{1}
+ =\frac{a_+(r_m(1)-1)}
+        {(r_m(1)+a_+)(1+a_+)}\,q^{k+1}\mathbf{1}.
+\]
+The factors coincide if \(r_m(1)=1\). When \(q^{k+1}=0\), the two
+updates agree in exact arithmetic even if the factors differ.
+
+#### C. Specialize to the mean-zero data in the \(\kappa=4\) notebooks
+
+The initial data and forcing in these experiments have zero spatial mean,
+so \(\bar U^0=0\) and \(\bar f^{k+1}=0\). The scalar recurrence then gives
+\(q^{k+1}=\bar U^{k+1}=0\) at every step. Consequently
+\(\mathbf{V}^k=\mathbf{U}^k\) and
+\(\mathbf{b}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\).
+Substituting into the centered sparse update gives the direct update
+\[
+ \boxed{\displaystyle
+ \mathbf{U}^{k+1}=
+ \left[r_\tau\mathbf{C}^{-1}
+       +\sum_{n=1}^m a_n
+        \bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}\right]
+ \bigl(\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\bigr).}
+\]
+For \(\kappa=4\), the shifted matrices are
+\(\mathbf{G}/16+(1-z_n)\mathbf{C}\). The smooth notebooks run the split solver. The boxed equation is its
+exact-arithmetic reduction for these mean-zero data.
+
+For \(0<\kappa^2<\gamma_*\), the centered scheme uses
+\(\mathbf{L}/\gamma_*\) and \(a=\tau\nu\gamma_*^\beta\), so normalizing
+by \(\kappa^2\) can change the centered rational update at finite \(m\).
+At \(\kappa=0\), the centered scheme still uses the positive scale
+\(\gamma_*\). For \(\alpha=2\), Step 24 gives the exact backward Euler
+matrix update for arbitrary data.
+
+::: {.custom-box}
+## Source coefficients and time-step partial fractions
+:::
+
+### Step 26. Read the source coefficients from rSPDE
+
+The package tabulates coefficients computed with the BRASIL algorithm.
+The internal table named `m_brasil<m>t` fixes the order \(m\). Its rows
+index the power \(\beta\) of the source approximation. The column name
+`alpha` in the package table therefore corresponds to \(\beta=\alpha/2\)
+in the PDE.
+
+| Table columns | Mathematical value | Returned field |
+|:--|:--|:--|
+| `p1`, …, `pm` | Source poles \(\eta_j\) | `coefficients$poles` |
+| `r1`, …, `rm` | Source residues \(\rho_j\) paired with the poles | `coefficients$residues` |
+| `k` | Source constant \(d_m\) | `coefficients$constant` |
+
+`kappa0_brasil_coefficients()` uses a matching row when available.
+For an exponent between tabulated values \(\beta_l\) and \(\beta_r\),
+it linearly interpolates each coefficient column \(g\):
+\[
+ g(\beta)\approx(1-\theta)g(\beta_l)+\theta g(\beta_r),\qquad
+ \theta=\frac{\beta-\beta_l}{\beta_r-\beta_l}.
+\]
+It checks that the resulting coefficients are finite, the poles are
+distinct and negative, the residues are positive, and the numerical
+constant is nonnegative. Sorting the poles applies the same permutation
+to their residues. The sign checks validate the numerical source data.
+An interpolated row does not certify best-uniform approximation for the
+intermediate exponent.
+
+### Step 27. Convert the source poles into time-step poles
+
+In `kappa0_brasil_partial_fractions()`, `strength` denotes
+\(a=\tau\nu\gamma_\kappa^\beta\), and `denominator(y)` is
+\[
+ D_m(y)=d_m+a+\sum_j\frac{\rho_j}{y-\eta_j}.
+\]
+The first root is bracketed by going left from \(\eta_1\) until the
+denominator is positive. Every subsequent root lies between consecutive
+source poles. The code maps each bracket \((\ell,u)\) to \(t\in(0,1)\)
+using \(y=\ell+(u-\ell)t\) and supplies the one-sided endpoint signs to
+the scalar root finder. This avoids polynomial expansion and evaluation
+at a singular endpoint.
+
+The returned list contains `p` for \(z_n\), `r` for \(a_n\), and `k` for
+\(r_\tau\). These are different quantities from the three source-table
+columns. A numerical reconstruction check compares
+\(S_m(y)/(S_m(y)+a)\) with \(r_\tau+\sum_n a_n/(y-z_n)\) at 257 logarithmic
+points from \(1\) to \(10^{12}\), with tolerance \(2\times10^{-12}\).
+It tests the two representations of the *time-step transfer*. It does not
+measure how closely the source function approximates \(y^{-\beta}\).
+
+### Step 28. Work through a zero-shift coefficient example
+
+Take \(\alpha=1\), \(m=3\), \(\tau=0.01\), \(\nu=2\), \(\kappa=0\), and
+\(\gamma_*=1/3\). Then \(\beta=1/2\), \(\gamma_\kappa=1/3\) and
+\(a=0.02/\sqrt{3}\). After sourcing the functions, the calculation is
+
+```r
+beta <- 1/2
+m <- 3L
+tau <- 0.01
+nu <- 2
+gamma <- 1/3
+source_coefficients <- kappa0_brasil_coefficients(m, beta)
+transfer <- kappa0_brasil_partial_fractions(
+    source_coefficients, time_step = tau, scaling = nu * gamma^beta)
+```
+
+For the installed order-three table, the approximate values are shown
+below. The calculations use the full stored precision.
+
+| \(j\) | Source pole \(\eta_j\) | Source residue \(\rho_j\) | Step pole \(z_j\) | Step residue \(a_j\) |
+|--:|--:|--:|--:|--:|
+| 1 | \(-400.827392\) | \(25.0975915\) | \(-1840.368421\) | \(856.8139234\) |
+| 2 | \(-13.412844\) | \(3.5736945\) | \(-59.957062\) | \(5.3764413\) |
+| 3 | \(-0.468128\) | \(0.9982498\) | \(-2.839374\) | \(0.0550749\) |
+
+Here \(d_m\approx0.00838608\) and \(r_\tau\approx0.42071169\).
+The normalized matrices for this example use \(\mathbf{L}/\gamma_\kappa=3\mathbf{G}\).
+The example has nonzero step strength even at \(\kappa=0\) because the
+positive gap supplies the scale for the centered solve.
+
+```{r kappa0-coefficients, eval = TRUE}
+kappa0_brasil_supported_orders <- function() {
+    tables <- grep("^m_brasil[0-9]+t$", ls(asNamespace("rSPDE")), value = TRUE)
+    sort(as.integer(sub("^m_brasil([0-9]+)t$", "\\1", tables)))
+}
+
+kappa0_brasil_coefficients <- function(m, beta) {
+    stopifnot(length(m) == 1L, is.finite(m), m %in% kappa0_brasil_supported_orders(), length(beta) == 1L, is.finite(beta),
+        beta > 0, beta < 1)
+    table <- get(paste0("m_brasil", m, "t"), envir = asNamespace("rSPDE"))
+    tolerance <- 32 * .Machine$double.eps * max(1, abs(beta))
+    index <- which(abs(table$alpha - beta) <= tolerance)
+    value <- function(column) {
+        if (length(index) == 1L)
+            table[[column]][index]
+        else stats::approx(table$alpha, table[[column]], xout = beta)$y
+    }
+    poles <- vapply(paste0("p", seq_len(m)), value, numeric(1))
+    residues <- vapply(paste0("r", seq_len(m)), value, numeric(1))
+    constant <- value("k")
+    if (any(!is.finite(c(poles, residues, constant))) || any(poles >= 0) || any(residues <= 0) || constant < 0 ||
+        anyDuplicated(poles))
+        stop("BRASIL table at m = ", m, ", beta = ", beta, " requires distinct negative poles, positive residues, and a nonnegative constant.")
+    index <- order(poles)
+    list(poles = unname(poles[index]), residues = unname(residues[index]), constant = unname(constant), m = as.integer(m),
+        beta = beta)
+}
+
+kappa0_brasil_inverse <- function(y, coefficients) {
+    stopifnot(all(is.finite(y)), all(y > 0))
+    coefficients$constant + as.numeric((1/outer(y, coefficients$poles, "-")) %*% coefficients$residues)
+}
+
+kappa0_brasil_power <- function(x, coefficients) {
+    stopifnot(all(is.finite(x)), all(x >= 0))
+    coefficients$constant + as.numeric((x/(1 - outer(x, coefficients$poles))) %*% coefficients$residues)
+}
+
+kappa0_brasil_partial_fractions <- function(coefficients, time_step, scaling) {
+    strength <- time_step * scaling
+    stopifnot(length(strength) == 1L, is.finite(strength), strength > 0)
+    p <- coefficients$poles
+    r <- coefficients$residues
+    constant <- coefficients$constant
+    poles <- numeric(length(p))
+    denominator <- function(y) constant + strength + sum(r/(y - p))
+    for (i in seq_along(p)) {
+        upper <- p[i]
+        lower <- if (i == 1L)
+            2 * upper
+        else p[i - 1L]
+        if (i == 1L)
+            while (denominator(lower) <= 0) lower <- 2 * lower
+        width <- upper - lower
+        normalized <- function(t) {
+            if (t == 0 && i > 1L)
+                return(.Machine$double.xmax)
+            if (t == 1)
+                return(-.Machine$double.xmax)
+            denominator(lower + width * t)
+        }
+        root <- stats::uniroot(normalized, c(0, 1), tol = 2 * .Machine$double.eps, maxiter = 1000L)$root
+        poles[i] <- lower + width * root
+    }
+    residues <- vapply(poles, function(z) strength/sum(r/(z - p)^2), numeric(1))
+    remainder <- constant/(constant + strength)
+    stopifnot(all(is.finite(c(poles, residues, remainder))), all(poles < 0), all(residues > 0), remainder >= 0,
+        remainder < 1)
+    y <- 10^seq(0, 12, length.out = 257L)
+    inverse <- kappa0_brasil_inverse(y, coefficients)
+    expected <- inverse/(inverse + strength)
+    actual <- remainder + as.numeric((1/outer(y, poles, "-")) %*% residues)
+    reconstruction_error <- max(abs(actual - expected))
+    if (reconstruction_error > 2e-12)
+        stop("Inaccurate BRASIL time-step partial fractions: ", reconstruction_error)
+    list(p = poles, r = residues, k = remainder, reconstruction_error = reconstruction_error)
+}
+```
+
+::: {.custom-box}
+## Cached matrix operator and load-vector solver
+:::
+
+`my.fractional.operators.kappa0()` constructs the zero-shift operator
+from the unshifted stiffness matrix `G`, the mass matrix `C`, the
+fractional power `beta`, and the positive gap bound `scale.factor`.
+The remaining arguments specify the rational order `m`, the time step
+`time_step`, and the diffusion coefficient `diffusion`.
+`my.solver.kappa0(obj, v)` takes a complete load vector and returns a
+numeric nodal coefficient vector. Both rational and integer branches
+split the mean, so they share identical mass handling. Matrix inputs
+must be a conforming consistent P1 pair on a connected Kirchhoff graph;
+Dirichlet conditions, disconnected graphs, and mass-lumped inputs are
+outside this notebook's assumptions. The constructor checks symmetry,
+dimensions, positive mass, $\mathbf{G}\mathbf{1}\simeq0$, and a successful mass
+Cholesky factorization. These checks do not certify the full FEM model
+or connectedness for arbitrary externally supplied matrices.
+
+```{r kappa0-matrix-functions, eval = TRUE}
+kappa0_positive_scalar <- function(x) {
+    is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0
+}
+
+kappa0_shifted_operator <- function(G, C, beta, kappa, gamma_star, m, time_step,
+                                    diffusion = 1, cache_factors = FALSE) {
+    gamma <- max(kappa^2, gamma_star)
+    L <- G + kappa^2 * C
+    mean_factor <- 1 / (1 + time_step * diffusion * kappa^(2 * beta))
+    op <- list(C = C, beta = beta, m = m, time_step = time_step, diffusion = diffusion,
+               L = L, gamma = gamma, mean_factor = mean_factor)
+    if (beta == 1) {
+        op$LHS <- C + time_step * diffusion * L
+    } else {
+        normalized <- L / gamma
+        op$coefficients <- kappa0_brasil_coefficients(m, beta)
+        transfer <- kappa0_brasil_partial_fractions(op$coefficients, time_step, diffusion * gamma^beta)
+        op$poles <- transfer$p
+        op$residues <- transfer$r
+        op$remainder <- transfer$k
+        op$reconstruction_error <- transfer$reconstruction_error
+        op$partial_fraction_terms <- lapply(transfer$p, function(pole) normalized - pole * C)
+    }
+    if (cache_factors) {
+        factorize <- function(A) Matrix::Cholesky(Matrix::forceSymmetric(A), LDL = FALSE)
+        op$mass_factor <- factorize(C)
+        if (beta == 1) op$factorization <- factorize(op$LHS)
+        else op$factorizations <- lapply(op$partial_fraction_terms, factorize)
+    }
+    op
+}
+
+my.fractional.operators.kappa0 <- function(G, beta, C, scale.factor,
+                                         m = 1L, time_step, diffusion = 1, kappa = 0) {
+    stopifnot(kappa0_positive_scalar(beta), beta <= 1,
+              kappa0_positive_scalar(scale.factor),
+              kappa0_positive_scalar(time_step),
+              kappa0_positive_scalar(diffusion))
+    C <- methods::as(Matrix::Matrix(C, sparse = TRUE), "CsparseMatrix")
+    G <- methods::as(Matrix::Matrix(G, sparse = TRUE), "CsparseMatrix")
+    stopifnot(nrow(C) >= 2L, identical(dim(C), dim(G)),
+              Matrix::isSymmetric(C, tol = 1e-12), Matrix::isSymmetric(G, tol = 1e-12))
+    one <- rep(1, nrow(C))
+    c_one <- as.numeric(C %*% one)
+    volume <- sum(c_one)
+    stopifnot(is.finite(volume), volume > 0, all(c_one > 0))
+    null_error <- max(abs(as.numeric(G %*% one)))
+    if (null_error > 1e-11 * max(1, Matrix::norm(G, "I")))
+        stop("G must annihilate the constant vector (Kirchhoff conditions).")
+    obj <- kappa0_shifted_operator(G, C, beta, kappa, gamma_star = scale.factor,
+                                  m = m, time_step = time_step, diffusion = diffusion, cache_factors = TRUE)
+    obj$G <- G
+    obj$scale.factor <- scale.factor
+    obj$one <- one
+    obj$c_one <- c_one
+    obj$volume <- volume
+    obj$null_error <- null_error
+    obj
+}
+
+kappa0_check_vector <- function(v, n) {
+    v <- as.numeric(v)
+    if (length(v) != n || any(!is.finite(v)))
+        stop("Expected a finite vector of length ", n, ".")
+    v
+}
+
+kappa0_mean <- function(obj, u) {
+    u <- kappa0_check_vector(u, length(obj$one))
+    sum(obj$c_one * u)/obj$volume
+}
+
+kappa0_project <- function(obj, initial_load) {
+    initial_load <- kappa0_check_vector(initial_load, length(obj$one))
+    as.numeric(Matrix::solve(obj$mass_factor, initial_load, system = "A"))
+}
+
+kappa0_restricted_solve <- function(op,b) {
+    if (op$beta==1) return(as.numeric(Matrix::solve(op$factorization,b,system="A")))
+    u <- op$remainder*as.numeric(Matrix::solve(op$mass_factor,b,system="A"))
+    for (i in seq_along(op$residues)) u <- u+op$residues[i]*
+        as.numeric(Matrix::solve(op$factorizations[[i]],b,system="A"))
+    u
+}
+
+my.solver.kappa0 <- function(obj, v) {
+    v <- kappa0_check_vector(v, length(obj$one))
+    rhs_mean <- sum(v)/obj$volume
+    b <- v - rhs_mean * obj$c_one
+    next_mean <- obj$mean_factor * rhs_mean
+    centered <- kappa0_restricted_solve(obj, b)
+    centered <- centered - kappa0_mean(obj, centered)
+    centered + next_mean * obj$one
+}
+
+kappa0_time_grid <- function(T_final, target_step) {
+    stopifnot(kappa0_positive_scalar(T_final), kappa0_positive_scalar(target_step))
+    N <- max(1, ceiling(T_final/target_step))
+    list(N = N, time_step = T_final/N, times = seq(0, T_final, length.out = N + 1))
+}
+
+kappa0_evolution <- function(obj, initial, N, load_average,
+                             keep_history = FALSE, max_history_mib = 256) {
+    stopifnot(kappa0_positive_scalar(N), N == floor(N), is.function(load_average),
+              is.logical(keep_history), length(keep_history) == 1L,
+              !is.na(keep_history), kappa0_positive_scalar(max_history_mib))
+    u <- kappa0_check_vector(initial, length(obj$one))
+    times <- (0:N) * obj$time_step
+    expected_mass <- sum(obj$c_one * u)
+    mass <- mass_expected <- numeric(N + 1L)
+    mass[1L] <- mass_expected[1L] <- expected_mass
+    history <- NULL
+    if (keep_history) {
+        if (8 * length(u) * (N + 1)/1024^2 > max_history_mib)
+            stop("Requested coefficient history exceeds max_history_mib.")
+        history <- matrix(0, length(u), N + 1L)
+        history[, 1L] <- u
+    }
+    for (k in seq_len(N)) {
+        # Callback returns time-averaged integrated FEM loads, not nodal data.
+        F <- kappa0_check_vector(load_average(times[k], times[k + 1L]), length(u))
+        expected_mass <- obj$mean_factor * (expected_mass + obj$time_step * sum(F))
+        rhs <- as.numeric(obj$C %*% u) + obj$time_step * F
+        u <- my.solver.kappa0(obj, rhs)
+        mass[k + 1L] <- sum(obj$c_one * u)
+        mass_expected[k + 1L] <- expected_mass
+        if (keep_history) history[, k + 1L] <- u
+    }
+    list(final = u, times = times, history = history,
+         mass = mass, expected_mass = mass_expected,
+         max_mass_error = max(abs(mass - mass_expected)))
+}
+```
+
+For time-dependent forcing, supply the actual interval average in
+`load_average(left, right)`. For example, if the load is
+$\mathbf{F}(t)=\mathbf{c}+\sin(\omega t)\mathbf{b}_\phi$, its average is
+$\mathbf{c}+\sin(\omega(t_k+t_{k+1})/2)\operatorname{sinc}(\omega\tau/2)\mathbf{b}_\phi$
+with $\operatorname{sinc}(x)=\sin(x)/x$ and $\operatorname{sinc}(0)=1$.
+The time-grid helper adjusts $\tau=T/N$ to land exactly at $T$;
+build the cached operator using this adjusted value.
+The evolution driver stores mass diagnostics and the last vector by
+default; coefficient history is optional and guarded. It advances every
+step, unlike the autonomous spectral shortcut used below.
+
+### Step 29. Map the derivation to the cached sparse operator
+
+`kappa0_shifted_operator()` assembles \(\mathbf{L}=\mathbf{G}+\kappa^2\mathbf{C}\), computes
+`gamma <- max(kappa^2, gamma_star)`, and stores the normalized stiffness
+matrix only through the shifted systems it builds. The correspondence is
+
+| Code object | Mathematical object |
+|:--|:--|
+| `op$gamma` | \(\gamma_\kappa\) |
+| `normalized` | \(\mathbf{L}/\gamma_\kappa\) |
+| `diffusion * gamma^beta` | \(\nu c_\kappa\), passed as `scaling` |
+| `op$poles[n]` | Step pole \(z_n\) |
+| `op$residues[n]` | Step residue \(a_n\) |
+| `op$remainder` | \(r_\tau\) |
+| `op$partial_fraction_terms[[n]]` | \(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\) |
+| `op$LHS` when `beta == 1` | \(\mathbf{C}+\tau\nu \mathbf{L}\) |
+
+With `cache_factors = TRUE`, the R constructor factors \(\mathbf{C}\) and the
+shifted matrices once. The compiled evolution likewise factors the
+matrices before its time loop. The matrices and their factorizations may
+be reused when only \(\mathbf{U}^k\) or the forcing changes. Changing the mesh or
+any of \(\kappa,\gamma_*,\alpha,m,\tau,\nu\) calls for rebuilding the
+operator. Only \(m,\beta\) select the source coefficients.
+
+### Step 30. Put the mean and sparse solves together
+
+The following R example shows a general-shift step in terms of the
+existing constructor and centered solve. `U_now` contains nodal
+coefficients, and `F_next` is the integrated, interval-averaged load.
+
+```r
+op <- kappa0_shifted_operator(G, C, beta = alpha / 2, kappa = kappa,
+    gamma_star = gamma_star, m = m, time_step = tau,
+    diffusion = nu, cache_factors = TRUE)
+
+one <- rep(1, nrow(C))
+c_one <- as.numeric(C %*% one)
+volume <- sum(c_one)
+rhs <- as.numeric(C %*% U_now) + tau * F_next
+
+rhs_mean <- sum(rhs) / volume
+centered_rhs <- rhs - rhs_mean * c_one
+next_mean <- rhs_mean / (1 + tau * nu * kappa^alpha)
+
+centered <- kappa0_restricted_solve(op, centered_rhs)
+centered <- centered - sum(c_one * centered) / volume
+U_next <- centered + next_mean * one
+```
+
+This ordering matters at positive shift because `rhs_mean` and
+`next_mean` are different. For example, on a unit interval with one
+P1 element, take
+\[
+ \mathbf{C}=\tfrac16\begin{pmatrix}2&1\\1&2\end{pmatrix},\quad
+ \mathbf{U}^k=\begin{pmatrix}2\\0\end{pmatrix},\quad
+ \mathbf{F}^{k+1}=\begin{pmatrix}0\\1\end{pmatrix},\quad
+ \tau=\tfrac1{10},\quad \nu=2,\quad\kappa=1 .
+\]
+Then \(\mathbf{c}=(1/2,1/2)^\top\), \(M_\Gamma=1\), and
+\(\mathbf{v}^{k+1}=(2/3,13/30)^\top\). Its undamped mean is \(11/10\), which produces
+\(\mathbf{b}^{k+1}=(7/60,-7/60)^\top\). The scalar restored after the solve is the
+damped mean \((11/10)/(1+2/10)=11/12\). At zero shift, the centered load
+is the same for these inputs and the restored mean is \(11/10\).
+
+### Detailed mapping of the paper's discrete means to the code {#discrete-means-code-map}
+
+This subsection maps the paper's discrete means, centered scheme,
+and sparse update to the corresponding statements in the
+functions above. Function names and quoted statements are used instead
+of source line numbers, so the mapping remains valid when this notebook
+is edited. The implementation retains a full coefficient vector $\mathbf{U}^k$
+between steps. It forms the centered vector inside the solver and restores
+the mean before returning. In particular, **the forcing mean and centered
+forcing are computed implicitly through a combined right-hand-side
+projection**; there are no separate production variables named `f_bar`
+or `F_Q`.
+
+#### Objects and notation
+
+In this subsection write
+$$
+ \mathbf{c}=\mathbf{C}\mathbf{1},\qquad
+ M_\Gamma=\mathbf{1}^\top\mathbf{C}\mathbf{1}.
+$$
+Here $M_\Gamma$ is the fixed graph length, whereas
+$M_h^k=\mathbf{1}^\top\mathbf{C}\mathbf{U}^k$ is the solution's time-dependent total mass.
+They must not be confused. The P1 basis is a partition of unity,
+$\sum_i\psi_i=1$, which gives
+$$
+ c_i=\int_\Gamma\psi_i(s)\,ds,\qquad
+ M_\Gamma=\int_\Gamma1\,ds=|\Gamma|.
+$$
+The code uses the following objects.
+
+| Code object | Mathematical object | Interpretation |
+|:--|:--|:--|
+| `obj$one` | $\mathbf{1}$ | Coefficients of the constant function one |
+| `obj$c_one` | $\mathbf{c}=\mathbf{C}\mathbf{1}$ | Integrated load vector for the constant function one |
+| `obj$volume` | $M_\Gamma=\mathbf{1}^\top\mathbf{C}\mathbf{1}$ | Graph length; independent of the solution |
+| `u` in `kappa0_evolution()` | $\mathbf{U}^k$ | Full nodal coefficient vector before a step |
+| `F` in `kappa0_evolution()` | $\mathbf{F}^{k+1}$ | Time-averaged integrated forcing load for the next step |
+| `rhs`, passed as `v` | $\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1}$ | Full right-hand side in load coordinates |
+| `next_mean` | $\bar U^k+\tau\bar f^{k+1}=\bar U^{k+1}$ | Mean after the zero-shift step |
+| `b` | $\mathbf{C}\mathbf{V}^k+\tau \mathbf{F}_Q^{k+1}$ | Centered right-hand side in load coordinates |
+| `centered` before the roundoff correction | Approximation to $\mathbf{V}^{k+1}$ | Result of the centered sparse solves |
+| The return value of `my.solver.kappa0()` | $\mathbf{U}^{k+1}$ | Centered solution plus the updated constant component |
+
+`U^k` is a vector of FEM coefficients, while `F`, `v`, and `b` are load
+vectors. Multiplication by $\mathbf{C}$ converts coefficients to loads; a mass
+solve converts loads to coefficients. The two vector types have the same
+length but require different formulas for their spatial means.
+
+#### A. The shared denominator and the constant load vector
+
+In `my.fractional.operators.kappa0()`:
+
+```r
+one <- rep(1, nrow(C))
+c_one <- as.numeric(C %*% one)
+volume <- sum(c_one)
+```
+
+These statements construct $\mathbf{1}$, $\mathbf{C}\mathbf{1}$, and
+$\mathbf{1}^\top\mathbf{C}\mathbf{1}$. The operator stores them as `obj$one`,
+`obj$c_one`, and `obj$volume`, respectively. Since the mesh is fixed,
+they are computed once and reused at every time step. `sum(c_one)`
+means $\mathbf{1}^\top\mathbf{c}$, so it is exactly the denominator in all three
+discrete mean formulas.
+
+#### B. The solution mean
+
+The helper `kappa0_mean(obj, u)` returns
+
+```r
+sum(obj$c_one * u)/obj$volume
+```
+
+The multiplication `obj$c_one * u` is entrywise, and the sum is their
+Euclidean inner product. Since $\mathbf{C}$ is symmetric,
+$$
+ \frac{\sum_i c_i u_i}{M_\Gamma}
+ =\frac{(\mathbf{C}\mathbf{1})^\top\mathbf{U}}{\mathbf{1}^\top\mathbf{C}\mathbf{1}}
+ =\frac{\mathbf{1}^\top\mathbf{C}\mathbf{U}}{\mathbf{1}^\top\mathbf{C}\mathbf{1}}
+ =\bar U.
+$$
+This helper implements the paper's coefficient mean. Although it can be
+called directly on $\mathbf{U}^k$, the time-step solver obtains the updated mean
+from the full right-hand side, as derived in D below. Its explicit call
+to `kappa0_mean()` is used to remove the residual mean of the centered
+numerical result after the solves.
+
+#### C. The forcing mean and centered load
+
+For a load vector $\mathbf{F}$, the explicit equivalent statements would be
+
+```r
+f_bar <- sum(F)/obj$volume
+F_Q <- F - f_bar * obj$c_one
+```
+
+These are explanatory statements; the production solver combines their
+effect with the centering of $\mathbf{C}\mathbf{U}^k$. Indeed, by the partition of unity,
+$$
+ \mathbf{1}^\top\mathbf{F}=\sum_i(f,\psi_i)=(f,1)=\int_\Gamma f,
+ \qquad
+ \bar f=\frac{\mathbf{1}^\top\mathbf{F}}{M_\Gamma}.
+$$
+Thus `sum(F)` already represents the forcing integral. Multiplying `F`
+by $\mathbf{C}$ again would be incorrect: its entries are integrated FEM loads,
+not nodal values of the function $f$.
+
+Subtracting `f_bar * obj$c_one` gives precisely
+$$
+ \mathbf{F}_Q=\mathbf{F}-\bar f\,\mathbf{C}\mathbf{1},\qquad
+ \mathbf{1}^\top\mathbf{F}_Q=\mathbf{1}^\top\mathbf{F}-\bar f M_\Gamma=0.
+$$
+For time-dependent forcing, `F` is the interval average returned by
+`load_average(left, right)`. Therefore its mean is the interval-averaged
+spatial mean, not an endpoint evaluation unless those coincide.
+
+#### D. How the solver advances the mean
+
+In `kappa0_evolution()` the driver forms
+
+```r
+rhs <- as.numeric(obj$C %*% u) + obj$time_step * F
+u <- my.solver.kappa0(obj, rhs)
+```
+
+Inside `my.solver.kappa0()`, the argument `v` is this `rhs`. Hence
+
+```r
+rhs_mean <- sum(v)/obj$volume
+next_mean <- obj$mean_factor * rhs_mean
+```
+
+computes
+$$
+ \begin{aligned}
+ \texttt{rhs\_mean}
+ &=\frac{\mathbf{1}^\top(\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1})}{M_\Gamma}\\
+ &=\underbrace{\frac{\mathbf{1}^\top\mathbf{C}\mathbf{U}^k}{M_\Gamma}}_{\bar U^k}
+   +\tau\underbrace{\frac{\mathbf{1}^\top\mathbf{F}^{k+1}}{M_\Gamma}}_{\bar f^{k+1}}\\
+ &=\bar U^k+\tau\bar f^{k+1}.
+ \end{aligned}
+$$
+The stored factor `mean_factor` equals \(1/(1+\tau\nu\kappa^\alpha)\).
+Multiplying the combined load mean by this factor gives
+\(\bar U^{k+1}\). At zero shift the factor is one.
+
+#### E. Why `b` contains exactly the paper's centered forcing
+
+The solver centers the load using the combined load mean before damping.
+
+```r
+b <- v - rhs_mean * obj$c_one
+```
+
+Substituting D and rearranging gives
+$$
+ \begin{aligned}
+ \mathbf{b}
+ &=\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1}
+    -(\bar U^k+\tau\bar f^{k+1})\mathbf{C}\mathbf{1}\\
+ &=\mathbf{C}\underbrace{(\mathbf{U}^k-\bar U^k\mathbf{1})}_{\mathbf{V}^k}
+   +\tau\underbrace{(\mathbf{F}^{k+1}-\bar f^{k+1}\mathbf{C}\mathbf{1})}_{\mathbf{F}_Q^{k+1}}\\
+ &=\mathbf{C}\mathbf{V}^k+\tau \mathbf{F}_Q^{k+1}.
+ \end{aligned}
+$$
+This is the load vector in the sparse update, so
+$$
+ \mathbf{1}^\top\mathbf{b}
+ =\mathbf{1}^\top\mathbf{v}-\texttt{next\_mean}\,M_\Gamma=0.
+$$
+The zero-sum condition applies to the load `b`. After a mass solve,
+the coefficient vector $\mathbf{C}^{-1}\mathbf{b}$ satisfies
+$\mathbf{1}^\top\mathbf{C}(\mathbf{C}^{-1}\mathbf{b})=0$. It is not necessary that its coefficients
+have zero arithmetic sum.
+
+To make the equivalence explicit, the following expanded calculation
+produces the same right-hand side in exact arithmetic:
+
+```r
+# Explanatory expansion of my.solver.kappa0(); not an additional time step.
+u_bar <- kappa0_mean(obj, u)
+f_bar <- sum(F)/obj$volume
+V_current <- u - u_bar * obj$one
+F_Q <- F - f_bar * obj$c_one
+b_expanded <- as.numeric(obj$C %*% V_current) + obj$time_step * F_Q
+
+v <- as.numeric(obj$C %*% u) + obj$time_step * F
+rhs_mean <- sum(v)/obj$volume
+b_combined <- v - rhs_mean * obj$c_one
+# b_expanded and b_combined differ only by floating-point roundoff.
+```
+
+In projector notation, the distinction is
+$$
+ \mathbf{Q}_{\mathrm{coeff}}=\mathbf{I}-\frac{\mathbf{1} \mathbf{c}^\top}{M_\Gamma},\qquad
+ \mathbf{Q}_{\mathrm{load}}=\mathbf{I}-\frac{\mathbf{c}\mathbf{1}^\top}{M_\Gamma}
+                  =\mathbf{Q}_{\mathrm{coeff}}^T,
+ \qquad \mathbf{Q}_{\mathrm{load}}\mathbf{C}=\mathbf{C}\mathbf{Q}_{\mathrm{coeff}}.
+$$
+The solver's `b` is $\mathbf{Q}_{\mathrm{load}}\mathbf{v}$. The final identity explains why
+centering the full load combines the two separate projections correctly.
+The implementation never constructs either dense projector matrix.
+
+#### F. Mapping the centered sparse solves to the numerical update
+
+At zero shift the common constructor sets `normalized <- G / gamma`
+and stores the shifted matrices and their factorizations:
+
+```r
+op$partial_fraction_terms <- lapply(transfer$p, function(pole) normalized - pole * C)
+op$factorizations <- lapply(op$partial_fraction_terms, factorize)
+```
+
+The returned object is `obj` in the zero-shift wrapper. Here `gamma` is $\gamma_*$, `obj$poles[i]` is $z_i$,
+`obj$residues[i]` is $a_i$, and `obj$remainder` is $r_\tau$.
+The stored `mass_factor` is the Cholesky factorization of $\mathbf{C}$.
+For $0<\beta<1$, the solver executes
+
+```r
+centered <- obj$remainder * as.numeric(
+    Matrix::solve(obj$mass_factor, b, system = "A"))
+for (i in seq_along(obj$residues)) {
+    centered <- centered + obj$residues[i] * as.numeric(
+        Matrix::solve(obj$factorizations[[i]], b, system = "A"))
+}
+```
+
+The initial assignment is $r_\tau \mathbf{C}^{-1}\mathbf{b}$, and iteration `i` adds
+$a_i(\mathbf{G}/\gamma_*-z_i\mathbf{C})^{-1}\mathbf{b}$. Together they implement
+$$
+ \mathbf{V}^{k+1}=r_\tau \mathbf{C}^{-1}\mathbf{b}+
+           \sum_{i=1}^m a_i(\mathbf{G}/\gamma_*-z_i\mathbf{C})^{-1}\mathbf{b}.
+$$
+`system = "A"` requests the solve with the original factored matrix;
+it does not apply just a triangular factor. Neither $\mathbf{C}^{-1}$ nor a
+shifted inverse is formed explicitly. The input to these solves is
+already centered, so the rational approximation never needs to represent
+the true zero-eigenvalue response.
+
+For $\beta=1$, the alternative statement
+
+```r
+centered <- as.numeric(Matrix::solve(obj$factorization, b, system = "A"))
+```
+
+uses the previously factorized $\mathbf{C}+\tau\nu \mathbf{G}$, giving the exact
+integer-power centered backward Euler update. Its mean treatment is
+identical to the fractional branch.
+
+#### G. Mean preservation by each solve and the roundoff correction
+
+For a shifted solve $(\mathbf{G}/\gamma_*-z_i\mathbf{C})\mathbf{w}_i=\mathbf{b}$, multiply by
+$\mathbf{1}^\top$. Symmetry, $\mathbf{G}\mathbf{1}=0$, and $\mathbf{1}^\top\mathbf{b}=0$ give
+$$
+ -z_i\mathbf{1}^\top\mathbf{C}\mathbf{w}_i=0.
+$$
+Since $z_i<0$, $\mathbf{1}^\top\mathbf{C}\mathbf{w}_i=0$. Likewise, for the mass solve
+$\mathbf{C}\mathbf{w}_0=\mathbf{b}$, $\mathbf{1}^\top\mathbf{C}\mathbf{w}_0=\mathbf{1}^\top\mathbf{b}=0$.
+The integer-power solve satisfies the same property because
+$\mathbf{1}^\top(\mathbf{C}+\tau\nu \mathbf{G})\mathbf{w}=\mathbf{1}^\top\mathbf{C}\mathbf{w}$.
+Thus the assembled `centered` vector has zero FEM mean in exact arithmetic.
+
+Finite-precision factorization, solves, and weighted summation can leave
+a small residual mean. The solver removes it explicitly:
+
+```r
+centered <- centered - kappa0_mean(obj, centered)
+```
+
+R subtracts this scalar from every entry, so this is
+$\mathbf{V}\leftarrow \mathbf{V}-\bar V\mathbf{1}=\mathbf{Q}_{\mathrm{coeff}}\mathbf{V}$.
+It removes only a constant residual and leaves nodal differences unchanged.
+The intended physical mean has already been saved as `next_mean`; it is
+not discarded by this correction. This is also why the solver does not
+center the full returned solution to zero.
+
+#### H. Restoring the mean and deriving the discrete mass balance
+
+The final expression of `my.solver.kappa0()` is
+
+```r
+centered + next_mean * obj$one
+```
+
+It reconstructs $\mathbf{U}^{k+1}=\mathbf{V}^{k+1}+\bar U^{k+1}\mathbf{1}$.
+Therefore, in exact arithmetic,
+$$
+ \begin{aligned}
+ M_h^{k+1}
+ &=\mathbf{1}^\top\mathbf{C}\mathbf{U}^{k+1}
+  =M_\Gamma\bar U^{k+1}\\
+ &=M_\Gamma\bar U^k+\tau M_\Gamma\bar f^{k+1}
+  =M_h^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
+ \end{aligned}
+$$
+For zero-mean forcing, $\mathbf{1}^\top\mathbf{F}^{k+1}=0$, so mass is conserved.
+For nonzero-mean forcing, the mass changes by the supplied forcing integral;
+it is not constrained to stay at its initial value. Floating-point
+arithmetic introduces small discrepancies, which the diagnostics record.
+
+#### I. Projection of the initial condition and mass diagnostics
+
+`kappa0_project(obj, initial_load)` solves
+$\mathbf{C}\mathbf{U}^0=\mathbf{b}_0$, where $(\mathbf{b}_0)_i=(u_0,\psi_i)$. Hence
+$$
+ \mathbf{1}^\top\mathbf{C}\mathbf{U}^0=\mathbf{1}^\top\mathbf{b}_0=\int_\Gamma u_0.
+$$
+This preserves the initial mass to the accuracy of the supplied load
+integration and linear solve. The solver cannot correct an incorrectly
+assembled initial load into the exact continuous projection.
+
+The evolution driver independently accumulates the expected mass using
+
+```r
+expected_mass <- sum(obj$c_one * u)                 # initial mass
+# Within each time step, after obtaining F:
+expected_mass <- obj$mean_factor * (expected_mass + obj$time_step * sum(F))
+```
+
+and measures the returned solution's mass using
+
+```r
+mass[k + 1L] <- sum(obj$c_one * u)
+```
+
+The output `max_mass_error` is the maximum absolute difference between
+the measured and accumulated expected masses over all recorded times.
+Index 1 stores $t_0$, so R index `k + 1L` stores the mass after step $k$.
+The expected value uses the actual supplied loads and therefore checks
+discrete mass balance; accurate forcing quadrature must be checked
+separately when comparing with a continuous mass formula.
+
+#### J. How the experiment drivers use the split
+
+- **Full-graph zero shift.** `my.fractional.operators.kappa0()` calls the
+  common constructor with \(\kappa=0\) and adds `one`, `c_one`, and
+  `volume`. The R step and the compiled step with `split_mean = TRUE`
+  subtract the mean of the combined load and restore it after the sparse
+  solves. With zero forcing the same update retains the initial mean.
+- **Smooth positive shift.** The smooth convergence studies use the same
+  compiled time-stepping solver as the zero-shift studies. It centers the
+  combined load and restores the mean after applying the backward Euler
+  factor. For the mean-zero data in these studies the mean stays zero in
+  exact arithmetic.
+- **Rough positive shift.** The antisymmetric quarter-loop subspace has
+  no full-graph constant mode and uses its own sparse solver.
+- **Varying-shift benchmark with nonzero mean.**
+  `kappa0_benchmark_shifted_final()` splits the initial coefficients and
+  the constant-in-time load once, then advances the centered trajectory
+  using the cached shifted solves at every step. It computes the final
+  mean from the closed form of the same scalar backward Euler recurrence.
+  With \(d=\nu\kappa^\alpha\), \(q=(1+\tau d)^{-1}\), and constant
+  \(\bar f\), this is
+  \[
+    \bar U^N=\begin{cases}
+      q^N\bar U^0+(1-q^N)\bar f/d, & d>0,\\
+      \bar U^0+T\bar f, & d=0.
+    \end{cases}
+  \]
+  The code uses `log1p` and `expm1` to evaluate the powers and gain
+  accurately near zero shift, then reconstructs the full final state.
+
+::: {.custom-box}
+## Independent tadpole assembly, loads, and quadrature
+:::
+
+The tadpole has a stem of length 1 and a loop of length 2. Number the
+free stem endpoint 1 and the junction 2, then the internal stem and loop
+nodes.
+Both loop endpoints map to node 2. On an interval of length $\ell$,
+$$
+ \mathbf{C}_e=\frac\ell6\begin{pmatrix}2&1\\1&2\end{pmatrix},\qquad
+ \mathbf{G}_e=\frac1\ell\begin{pmatrix}1&-1\\-1&1\end{pmatrix}.
+$$
+Sparse assembly adds duplicate contributions, including both incidences
+of a loop at its junction. Edge lengths are physical arc lengths;
+there is no approximation of the loop length by polygon chords.
+The supplied tadpole's diameter is exactly 2 and the scale is $1/3$.
+
+Loads and errors use ten-point Gauss--Legendre quadrature on **each FEM
+interval**. For the smooth sine benchmark this is more than sufficient
+at the tested resolutions. Initial values are projected by a mass solve,
+not interpolated at nodes. The quadrature nodes and weights below come
+from the symmetric Jacobi matrix, avoiding an extra package dependency.
+`kappa0_assemble_load()` accepts `function(edge, x)` with local arc
+coordinate $x$, making it usable for other smooth data on this mesh.
+
+```{r kappa0-tadpole-functions, eval = TRUE}
+kappa0_gauss <- function(order = 10L) {
+    stopifnot(kappa0_positive_scalar(order), order == floor(order), order >= 2)
+    j <- seq_len(order - 1L)
+    J <- matrix(0, order, order)
+    J[cbind(j, j + 1L)] <- J[cbind(j + 1L, j)] <- j/sqrt(4*j^2 - 1)
+    ee <- eigen(J, symmetric = TRUE)
+    ii <- order(ee$values)
+    list(x = ee$values[ii], w = 2 * ee$vectors[1L, ii]^2)
+}
+
+kappa0_tadpole_mesh <- function(h) {
+    stopifnot(kappa0_positive_scalar(h))
+    counts <- pmax(1L, as.integer(ceiling(c(1, 2)/h)))
+    n <- 2L + sum(counts - 1L)
+    inside_stem <- if (counts[1] > 1L) seq.int(3L, counts[1] + 1L) else integer()
+    inside_loop <- if (counts[2] > 1L) seq.int(counts[1] + 2L, n) else integer()
+    paths <- list(c(1L, inside_stem, 2L), c(2L, inside_loop, 2L))
+    elements <- do.call(rbind, lapply(1:2, function(e) {
+        x <- seq(0, c(1, 2)[e], length.out = counts[e] + 1L)
+        data.frame(edge = e, left = head(paths[[e]], -1L),
+                   right = tail(paths[[e]], -1L), a = head(x, -1L), b = tail(x, -1L))
+    }))
+    ell <- elements$b - elements$a
+    i <- c(elements$left, elements$left, elements$right, elements$right)
+    j <- c(elements$left, elements$right, elements$left, elements$right)
+    C <- Matrix::sparseMatrix(i = i, j = j, x = c(ell/3, ell/6, ell/6, ell/3), dims = c(n, n))
+    G <- Matrix::sparseMatrix(i = i, j = j, x = c(1/ell, -1/ell, -1/ell, 1/ell), dims = c(n, n))
+    list(C = C, G = G, elements = elements, paths = paths,
+         h = max(ell), volume = 3, diameter = 2, gamma_star = 1/3)
+}
+
+kappa0_assemble_load <- function(mesh, fun, quadrature = kappa0_gauss()) {
+    out <- numeric(nrow(mesh$C))
+    for (j in seq_len(nrow(mesh$elements))) {
+        e <- mesh$elements[j, ]
+        s <- (quadrature$x + 1)/2
+        x <- e$a + (e$b - e$a) * s
+        values <- rep_len(fun(e$edge, x), length(x))
+        stopifnot(all(is.finite(values)))
+        w <- quadrature$w * (e$b - e$a)/2
+        out[e$left] <- out[e$left] + sum(w * values * (1-s))
+        out[e$right] <- out[e$right] + sum(w * values * s)
+    }
+    out
+}
+
+kappa0_phi <- function(edge, x) if (edge == 2L) sin(2*pi*x) else rep(0, length(x))
+
+kappa0_tadpole_data <- function(h) {
+    mesh <- kappa0_tadpole_mesh(h)
+    c_one <- as.numeric(mesh$C %*% rep(1, nrow(mesh$C)))
+    phi_load <- kappa0_assemble_load(mesh, kappa0_phi)
+    # Enforce the analytically known zero integral at quadrature roundoff.
+    phi_load <- phi_load - sum(phi_load)/mesh$volume * c_one
+    initial_load <- spatial_load <- c_one + phi_load
+    initial <- as.numeric(Matrix::solve(mesh$C, initial_load))
+    list(mesh = mesh, C = mesh$C, G = mesh$G, initial = initial,
+         initial_load = initial_load, spatial_load = spatial_load, phi_load = phi_load)
+}
+
+kappa0_l2_norm <- function(C, u) {
+    sqrt(max(0, sum(u * as.numeric(C %*% u))))
+}
+
+kappa0_final_error <- function(mesh, u, exact, quadrature = kappa0_gauss()) {
+    u <- kappa0_check_vector(u, nrow(mesh$C))
+    squared <- 0
+    for (j in seq_len(nrow(mesh$elements))) {
+        e <- mesh$elements[j, ]
+        s <- (quadrature$x + 1)/2
+        x <- e$a + (e$b - e$a)*s
+        uh <- (1-s)*u[e$left] + s*u[e$right]
+        squared <- squared + sum(quadrature$w * (e$b-e$a)/2 *
+                                 (exact(e$edge, x)-uh)^2)
+    }
+    sqrt(max(0, squared))
+}
+```
+
+::: {.custom-box}
+## Exact discrete spectrum and autonomous reference
+:::
+
+This verification routine solves the complete generalized FEM eigenproblem
+$\mathbf{G}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda}$, $\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I}$ on a moderate mesh.
+Writing $\mathbf{C}=\mathbf{R}^\top\mathbf{R}$, the symmetric matrix is $\mathbf{R}^{-\top}\mathbf{G}\mathbf{R}^{-1}$.
+Here we first put the known normalized constant vector in the first
+column of an orthogonal basis in these whitened coordinates, and
+diagonalize its orthogonal complement. We explicitly set
+$\lambda_{1,h}=0$ and $\mathbf{z}_1=\mathbf{1}/\sqrt{M_\Gamma}$. This avoids raising
+a roundoff perturbation of zero to a fractional power, and avoids
+accidentally centering an arbitrary numerically perturbed eigenvector.
+All remaining eigenvalues must be positive. Residual and mass
+orthogonality checks detect an invalid decomposition. The dimension
+guard runs before dense allocation.
+
+For constant-in-time forcing, modal initial coefficients are
+$\mathbf{a}_0=\mathbf{Z}^\top\mathbf{C}\mathbf{U}^0$ and modal forcing coefficients are $\mathbf{g}=\mathbf{Z}^\top\mathbf{F}$.
+With $d_j=\nu\lambda_{j,h}^\beta$, the exact semidiscrete and BE
+solutions at $T=N\tau$ are, respectively,
+$$
+ a_j(T)=e^{-Td_j}a_{0,j}+\frac{1-e^{-Td_j}}{d_j}g_j,\qquad
+ a_j^N=(1+\tau d_j)^{-N}a_{0,j}+
+             \frac{1-(1+\tau d_j)^{-N}}{d_j}g_j.
+$$
+Both quotients equal $T$ when $d_j=0$. `log1p()` and `expm1()`
+keep these formulas accurate near zero. The closed recurrence evaluates
+exactly the same BE sequence for autonomous forcing; it permits the
+paper's $\tau=10^{-6}$ check without half a million dense steps.
+It cannot replace the time loop for general time-dependent loads.
+
+```{r kappa0-spectral-functions, eval = TRUE}
+kappa0_discrete_spectrum <- function(C, G, max_dimension = 1200L) {
+    n <- nrow(C)
+    stopifnot(kappa0_positive_scalar(max_dimension), n >= 2L,
+              n <= max_dimension, n == ncol(C), identical(dim(C), dim(G)))
+    # Twenty dense n-by-n arrays is a conservative peak-storage estimate.
+    estimated_dense_mib <- 20 * 8 * as.double(n)^2/1024^2
+    R <- chol(as.matrix(C))
+    Rinv <- backsolve(R, diag(n))
+    S <- crossprod(Rinv, as.matrix(G) %*% Rinv)
+    c_one <- as.numeric(C %*% rep(1, n))
+    volume <- sum(c_one)
+    z <- as.numeric(R %*% rep(1, n))/sqrt(volume)
+    W <- qr.Q(qr(matrix(z, ncol = 1L)), complete = TRUE)[, -1L, drop = FALSE]
+    reduced <- crossprod(W, S %*% W)
+    ee <- eigen((reduced + t(reduced))/2, symmetric = TRUE)
+    ii <- order(ee$values)
+    stopifnot(all(is.finite(ee$values)), all(ee$values > 0))
+    values <- c(0, ee$values[ii])
+    V <- cbind(rep(1/sqrt(volume), n),
+               backsolve(R, W %*% ee$vectors[, ii, drop = FALSE]))
+    GV <- as.matrix(G %*% V)
+    CV <- as.matrix(C %*% V)
+    residual <- GV - sweep(CV, 2L, values, `*`)
+    denominator <- Matrix::norm(G, "I") * sqrt(colSums(V^2)) +
+                   values * sqrt(colSums(CV^2))
+    relative_residual <- max(sqrt(colSums(residual^2))/pmax(denominator, 1))
+    orthogonality <- max(abs(crossprod(V, CV) - diag(n)))
+    if (relative_residual > 1e-10 || orthogonality > 1e-10)
+        stop("Zero-shift eigensystem failed residual/orthogonality checks.")
+    list(values = values, vectors = V, diagnostics = data.frame(
+        dimension = n, positive_gap = values[2L], relative_residual = relative_residual,
+        C_orthogonality_error = orthogonality, estimated_dense_mib = estimated_dense_mib))
+}
+
+kappa0_autonomous_reference <- function(C, spectrum, initial, spatial_load,
+                                        alpha, T_final, N = NULL, diffusion = 1) {
+    stopifnot(kappa0_positive_scalar(alpha), alpha <= 2,
+              kappa0_positive_scalar(T_final), kappa0_positive_scalar(diffusion))
+    n <- nrow(C)
+    initial <- kappa0_check_vector(initial, n)
+    spatial_load <- kappa0_check_vector(spatial_load, n)
+    V <- spectrum$vectors
+    rates <- diffusion * spectrum$values^(alpha/2)
+    a0 <- as.numeric(Matrix::crossprod(V, C %*% initial))
+    forcing <- as.numeric(crossprod(V, spatial_load))
+    if (is.null(N)) {
+        log_decay <- -T_final * rates
+    } else {
+        stopifnot(kappa0_positive_scalar(N), N == floor(N))
+        log_decay <- -N * log1p(T_final/N * rates)
+    }
+    gain <- rep(T_final, n)
+    positive <- rates > 0
+    gain[positive] <- -expm1(log_decay[positive])/rates[positive]
+    as.numeric(V %*% (exp(log_decay) * a0 + gain * forcing))
+}
+```
+
+::: {.custom-box}
+## Reproduce the paper's independent zero-shift check
+:::
+
+Take $\alpha=1.2$, $T=1/2$, $\nu=1$, $u_0=1+\phi$ and
+$f=1+\phi$, with $\phi=0$ on the stem and
+$\phi(x)=\sin(2\pi x)$ on the loop. It is a normalized mean-zero
+Kirchhoff eigenfunction with eigenvalue $(2\pi)^2$. Thus
+$$
+ u(s,t)=1+t+\left(e^{-at}+\frac{1-e^{-at}}a\right)\phi(s),
+ \qquad a=\nu(2\pi)^\alpha,
+ \qquad \int_\Gamma u(s,t)\,ds=3(1+t).
+$$
+The analytical eigenfunction is used for data and error evaluation only;
+no continuous eigenpair enters either discrete solver.
+The spatial table compares BE with this continuous exact solution at
+$T$, at fixed $\tau=10^{-6}$. The temporal table fixes $h=1/32$
+and compares BE with the **exact semidiscrete** solution, removing spatial
+error. These are final-time $L_2(\Gamma)$ errors, rather than the
+space-time norm used by the other convergence notebooks. They contain
+no rational approximation, matching the paper's validation scope.
+The expected rates are two in space and one in time; final digits and
+roundoff mass differences may vary across numerical libraries.
+
+```{r kappa0-paper-validation, eval = TRUE}
+kappa0_paper_validation <- function() {
+    alpha <- 1.2
+    T_final <- 0.5
+    rate <- (2*pi)^alpha
+    exact <- function(edge, x)
+        1 + T_final + (exp(-rate*T_final) - expm1(-rate*T_final)/rate) * kappa0_phi(edge, x)
+    hs <- 1/c(8, 16, 32, 64)
+    spatial <- do.call(rbind, lapply(hs, function(h) {
+        data <- kappa0_tadpole_data(h)
+        spectrum <- kappa0_discrete_spectrum(data$C, data$G)
+        final <- kappa0_autonomous_reference(data$C, spectrum, data$initial,
+                    data$spatial_load, alpha, T_final, N = 500000L)
+        data.frame(h = h, error = kappa0_final_error(data$mesh, final, exact),
+                   mass_error = abs(sum(data$C %*% final) - 3*(1+T_final)))
+    }))
+    spatial$rate <- c(NA_real_, log(head(spatial$error, -1)/tail(spatial$error, -1))/log(2))
+    data <- kappa0_tadpole_data(1/32)
+    spectrum <- kappa0_discrete_spectrum(data$C, data$G)
+    semidiscrete <- kappa0_autonomous_reference(data$C, spectrum, data$initial,
+                                               data$spatial_load, alpha, T_final)
+    Ns <- c(5L, 10L, 20L, 40L, 80L, 160L)
+    temporal <- do.call(rbind, lapply(Ns, function(N) {
+        be <- kappa0_autonomous_reference(data$C, spectrum, data$initial,
+                                           data$spatial_load, alpha, T_final, N)
+        data.frame(tau = T_final/N, error = kappa0_l2_norm(data$C, be - semidiscrete))
+    }))
+    temporal$rate <- c(NA_real_, log(head(temporal$error, -1)/tail(temporal$error, -1))/log(2))
+    stopifnot(max(spatial$mass_error) < 1e-10,
+              all(spatial$rate[-1L] > 1.95), all(spatial$rate[-1L] < 2.05),
+              tail(temporal$rate, 1L) > 0.98, tail(temporal$rate, 1L) < 1.05)
+    list(spatial = spatial, temporal = temporal, spectrum = spectrum$diagnostics)
+}
+
+```
+
+```{r kappa0-paper-results, purl=FALSE, eval = TRUE}
+paper_check <- kappa0_paper_validation()
+knitr::kable(paper_check$spatial, digits = 10,
+             caption = "Spectral FEM: spatial errors and absolute mass differences")
+knitr::kable(paper_check$temporal, digits = 10,
+             caption = "Spectral FEM: isolated backward Euler time errors")
+```
+
+::: {.custom-box}
+## Sparse rational solver validation at zero shift
+:::
+
+This experiment validates the sparse rational solver on the same nonzero-mean
+data as the paper’s independent spectral check.
+At fixed $h=1/32$, $\tau=0.01$ and $T=0.5$, compare every rational
+trajectory with exact-discrete BE on the same mesh, time grid, initial
+projection, and load. Compute
+$$
+ E_m^2=\tau\sum_{k=1}^N (\mathbf{U}_h^k-\mathbf{U}_{h,m}^k)^\top\mathbf{C}(\mathbf{U}_h^k-\mathbf{U}_{h,m}^k).
+$$
+This isolates the rational contribution, like `conv_in_m_isolated.Rmd`.
+The table also reports the final-time difference and maximum mass
+balance error. Roundoff can limit improvement at high orders; a finite
+sample is not a proof of the theoretical
+$\exp(-2\pi\sqrt{\beta m})$ bound.
+
+The checks compare a sparse step against the *same rational transfer*
+evaluated on the discrete spectrum (testing scale, residues, and matrix
+ordering), verify pure-constant forcing and zero-mean mass conservation,
+exercise a genuinely time-dependent interval-average callback, and check
+the exact integer-power branch against $(\mathbf{C}+\tau\nu \mathbf{G})^{-1}$.
+
+```{r kappa0-rational-validation, eval = TRUE}
+kappa0_rational_validation <- function(orders = c(2L, 4L, 6L, 8L)) {
+    data <- kappa0_tadpole_data(1/32)
+    C <- data$C
+    G <- data$G
+    alpha <- 1.2
+    tau <- 0.01
+    N <- 50L
+    spectrum <- kappa0_discrete_spectrum(C, G)
+    V <- spectrum$vectors
+    one <- rep(1, nrow(C))
+    c_one <- as.numeric(C %*% one)
+    reference <- vapply(seq_len(N), function(k)
+        kappa0_autonomous_reference(C, spectrum, data$initial,
+            data$spatial_load, alpha, k*tau, N = k), numeric(nrow(C)))
+    table <- do.call(rbind, lapply(orders, function(m) {
+        op <- my.fractional.operators.kappa0(G, alpha/2, C,
+                        data$mesh$gamma_star, m, tau)
+        out <- kappa0_evolution(op, data$initial, N,
+                    function(left, right) data$spatial_load, keep_history = TRUE)
+        difference <- out$history[, -1L, drop = FALSE] - reference
+        error <- sqrt(tau * sum(difference * as.matrix(C %*% difference)))
+        # Exact application of this rational transfer on the full FEM spectrum.
+        transfer <- rep(1, nrow(C))
+        S <- kappa0_brasil_inverse(spectrum$values[-1L]/op$scale.factor, op$coefficients)
+        transfer[-1L] <- S/(S + tau * op$diffusion * op$scale.factor^op$beta)
+        rhs <- as.numeric(C %*% data$initial) + tau * data$spatial_load
+        modal_step <- as.numeric(V %*% (transfer * as.numeric(crossprod(V, rhs))))
+        sparse_step <- my.solver.kappa0(op, rhs)
+        transfer_error <- kappa0_l2_norm(C, modal_step - sparse_step)
+        stopifnot(transfer_error < 1e-10, out$max_mass_error < 1e-10)
+        data.frame(m = m, space_time_error = error,
+                   final_error = kappa0_l2_norm(C, difference[, N]),
+                   max_mass_error = out$max_mass_error,
+                   sparse_vs_modal_error = transfer_error,
+                   partial_fraction_error = op$reconstruction_error)
+    }))
+    op <- my.fractional.operators.kappa0(G, alpha/2, C, data$mesh$gamma_star,
+                                        orders[1L], tau)
+    constant <- kappa0_evolution(op, 2*one, N, function(left, right) c_one)
+    conserved <- kappa0_evolution(op, data$initial, N, function(left, right) data$phi_load)
+    omega <- 3
+    average <- function(left, right) {
+        z <- omega*(right-left)/2
+        sinc <- if (z == 0) 1 else sin(z)/z
+        c_one + sin(omega*(left+right)/2)*sinc*data$phi_load
+    }
+    forced <- kappa0_evolution(op, data$initial, N, average, keep_history = TRUE)
+    # Independent modal time loop with precisely the same averaged forcing.
+    a <- as.numeric(Matrix::crossprod(V, C %*% data$initial))
+    S <- kappa0_brasil_inverse(spectrum$values[-1L]/op$scale.factor, op$coefficients)
+    H <- c(1, S/(S + tau*op$diffusion*op$scale.factor^op$beta))
+    for (k in seq_len(N))
+        a <- H * (a + tau*as.numeric(crossprod(V, average((k-1)*tau, k*tau))))
+    time_dependent_error <- kappa0_l2_norm(C, forced$final - as.numeric(V %*% a))
+    integer_op <- my.fractional.operators.kappa0(G, 1, C, data$mesh$gamma_star,
+                                               time_step = tau, diffusion = 0.7)
+    rhs <- as.numeric(C %*% data$initial) + tau*data$spatial_load
+    integer_error <- kappa0_l2_norm(C, my.solver.kappa0(integer_op, rhs) -
+                      as.numeric(Matrix::solve(C + tau*0.7*G, rhs)))
+    constant_error <- max(abs(constant$final - (2 + N*tau)*one))
+    conservation_error <- max(abs(conserved$mass - conserved$mass[1L]))
+    stopifnot(constant_error < 1e-10, conservation_error < 1e-10,
+              time_dependent_error < 1e-10, forced$max_mass_error < 1e-10,
+              integer_error < 1e-10)
+    list(rational = table, checks = data.frame(constant_error = constant_error,
+         conservation_error = conservation_error, time_dependent_error = time_dependent_error,
+         time_dependent_mass_error = forced$max_mass_error, integer_error = integer_error))
+}
+
+```
+
+```{r kappa0-rational-results, purl=FALSE, eval = TRUE}
+rational_check <- kappa0_rational_validation()
+knitr::kable(rational_check$rational, digits = 12,
+             caption = "Isolated rational errors: zero shift, nonzero mean")
+knitr::kable(rational_check$checks, digits = 12,
+             caption = "Additional sparse-solver checks")
+```
+
+::: {.custom-box}
+## Solver interface {#use-in-parallel-experiments}
+:::
+
+We use `knitr::purl()` to extract the shared solver functions for the
+experiments. The validation examples run when this notebook renders.
+
+```r
+knitr::purl("kappa0func.Rmd", output = "kappa0func.R", quiet = TRUE)
+source("kappa0func.R")
+
+data <- kappa0_tadpole_data(h = 1/32)
+grid <- kappa0_time_grid(T_final = 0.5, target_step = 0.01)
+op <- my.fractional.operators.kappa0(
+    G = data$G, beta = 1.2/2, C = data$C,
+    scale.factor = data$mesh$gamma_star, m = 8,
+    time_step = grid$time_step, diffusion = 1)
+
+# Assemble the load vector for one backward Euler step.
+rhs <- as.numeric(data$C %*% data$initial) + grid$time_step * data$spatial_load
+U1 <- my.solver.kappa0(op, rhs)
+
+result <- kappa0_evolution(op, data$initial, grid$N,
+                          function(left, right) data$spatial_load)
+result$max_mass_error
+```
+
+The initial coefficients are obtained by projecting the assembled load
+with `kappa0_project(op, initial_load)`. For a MetricGraph mesh,
+`graph$compute_fem()` provides the mass and stiffness matrices
+`graph$mesh$C` and `graph$mesh$G`. The loads follow the mesh's node order,
+and the gap bound is based on the graph's length and diameter. The sparse
+solver accepts the unshifted stiffness matrix `G` and builds a new
+operator when the time step changes. The zero-shift experiments use the
+driver below to split off and evolve the mean.
+
+We use the dense spectral reference on moderate meshes. The sparse
+rational scheme advances the solution through shifted sparse solves. The
+forcing callback supplies the average spatial load over each time interval.
+
+::: {.custom-box}
+## Reusable zero-shift convergence-experiment helpers
+:::
+
+The nonzero-mean convergence studies and the benchmark for vanishing shifts
+use the helpers below. The convergence studies use consistent-mass FEM,
+analytical data loads, interval-averaged sine forcing, right-constant
+reconstruction, and a sampled space–time norm.
+
+The compiled solver factors the mass and shifted matrices once. Its
+`advance()` step centers the load, applies the cached sparse solves,
+and restores the backward Euler mean. The evolution loop advances every
+time step and calls `sampled_squared_error()` at the reference samples.
+It reuses work vectors and retains only the current state. The nonzero-mean
+studies also request mass diagnostics. The short R step above is used by
+the validation examples.
+
+The smooth convergence data use the paper's 16 normalized initial modes
+and forcing in mode 7. The default initial and forcing means are both
+zero. The same 17 active modes define the analytical reference, with
+unshifted rates. Optional arguments allow nonzero initial and forcing
+means. The paper's single-mode benchmark uses a different initial condition
+and forcing.
+
+The rough experiment retains the original quarter-loop symmetry reduction.
+It represents four reflected copies of `[0,1/2]` with homogeneous endpoint
+values, so its matrices and mass norm carry a factor four. Constants are
+absent from this invariant antisymmetric subspace. Consequently its
+restricted zero-shift operator is strictly positive, and `split_mean=FALSE`
+is required: subtracting an arithmetic or FEM mean on the quarter interval
+would destroy the symmetry. The full-graph extension has exactly zero
+mass. `kappa0_rough_operator()` uses the same source coefficients, positive
+gap scale, shifted matrices, and partial-fraction solver, restricted to
+that subspace; it does not call the connected full-space constructor,
+whose check `G %*% one = 0` does not hold after Dirichlet restriction.
+
+```{r kappa0-experiment-reference-functions, eval = TRUE}
+kappa0_prepare_reference_error <- function(Psi, reference_C, reference_basis) {
+    E <- as.matrix(reference_basis)
+    stopifnot(nrow(Psi) == nrow(reference_C), nrow(E) == nrow(Psi))
+    metric <- Matrix::forceSymmetric(as(Matrix::Matrix(Matrix::crossprod(Psi, reference_C %*% Psi), sparse = TRUE),
+        "CsparseMatrix"))
+    weighted_basis <- reference_C %*% E
+    cross <- Matrix::crossprod(Psi, weighted_basis)
+    exact_gram <- as.matrix(Matrix::crossprod(E, weighted_basis))
+    rm(weighted_basis)
+    factor <- Matrix::Cholesky(metric, LDL = FALSE)
+    projection <- as.matrix(Matrix::solve(factor, cross, system = "A"))
+    residual <- E - as.matrix(Psi %*% projection)
+    list(metric = metric, projection = projection,
+         residual_gram = as.matrix(Matrix::crossprod(residual, reference_C %*% residual)),
+         exact_gram = exact_gram)
+}
+
+kappa0_average_sine_forcing <- function(time_seq, A = 1, omega = pi) {
+    dt <- diff(time_seq)
+    stopifnot(length(time_seq) >= 2L, all(is.finite(time_seq)), all(dt > 0))
+    midpoint <- head(time_seq, -1) + dt/2
+    z <- omega * dt/2
+    sinc_z <- rep(1, length(z))
+    nonzero <- z != 0
+    sinc_z[nonzero] <- sin(z[nonzero])/z[nonzero]
+    averages <- A * sin(omega * midpoint) * sinc_z
+    c(0, averages)
+}
+
+kappa0_decayed_sine_convolution <- function(t, rate, A = 1, omega = pi) {
+    stopifnot(all(is.finite(t)), all(t >= 0), length(rate) == 1L, is.finite(rate), rate >= 0, is.finite(A), is.finite(omega))
+    z <- (rate + (0+1i) * omega) * t
+    small <- Mod(z) < 0.5
+    answer <- numeric(length(t))
+    if (any(small)) {
+        zz <- z[small]
+        term <- rep(1 + (0+0i), length(zz))
+        series <- rep(0 + (0+0i), length(zz))
+        for (k in 1:24) {
+            term <- term * zz/(k + 1)
+            series <- series + term
+        }
+        answer[small] <- A * exp(-rate * t[small]) * t[small] * Im(series)
+    }
+    if (any(!small)) {
+        tt <- t[!small]
+        answer[!small] <- A * Im((exp((0+1i) * omega * tt) - exp(-rate * tt))/(rate + (0+1i) * omega))
+    }
+    answer
+}
+
+kappa0_compile_sampled_solver <- function(cache_dir=tempdir()) {
+    target <- environment(kappa0_compile_sampled_solver)
+    if (!exists("kappa0_sampled_evolve_cpp", envir=target, inherits=FALSE))
+        Rcpp::sourceCpp(code=r"----(
+// [[Rcpp::depends(RcppEigen)]]
+// [[Rcpp::plugins(cpp11)]]
+#include <RcppEigen.h>
+#include <memory>
+#include <vector>
+#include <cmath>
+#include <limits>
+using Eigen::VectorXd;
+using Eigen::MatrixXd;
+using Eigen::SparseMatrix;
+typedef Eigen::SimplicialLLT<SparseMatrix<double> > SmoothFactor;
+
+// [[Rcpp::export]]
+Rcpp::List kappa0_sampled_evolve_cpp(
+    const Eigen::MappedSparseMatrix<double>& C_in,
+    Rcpp::List matrices, VectorXd residues, double remainder,
+    VectorXd initial, VectorXd load, VectorXd forcing,
+    MatrixXd projection,
+    const Eigen::MappedSparseMatrix<double>& metric_in,
+    MatrixXd residual_gram, MatrixXd exact_gram, MatrixXd coefficients,
+    Rcpp::IntegerVector target_steps, VectorXd weights,
+    double tau, double forcing_mean, bool split_mean, double mean_factor,
+    double exact_mass_initial, double exact_mass_rate, bool monitor_mass) {
+    Eigen::setNbThreads(1);
+    SparseMatrix<double> C=C_in, metric=metric_in;
+    const int n=C.rows(), modes=projection.cols();
+    // An empty projection means the reference is already on the solver mesh.
+    const bool nodal_reference=modes==0;
+    const int samples=target_steps.size(), m=residues.size();
+    SmoothFactor mass_factor;
+    if (remainder!=0) {
+        mass_factor.compute(C);
+        if (mass_factor.info()!=Eigen::Success)
+            Rcpp::stop("Mass factorization failed.");
+    }
+    std::vector<std::unique_ptr<SmoothFactor> > factors;
+    for (int i=0;i<m;++i) {
+        SparseMatrix<double> A=Rcpp::as<SparseMatrix<double> >(matrices[i]);
+        factors.emplace_back(new SmoothFactor());
+        factors.back()->compute(A);
+        if (factors.back()->info()!=Eigen::Success)
+            Rcpp::stop("Shifted factorization failed.");
+    }
+
+    // Advance the centered component and restore the scalar backward Euler mean.
+    VectorXd u=initial, rhs(n), next(n);
+    const VectorXd c_one=C*VectorXd::Ones(n);
+    const double volume=c_one.sum();
+    const auto advance = [&](double forcing_value) {
+        rhs.noalias()=C*u;
+        rhs.noalias()+=tau*load*forcing_value;
+        if (forcing_mean!=0) rhs.noalias()+=tau*forcing_mean*c_one;
+        double next_mean=0;
+        if (split_mean) {
+            const double rhs_mean=rhs.sum()/volume;
+            rhs.noalias()-=rhs_mean*c_one;
+            next_mean=mean_factor*rhs_mean;
+        }
+        if (remainder!=0) next=remainder*mass_factor.solve(rhs);
+        else next.setZero();
+        for (int i=0;i<m;++i)
+            next.noalias()+=residues[i]*factors[i]->solve(rhs);
+        if (split_mean) {
+            const double residual_mean=c_one.dot(next)/volume;
+            next.array()+=next_mean-residual_mean;
+        }
+        u.swap(next);
+    };
+
+    // Measure the error at samples sharing the current solver state.
+    VectorXd delta(n), metric_product(n), anchor(modes), shift(modes), mean(modes);
+    VectorXd centered(modes), deviation(modes), residual_product(modes);
+    MatrixXd scatter(modes,modes);
+    const auto sampled_squared_error = [&](int first, int last) {
+        double value=0;
+        if (nodal_reference) {
+            for (int q=first;q<last;++q) {
+                delta.noalias()=u-coefficients.col(q);
+                metric_product.noalias()=metric*delta;
+                value+=weights[q]*delta.dot(metric_product);
+            }
+        } else {
+            long double weight_sum=0;
+            for (int q=first;q<last;++q) weight_sum+=weights[q];
+            const double weight=static_cast<double>(weight_sum);
+            anchor=coefficients.col(first);
+            shift.setZero();
+            for (int q=first;q<last;++q) {
+                if ((q & 4095)==0) Rcpp::checkUserInterrupt();
+                centered=coefficients.col(q)-anchor;
+                shift.noalias()+=(weights[q]/weight)*centered;
+            }
+            mean=anchor+shift;
+            scatter.setZero();
+            for (int q=first;q<last;++q) {
+                centered=coefficients.col(q)-anchor;
+                deviation=std::sqrt(weights[q])*(centered-shift);
+                scatter.noalias()+=deviation*deviation.transpose();
+            }
+            delta.noalias()=u-projection*mean;
+            metric_product.noalias()=metric*delta;
+            residual_product.noalias()=residual_gram*mean;
+            const double variance=exact_gram.cwiseProduct(scatter).sum();
+            value=weight*(delta.dot(metric_product)+mean.dot(residual_product))+variance;
+        }
+        return std::max(value,0.0);
+    };
+
+    // The nonzero-mean studies request both mass diagnostics.
+    const double load_sum=monitor_mass ? load.sum() : 0;
+    const bool exact_mass_checked=monitor_mass && std::isfinite(exact_mass_initial) && std::isfinite(exact_mass_rate);
+    double expected_mass=c_one.dot(initial), max_mass_error=0;
+    double max_exact_mass_error=exact_mass_checked ? std::abs(expected_mass-exact_mass_initial) : NA_REAL;
+    const auto measure_mass = [&](int step) {
+        expected_mass=mean_factor*(expected_mass+tau*(load_sum*forcing[step]+forcing_mean*volume));
+        const double mass=c_one.dot(u);
+        max_mass_error=std::max(max_mass_error,std::abs(mass-expected_mass));
+        if (exact_mass_checked) {
+            const double exact_mass=exact_mass_initial+exact_mass_rate*(step*tau);
+            max_exact_mass_error=std::max(max_exact_mass_error,std::abs(mass-exact_mass));
+        }
+    };
+
+    int step=0, first=0;
+    double total=0, compensation=0;
+    while (first<samples) {
+        const int goal=target_steps[first];
+        while (step<goal) {
+            if ((step & 4095)==0) Rcpp::checkUserInterrupt();
+            advance(forcing[++step]);
+            if (monitor_mass) measure_mass(step);
+        }
+        int last=first+1;
+        while (last<samples && target_steps[last]==goal) ++last;
+        const double adjusted=sampled_squared_error(first,last)-compensation;
+        const double updated=total+adjusted;
+        compensation=(updated-total)-adjusted;
+        total=updated;
+        first=last;
+    }
+    if (!std::isfinite(total)) Rcpp::stop("The accumulated squared error is not finite.");
+    return Rcpp::List::create(Rcpp::Named("error")=std::sqrt(total),
+        Rcpp::Named("final_state")=u, Rcpp::Named("solver_steps")=step,
+        Rcpp::Named("max_mass_error")=max_mass_error,
+        Rcpp::Named("max_exact_mass_error")=max_exact_mass_error,
+        Rcpp::Named("exact_mass_checked")=exact_mass_checked,
+        Rcpp::Named("final_mass")=c_one.dot(u),
+        Rcpp::Named("mass_checked")=monitor_mass);
+}
+)----", env=target, cacheDir=cache_dir, showOutput=FALSE, verbose=FALSE)
+    invisible(TRUE)
+}
+```
+
+### Smooth data, interpolation, and exact coefficient evolution
+
+The smooth studies use the same mode numbering: mode 1 is the normalized
+constant, each frequency `k*pi/2` contributes `phi`, and positive even
+frequencies also contribute `psi`. Thus modes 5 and 7 are `phi_3` and
+`psi_4`. Element sine/cosine-hat integrals are evaluated analytically with
+small-argument series. Each nonconstant load is centered to its analytically
+known zero integral at roundoff. The added constant load is `mean*C*one`.
+For the mean-zero experiment the reference has exactly 17 active
+columns. Only an explicitly requested nonzero-mean test appends the
+function one with coefficient `initial_mean + forcing_mean*t`.
+
+```{r kappa0-experiment-data-functions, eval = TRUE}
+kappa0_mode_table <- function(max_mode = 21L) {
+    table <- data.frame(k = 0L, kind = "constant")
+    for (k in seq_len(max_mode)) {
+        table <- rbind(table, data.frame(k = k, kind = "phi"))
+        if (k %% 2L == 0L) table <- rbind(table, data.frame(k = k, kind = "psi"))
+    }
+    table[seq_len(max_mode), ]
+}
+
+kappa0_mesh_locations <- function(mesh) {
+    # Same order as the standalone tadpole assembler: endpoints, stem, loop.
+    counts <- lengths(mesh$paths)-1L
+    rbind(c(1,0), c(2,0),
+          if (counts[1L]>1L) cbind(1, seq_len(counts[1L]-1L)/counts[1L]) else NULL,
+          if (counts[2L]>1L) cbind(2, seq_len(counts[2L]-1L)/counts[2L]) else NULL)
+}
+
+kappa0_fem_basis <- function(mesh, locations) {
+    edge <- as.integer(locations[,1L])
+    counts <- lengths(mesh$paths)-1L
+    position <- locations[,2L]*counts[edge]
+    cell <- pmin(floor(position), counts[edge]-1L)
+    fraction <- position-cell
+    left <- right <- integer(nrow(locations))
+    for (e in 1:2) {
+        ids <- which(edge==e)
+        left[ids] <- mesh$paths[[e]][cell[ids]+1L]
+        right[ids] <- mesh$paths[[e]][cell[ids]+2L]
+    }
+    Matrix::drop0(Matrix::sparseMatrix(i=rep(seq_len(nrow(locations)),2L),
+        j=c(left,right), x=c(1-fraction,fraction), dims=c(nrow(locations),nrow(mesh$C))))
+}
+
+kappa0_mode_trig <- function(mode, edge) {
+    k <- mode$k
+    A <- B <- 0
+    if (k==0L) A <- 1/sqrt(3)
+    else if (mode$kind=="psi") A <- (if (edge==1L) (-1)^(k/2) else 1)/sqrt(3/2)
+    else {
+        normalization <- if (k%%2L==1L) sqrt(3) else 1
+        if (edge==1L) A <- -2*sinpi(k/2)/normalization else B <- 1/normalization
+    }
+    c(A=A, B=B)
+}
+
+kappa0_mode_basis <- function(locations, modes) {
+    table <- kappa0_mode_table(max(modes))
+    vapply(modes, function(j) {
+        out <- numeric(nrow(locations))
+        for (edge in 1:2) {
+            ids <- which(locations[,1L]==edge)
+            x <- locations[ids,2L]*c(1,2)[edge]
+            ab <- kappa0_mode_trig(table[j,],edge)
+            out[ids] <- ab[1L]*cos(table$k[j]*pi*x/2) + ab[2L]*sin(table$k[j]*pi*x/2)
+        }
+        out
+    }, numeric(nrow(locations)))
+}
+
+kappa0_trig_hat_pair <- function(a,b,w,A,B) {
+    h <- b-a
+    z <- w*h/2
+    theta <- w*(a+b)/2
+    S <- Q <- numeric(length(z))
+    small <- abs(z)<0.001
+    S[small] <- 1-z[small]^2/6+z[small]^4/120-z[small]^6/5040
+    Q[small] <- z[small]/3-z[small]^3/30+z[small]^5/840-z[small]^7/45360
+    S[!small] <- sin(z[!small])/z[!small]
+    Q[!small] <- (sin(z[!small])-z[!small]*cos(z[!small]))/z[!small]^2
+    v <- A*cos(theta)+B*sin(theta)
+    q <- A*sin(theta)-B*cos(theta)
+    cbind(h/2*(S*v+Q*q), h/2*(S*v-Q*q))
+}
+
+kappa0_mode_load <- function(mesh, j) {
+    mode <- kappa0_mode_table(j)[j,]
+    elements <- mesh$elements
+    pair <- matrix(0,nrow(elements),2L)
+    for (edge in 1:2) {
+        ids <- which(elements$edge==edge)
+        ab <- kappa0_mode_trig(mode,edge)
+        pair[ids,] <- kappa0_trig_hat_pair(elements$a[ids],elements$b[ids],
+                                         mode$k*pi/2,ab[1L],ab[2L])
+    }
+    summed <- rowsum(c(pair[,1L],pair[,2L]), c(elements$left,elements$right), reorder=FALSE)
+    load <- numeric(nrow(mesh$C))
+    load[as.integer(rownames(summed))] <- summed[,1L]
+    if (mode$k>0) {
+        c_one <- as.numeric(mesh$C %*% rep(1,nrow(mesh$C)))
+        load <- load-sum(load)/sum(c_one)*c_one
+    }
+    load
+}
+
+kappa0_smooth_data <- function(h, initial_modes=c(5L,6L,8:21), initial_amplitude=10,
+                               forcing_amplitude=10, initial_mean=0, forcing_mean=0) {
+    stopifnot(length(initial_modes)>=1L, !anyDuplicated(initial_modes),
+              all(initial_modes>=2L), all(initial_modes==as.integer(initial_modes)),
+              !(7L %in% initial_modes), all(is.finite(c(initial_amplitude,forcing_amplitude,
+                                                       initial_mean,forcing_mean))))
+    mesh <- kappa0_tadpole_mesh(h)
+    C <- mesh$C
+    c_one <- as.numeric(C %*% rep(1,nrow(C)))
+    loads <- vapply(initial_modes,function(j) kappa0_mode_load(mesh,j),numeric(nrow(C)))
+    b0 <- initial_mean*c_one+initial_amplitude/sqrt(length(initial_modes))*rowSums(loads)
+    initial <- as.numeric(Matrix::solve(C,b0))
+    list(mesh=mesh, C=C, G=mesh$G, initial=initial,
+         spatial_load=forcing_amplitude*kappa0_mode_load(mesh,7L),
+         initial_modes=initial_modes, initial_amplitude=initial_amplitude,
+         forcing_amplitude=forcing_amplitude, initial_mean=initial_mean, forcing_mean=forcing_mean)
+}
+
+kappa0_smooth_reference <- function(reference_mesh, data, alpha, diffusion, A = 1, omega = pi,
+                                    basis = NULL) {
+    modes <- sort(unique(c(data$initial_modes, 7L)))
+    include_mean <- data$initial_mean != 0 || data$forcing_mean != 0
+    if (is.null(basis)) {
+        basis <- kappa0_mode_basis(kappa0_mesh_locations(reference_mesh), modes)
+        if (include_mean) basis <- cbind(basis, 1)
+    }
+    table <- kappa0_mode_table(max(modes))
+    rates <- diffusion * (table$k[modes] * pi / 2)^alpha
+    initial <- data$initial_amplitude / sqrt(length(data$initial_modes)) *
+        (modes %in% data$initial_modes)
+
+    forcing_row <- match(7L, modes)
+    coefficients <- function(t) {
+        out <- matrix(0, nrow = length(rates), ncol = length(t))
+        for (j in seq_along(rates))
+            out[j, ] <- initial[j] * exp(-rates[j] * t)
+        out[forcing_row, ] <- out[forcing_row, ] + data$forcing_amplitude *
+            kappa0_decayed_sine_convolution(t, rates[forcing_row], A, omega)
+        if (include_mean) rbind(out, data$initial_mean + data$forcing_mean * t) else out
+    }
+    list(basis = basis, coefficients = coefficients, rates = rates)
+}
+
+kappa0_sampled_error <- function(op, grid, initial, load, forcing, reference_grid,
+                                 coefficients, projection = NULL, forcing_mean=0,
+                                 split_mean=TRUE, exact_mass_initial=NA_real_, exact_mass_rate=NA_real_,
+                                 monitor_mass = is.finite(exact_mass_initial) && is.finite(exact_mass_rate)) {
+    mean_factor <- if (split_mean) op$mean_factor else 1
+    nodal_reference <- is.null(projection)
+    stopifnot(isTRUE(all.equal(grid$time_step, op$time_step)),
+              reference_grid$times[1L] == grid$times[1L],
+              tail(reference_grid$times, 1L) == tail(grid$times, 1L))
+    times <- reference_grid$times[-1L]
+    weights <- diff(reference_grid$times)
+    coef <- as.matrix(coefficients(times))
+    targets <- as.integer(findInterval(times,grid$times,left.open=TRUE))
+    stopifnot(length(initial) == nrow(op$C), length(load) == length(initial),
+              length(forcing) == length(grid$times), ncol(coef) == length(times),
+              all(is.finite(weights) & weights > 0), targets[1L] >= 1L,
+              tail(targets, 1L) == grid$N)
+    kappa0_compile_sampled_solver()
+    matrices <- if(op$beta==1) list(op$LHS) else op$partial_fraction_terms
+    residues <- if(op$beta==1) 1 else op$residues
+    remainder <- if(op$beta==1) 0 else op$remainder
+    general <- function(x) methods::as(methods::as(x,"generalMatrix"),"CsparseMatrix")
+    if (nodal_reference) {
+        empty <- matrix(0, 0, 0)
+        projection <- list(projection = matrix(0, length(initial), 0), metric = op$C,
+                           residual_gram = empty, exact_gram = empty)
+    }
+    stopifnot(nrow(projection$projection) == length(initial),
+              identical(dim(projection$metric), dim(op$C)),
+              nrow(coef) == if (nodal_reference) length(initial) else ncol(projection$projection))
+    kappa0_sampled_evolve_cpp(general(op$C),lapply(matrices,general),residues,remainder,
+        as.numeric(initial),as.numeric(load),as.numeric(forcing),projection$projection,
+        general(projection$metric),projection$residual_gram,projection$exact_gram,coef,
+        targets,weights,grid$time_step,forcing_mean,split_mean,mean_factor,
+        exact_mass_initial,exact_mass_rate,monitor_mass)
+}
+
+kappa0_smooth_case <- function(data, grid, forcing, ref_grid, reference, projection,
+                               alpha, m, diffusion, gamma_star) {
+    op <- my.fractional.operators.kappa0(data$G, alpha / 2, data$C, gamma_star,
+                                        m, grid$time_step, diffusion)
+    kappa0_sampled_error(op, grid, data$initial, data$spatial_load, forcing,
+        ref_grid, reference$coefficients, projection, forcing_mean = data$forcing_mean,
+        exact_mass_initial = 3 * data$initial_mean, exact_mass_rate = 3 * data$forcing_mean)
+}
+
+kappa0_sampled_mean_error <- function(grid, ref_grid, forcing_mean, graph_length = 3) {
+    times <- ref_grid$times[-1L]
+    steps <- findInterval(times, grid$times, left.open = TRUE)
+    difference <- forcing_mean * (grid$times[steps + 1L] - times)
+    graph_length * sum(diff(ref_grid$times) * difference^2)
+}
+```
+
+### Rough forcing, restricted operator, and common experiment runners
+
+The rough load keeps exactly the modes `j < J` on a dyadic solver mesh;
+all higher modes of the infinite forcing have zero sine-hat load. The
+finite reference uses a fixed cutoff `K >= max(J)` on every solver mesh
+and a spatial grid `reference_J >= K+2`. The cutoff bound is checked
+against every squared measured error, not just its largest value.
+
+```{r kappa0-experiment-runners, eval = TRUE}
+kappa0_rough_mesh <- function(J) {
+    stopifnot(J>=3L, J<=20L, J==as.integer(J))
+    h <- 2^-J; n <- 2^(J-1L)-1L
+    C <- Matrix::bandSparse(n,k=c(-1L,0L,1L),diagonals=list(
+        rep(2*h/3,n-1L),rep(8*h/3,n),rep(2*h/3,n-1L)))
+    G <- Matrix::bandSparse(n,k=c(-1L,0L,1L),diagonals=list(
+        rep(-4/h,n-1L),rep(8/h,n),rep(-4/h,n-1L)))
+    j <- seq_len(J-1L); x <- seq_len(n)*h; theta <- pi*2^j*h
+    B <- outer(x,2^j,function(x,k) sinpi(x*k))*
+         rep(4*h*(sin(theta/2)/(theta/2))^2,each=n)
+    list(J=J,h=h,C=C,G=G,x=x,load=as.numeric(B %*% (1/j)))
+}
+
+kappa0_rough_reference <- function(J,cutoff) {
+    stopifnot(cutoff>=1L,cutoff==as.integer(cutoff),J>=cutoff+2L,J<=22L)
+    h <- 2^-J; n <- 2^(J-1L)-1L
+    if (8*n*cutoff/1024^2>1024) stop("Rough reference basis exceeds 1 GiB guard.")
+    C <- Matrix::bandSparse(n,k=c(-1L,0L,1L),diagonals=list(
+        rep(2*h/3,n-1L),rep(8*h/3,n),rep(2*h/3,n-1L)))
+    x <- seq_len(n)*h
+    list(J=J,h=h,cutoff=cutoff,C=C,x=x,
+         basis=outer(x,2^seq_len(cutoff),function(x,k) sinpi(x*k)))
+}
+
+kappa0_rough_basis <- function(J,x) {
+    pos <- x*2^J; left <- as.integer(floor(pos)); f <- pos-left
+    n <- 2^(J-1L)-1L; rows <- seq_along(x)
+    kl <- left>=1L & left<=n; kr <- left+1L>=1L & left+1L<=n
+    Matrix::drop0(Matrix::sparseMatrix(i=c(rows[kl],rows[kr]),
+        j=c(left[kl],left[kr]+1L),x=c(1-f[kl],f[kr]),dims=c(length(x),n)))
+}
+
+kappa0_rough_operator <- function(mesh,beta,m,time_step,diffusion=1,gamma_star=1/3) {
+    stopifnot(beta>0,beta<=1,kappa0_positive_scalar(gamma_star),
+              kappa0_positive_scalar(time_step),kappa0_positive_scalar(diffusion))
+    factorize <- function(A) Matrix::Cholesky(Matrix::forceSymmetric(A),LDL=FALSE)
+    op <- list(C=mesh$C,G=mesh$G,beta=beta,time_step=time_step,diffusion=diffusion,
+               scale.factor=gamma_star,m=m,mass_factor=factorize(mesh$C))
+    if (beta==1) {
+        op$LHS <- mesh$C+time_step*diffusion*mesh$G
+        op$factorization <- factorize(op$LHS)
+    } else {
+        op$coefficients <- kappa0_brasil_coefficients(m,beta)
+        transfer <- kappa0_brasil_partial_fractions(op$coefficients,time_step,diffusion*gamma_star^beta)
+        op$poles <- transfer$p; op$residues <- transfer$r; op$remainder <- transfer$k
+        op$partial_fraction_terms <- lapply(op$poles,function(p) mesh$G/gamma_star-p*mesh$C)
+        op$factorizations <- lapply(op$partial_fraction_terms,factorize)
+    }
+    op
+}
+
+kappa0_map_cases <- function(cases, FUN, workers = 1L) {
+    run <- function(case) tryCatch(list(value = FUN(case)),
+        error = function(e) list(error = conditionMessage(e)))
+    values <- if (workers > 1L && length(cases) > 1L && .Platform$OS.type == "unix") {
+        parallel::mclapply(cases, run, mc.cores = min(workers, length(cases)), mc.preschedule = FALSE)
+    } else lapply(cases, run)
+
+    failed <- which(vapply(values, function(result) !is.list(result) || !is.null(result$error), logical(1)))
+    if (length(failed)) {
+        result <- values[[failed[1L]]]
+        detail <- if (is.list(result)) result$error else as.character(result)
+        stop("Experiment case ", failed[1L], " failed: ", paste(detail, collapse = " "), call. = FALSE)
+    }
+    lapply(values, `[[`, "value")
+}
+
+kappa0_run_smooth_study <- function(cfg) {
+    stopifnot(cfg$study %in% c("h","tau"),cfg$kappa==0,cfg$gamma_star>0)
+    kappa0_compile_sampled_solver()
+    ref_mesh <- kappa0_tadpole_mesh(cfg$reference_h)
+    ref_grid <- kappa0_time_grid(cfg$T_final,cfg$reference_tau)
+    axis <- if(cfg$study=="h") cfg$h else cfg$tau
+    rows <- vector("list",length(axis))
+    for(i in seq_along(axis)) {
+        data <- kappa0_smooth_data(if(cfg$study=="h") axis[i] else cfg$h,
+            cfg$initial_modes,cfg$initial_amplitude,cfg$forcing_amplitude,
+            cfg$initial_mean,cfg$forcing_mean)
+        grid <- kappa0_time_grid(cfg$T_final,if(cfg$study=="tau") axis[i] else cfg$tau)
+        forcing <- kappa0_average_sine_forcing(grid$times,cfg$A,cfg$omega)
+        ref <- kappa0_smooth_reference(ref_mesh,data,cfg$alpha[1],cfg$diffusion,cfg$A,cfg$omega)
+        Psi <- kappa0_fem_basis(data$mesh,kappa0_mesh_locations(ref_mesh))
+        projection <- kappa0_prepare_reference_error(Psi,ref_mesh$C,ref$basis)
+        values <- kappa0_map_cases(cfg$alpha, function(alpha) {
+            exact <- kappa0_smooth_reference(ref_mesh, data, alpha, cfg$diffusion,
+                                             cfg$A, cfg$omega, basis = ref$basis)
+            value <- kappa0_smooth_case(data, grid, forcing, ref_grid, exact, projection,
+                                       alpha, cfg$m, cfg$diffusion, cfg$gamma_star)
+            data.frame(alpha=alpha,axis=if(cfg$study=="h") data$mesh$h else grid$time_step,
+                error=value$error,max_mass_error=value$max_mass_error,
+                max_exact_mass_error=value$max_exact_mass_error,
+                steps=grid$N,unknowns=nrow(data$C))
+        },cfg$workers)
+        rows[[i]] <- do.call(rbind,values)
+    }
+    results <- do.call(rbind,rows)
+    rates <- do.call(rbind,lapply(cfg$alpha,function(a) {
+        d <- results[results$alpha==a,]
+        data.frame(alpha=a,reference=if(cfg$study=="h") 2 else 1,
+                   observed=unname(coef(lm(log(error)~log(axis),data=d))[2L]))
+    }))
+    if(any(results$max_mass_error>1e-8)) stop("Smooth-study mass balance check failed.")
+    list(results=results,rates=rates)
+}
+
+kappa0_rough_case <- function(mesh, grid, forcing, ref_grid, projection,
+                              alpha, m, diffusion, gamma_star, cutoff) {
+    j <- seq_len(cutoff)
+    rates <- diffusion * (pi * 2^j)^alpha
+    coefficients <- function(t) -expm1(-outer(rates, t)) / (j * rates)
+    op <- kappa0_rough_operator(mesh, alpha / 2, m, grid$time_step, diffusion, gamma_star)
+    value <- kappa0_sampled_error(op, grid, numeric(nrow(mesh$C)), mesh$load,
+        forcing, ref_grid, coefficients, projection, split_mean = FALSE)
+    bound <- tail(grid$times, 1L) / (diffusion^2 * pi^(2 * alpha)) *
+        2^(-2 * alpha * (cutoff + 1)) / ((cutoff + 1)^2 * (1 - 2^(-2 * alpha)))
+    data.frame(alpha = alpha, axis = mesh$h, J = mesh$J, error = value$error,
+        corrected_error = mesh$J * value$error, cutoff_squared_bound = bound,
+        tail_squared_fraction = bound / value$error^2, steps = grid$N,
+        unknowns = nrow(mesh$C), mass_by_antisymmetry = 0)
+}
+
+kappa0_run_rough_study <- function(cfg) {
+    stopifnot(cfg$kappa==0,cfg$cutoff>=max(cfg$J))
+    kappa0_compile_sampled_solver()
+    reference <- kappa0_rough_reference(cfg$reference_J,cfg$cutoff)
+    ref_grid <- kappa0_time_grid(cfg$T_final,cfg$reference_tau)
+    grid <- kappa0_time_grid(cfg$T_final,cfg$tau)
+    meshes <- lapply(cfg$J,kappa0_rough_mesh)
+    projections <- lapply(meshes,function(mesh) kappa0_prepare_reference_error(
+        kappa0_rough_basis(mesh$J,reference$x),reference$C,reference$basis))
+    forcing <- rep(1, length(grid$times))
+    cases <- expand.grid(mesh = seq_along(cfg$J), alpha = cfg$alpha)
+    values <- kappa0_map_cases(seq_len(nrow(cases)), function(i) {
+        h <- cases$mesh[i]
+        kappa0_rough_case(meshes[[h]], grid, forcing, ref_grid, projections[[h]], cases$alpha[i],
+                         cfg$m, cfg$diffusion, cfg$gamma_star, cfg$cutoff)
+    }, cfg$workers)
+    results <- do.call(rbind, values)
+    if(any(results$tail_squared_fraction>cfg$max_tail_squared_fraction))
+        stop("Reference cutoff budget failed; increase cutoff and reference_J together.")
+    rates <- kappa0_rough_rates(results, cfg$alpha)
+    list(results=results,rates=rates)
+}
+
+kappa0_rough_rates <- function(results, alpha_vector) {
+    do.call(rbind, lapply(alpha_vector, function(alpha) {
+        d <- results[results$alpha == alpha, ]
+        data.frame(alpha = alpha, reference = alpha,
+            raw = unname(coef(lm(log(error) ~ log(axis), data = d))[2L]),
+            observed = unname(coef(lm(log(corrected_error) ~ log(axis), data = d))[2L]))
+    }))
+}
+
+kappa0_discrete_be_coefficients <- function(data,spectrum,grid,alpha,diffusion,A=1,omega=pi) {
+    V <- spectrum$vectors
+    y <- as.numeric(Matrix::crossprod(V,data$C %*% data$initial))
+    f <- as.numeric(Matrix::crossprod(V,data$spatial_load))
+    c_one <- as.numeric(data$C %*% rep(1,nrow(data$C)))
+    fc <- as.numeric(Matrix::crossprod(V,data$forcing_mean*c_one))
+    rates <- diffusion*spectrum$values^(alpha/2)
+    H <- 1/(1+grid$time_step*rates)
+    forcing <- kappa0_average_sine_forcing(grid$times,A,omega)
+    coefficients <- matrix(0,length(y),grid$N+1L); coefficients[,1L] <- y
+    for(k in seq_len(grid$N)) {
+        y <- H*(y+grid$time_step*(f*forcing[k+1L]+fc))
+        coefficients[,k+1L] <- y
+    }
+    list(coefficients=coefficients,forcing=forcing,modal_load=f,modal_constant_load=fc,rates=rates)
+}
+
+kappa0_isolated_m_case <- function(data,spectrum,grid,reference,alpha,m,diffusion,gamma_star) {
+    op <- my.fractional.operators.kappa0(data$G,alpha/2,data$C,gamma_star,m,grid$time_step,diffusion)
+    n <- nrow(data$C)
+    projection <- list(projection=spectrum$vectors,metric=data$C,
+                       residual_gram=matrix(0,n,n),exact_gram=diag(n))
+    # The reference samples are the BE vectors at these very same time nodes.
+    lookup <- function(t) reference$coefficients[,pmin(grid$N,as.integer(round(t/grid$time_step)))+1L,drop=FALSE]
+    value <- kappa0_sampled_error(op,grid,data$initial,data$spatial_load,reference$forcing,
+               grid,lookup,projection,forcing_mean=data$forcing_mean,
+               exact_mass_initial=3*data$initial_mean,exact_mass_rate=3*data$forcing_mean)
+    H <- rep(1,n)
+    if(alpha==2) H <- 1/(1+grid$time_step*diffusion*spectrum$values)
+    else {
+        S <- kappa0_brasil_inverse(spectrum$values[-1L]/gamma_star,op$coefficients)
+        H[-1L] <- S/(S+grid$time_step*diffusion*gamma_star^(alpha/2))
+    }
+    y <- reference$coefficients[,1L]; total <- 0
+    for(k in seq_len(grid$N)) {
+        y <- H*(y+grid$time_step*(reference$modal_load*reference$forcing[k+1L]+reference$modal_constant_load))
+        dy <- y-reference$coefficients[,k+1L]
+        total <- total+grid$time_step*sum(dy^2)
+    }
+    modal_error <- sqrt(total)
+    gap <- kappa0_l2_norm(data$C,value$final_state-as.numeric(spectrum$vectors %*% y))
+    data.frame(alpha=alpha,m=m,axis=m,error=value$error,product_error=modal_error,
+        absolute_error_disagreement=abs(value$error-modal_error),final_state_gap_C=gap,
+        max_mass_error=value$max_mass_error,max_exact_mass_error=value$max_exact_mass_error)
+}
+
+kappa0_run_m_study <- function(cfg) {
+    kappa0_compile_sampled_solver()
+    data <- kappa0_smooth_data(cfg$h,cfg$initial_modes,cfg$initial_amplitude,
+                cfg$forcing_amplitude,cfg$initial_mean,cfg$forcing_mean)
+    grid <- kappa0_time_grid(cfg$T_final,cfg$tau)
+    spectrum <- kappa0_discrete_spectrum(data$C,data$G)
+    stopifnot(cfg$gamma_star<=spectrum$values[2L])
+    values <- kappa0_map_cases(seq_along(cfg$alpha),function(i) {
+        alpha <- cfg$alpha[i]
+        reference <- kappa0_discrete_be_coefficients(data,spectrum,grid,alpha,cfg$diffusion,cfg$A,cfg$omega)
+        rows <- lapply(cfg$m,function(m) kappa0_isolated_m_case(data,spectrum,grid,reference,
+                  alpha,m,cfg$diffusion,cfg$gamma_star))
+        list(rows=do.call(rbind,rows))
+    },cfg$workers)
+    results <- do.call(rbind,lapply(values,`[[`,"rows"))
+    reference <- kappa0_discrete_be_coefficients(data,spectrum,grid,2,cfg$diffusion,cfg$A,cfg$omega)
+    control <- kappa0_isolated_m_case(data,spectrum,grid,reference,2,min(cfg$m),cfg$diffusion,cfg$gamma_star)
+    results$noise_indicator <- pmax(results$absolute_error_disagreement,control$error,.Machine$double.xmin)
+    results$resolved <- results$product_error>100*results$noise_indicator
+    slopes <- function(d) if(nrow(d)<2L) NA_real_ else unname(coef(lm(log(error)~sqrt(m),data=d))[2L])
+    rates <- do.call(rbind,lapply(cfg$alpha,function(a) {
+        d <- results[results$alpha==a,]
+        data.frame(alpha=a,reference=-2*pi*sqrt(a/2),observed=slopes(d),
+                   resolved_only=slopes(d[d$resolved,]),resolved_orders=sum(d$resolved))
+    }))
+    unit <- do.call(rbind,lapply(cfg$alpha,function(a) do.call(rbind,lapply(cfg$m,function(m) {
+        x <- c(0,sort(exp(seq(log(0.001),0,length.out=10001L))))
+        c <- kappa0_brasil_coefficients(m,a/2)
+        data.frame(alpha=a,m=m,error=max(abs(kappa0_brasil_power(x,c)-x^(a/2))))
+    }))))
+    if(any(results$max_mass_error>1e-8)) stop("Isolated-m mass balance check failed.")
+    list(results=results,rates=rates,control=control,spectrum=spectrum$diagnostics,unit_errors=unit)
+}
+```
+
+### Computation and provenance {#manual-computation-and-saved-result-provenance}
+
+We compute the nonzero-mean refinement sweeps with the parameters in the
+corresponding notebooks. The mean-zero experiments use the shared study
+runners below. The plots use the saved results.
+Both workflows record the parameter values, source hashes, package versions,
+and generation time. The mass-balance measurements and integer-power control
+are part of the numerical results.
+
+```{r kappa0-experiment-computation-function, eval = TRUE}
+kappa0_compute_study <- function(cfg,notebook_file,output_file) {
+    stopifnot(all(is.finite(cfg$alpha)),all(cfg$alpha>0),all(cfg$alpha<2),
+              !anyDuplicated(cfg$alpha),cfg$kappa==0,cfg$gamma_star>0)
+    kappa0_compile_sampled_solver()
+    started <- proc.time()[["elapsed"]]
+    result <- switch(cfg$study, m = kappa0_run_m_study(cfg), h = kappa0_run_smooth_study(cfg),
+                     tau = kappa0_run_smooth_study(cfg), rough_h = kappa0_run_rough_study(cfg))
+    result <- kappa0_study_result(result, cfg, notebook_file, started)
+    dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
+    saveRDS(result, output_file)
+    result
+}
+
+kappa0_study_result <- function(result, cfg, notebook_file, started) {
+    result$mass_error_definition <- list(
+        max_mass_error="maximum absolute mass residual against accumulated discrete recurrence",
+        max_exact_mass_error="max over every time node including t0 of abs(1^T C U_k - 3*(initial_mean+forcing_mean*t_k))")
+    result$parameters <- cfg
+    result$source_hashes <- tools::md5sum(c("kappa0func.Rmd",notebook_file))
+    result$package_versions <- vapply(c("Matrix", "rSPDE", "Rcpp", "RcppEigen"),
+        function(package) as.character(utils::packageVersion(package)), character(1))
+    result$elapsed_seconds <- proc.time()[["elapsed"]]-started
+    result$generated_at <- format(Sys.time(),"%Y-%m-%d %H:%M:%S %Z",tz="Asia/Riyadh")
+    result$error_definition <- if(cfg$study=="m") "isolated discrete BE space-time error"
+        else "sampled continuum-reference space-time error, consistent reference mass"
+    result
+}
+```
+
+::: {.custom-box}
+## Positive-shift mean-zero studies
+:::
+
+The shifted operator above takes the shift as a parameter. The full-graph
+smooth studies use the mean-zero update, and the rough study uses the
+antisymmetric quarter-loop. The original MetricGraph mesh, analytic loads,
+and discrete reference for the order sweep are retained. The rough study
+retains its compiled per-sample error calculation and sparse LDLT solves.
+
+```{r kappa0-positive-shift-studies, eval = TRUE}
+gets.graph.tadpole <- function(h) {
+  stopifnot(length(h)==1L, is.finite(h), h>0)
+  if ("edges" %in% names(formals(MetricGraph::metric_graph$public_methods$initialize))) {
+    theta <- seq(-pi,pi,length.out=10000L)
+    edges <- list(rbind(c(0,0),c(1,0)), cbind(1+1/pi+cos(theta)/pi,sin(theta)/pi))
+    graph <- MetricGraph::metric_graph$new(edges=edges,verbose=0)
+    graph$set_manual_edge_lengths(edge_lengths=c(1,2))
+    graph$build_mesh(h=h)
+    return(graph)
+  }
+  counts <- as.integer(ceiling(c(1,2)/h))
+  n <- as.integer(2+sum(counts-1L))
+  inside <- list(if(counts[1]>1L) seq.int(3L,counts[1]+1L) else integer(),
+                 if(counts[2]>1L) seq.int(counts[1]+2L,n) else integer())
+  paths <- list(c(1L,inside[[1]],2L), c(2L,inside[[2]],2L))
+  E <- do.call(rbind,lapply(paths,function(v)cbind(head(v,-1L),tail(v,-1L))))
+  lengths <- rep(c(1,2)/counts,counts)
+  fem <- get("assemble_fem",asNamespace("MetricGraph"))(E,lengths,n)
+  PtE <- do.call(rbind,lapply(1:2,function(e)cbind(e,seq_len(counts[e]-1L)/counts[e])))
+  locations <- rbind(c(1,0),c(2,0),PtE)
+  basis <- function(points) {
+    edge <- as.integer(points[,1]); t <- points[,2]*counts[edge]
+    cell <- pmin(floor(t),counts[edge]-1L); weight <- t-cell
+    left <- right <- integer(nrow(points))
+    for(e in 1:2) {
+      ids <- which(edge==e)
+      left[ids] <- paths[[e]][cell[ids]+1L]
+      right[ids] <- paths[[e]][cell[ids]+2L]
+    }
+    Matrix::sparseMatrix(i=rep(seq_len(nrow(points)),2L),j=c(left,right),
+      x=c(1-weight,weight),dims=c(nrow(points),n))
+  }
+  list(mesh=c(fem,list(PtE=PtE,h_e=lengths)),compute_fem=function()invisible(NULL),
+       get_edge_lengths=function()c(1,2),get_mesh_locations=function()locations,fem_basis=basis)
+}
+
+tadpole.eig <- function(k, graph) {
+    x1 <- c(0, graph$get_edge_lengths()[1] * graph$mesh$PtE[graph$mesh$PtE[, 1] == 1, 2])
+    x2 <- c(0, graph$get_edge_lengths()[2] * graph$mesh$PtE[graph$mesh$PtE[, 1] == 2, 2])
+    if (k == 0) {
+        f.e1 <- rep(1, length(x1))
+        f.e2 <- rep(1, length(x2))
+        f1 = c(f.e1[1], f.e2[1], f.e1[-1], f.e2[-1])
+        f = list(phi = f1/sqrt(3))
+    }
+    else {
+        f.e1 <- -2 * sin(pi * k * 1/2) * cos(pi * k * x1/2)
+        f.e2 <- sin(pi * k * x2/2)
+        f1 = c(f.e1[1], f.e2[1], f.e1[-1], f.e2[-1])
+        if ((k%%2) == 1) {
+            f = list(phi = f1/sqrt(3))
+        }
+        else {
+            f.e1 <- (-1)^{
+                k/2
+            } * cos(pi * k * x1/2)
+            f.e2 <- cos(pi * k * x2/2)
+            f2 = c(f.e1[1], f.e2[1], f.e1[-1], f.e2[-1])
+            f <- list(phi = f1, psi = f2/sqrt(3/2))
+        }
+    }
+    return(f)
+}
+
+gets.eigen.params <- function(N_finite = 4, kappa = 1, alpha = 0.5, graph) {
+    EIGENVAL <- NULL
+    EIGENVAL_ALPHA <- NULL
+    EIGENVAL_MINUS_ALPHA <- NULL
+    EIGENFUN <- NULL
+    INDEX <- NULL
+    for (j in 0:N_finite) {
+        lambda_j <- kappa^2 + (j * pi/2)^2
+        lambda_j_alpha_half <- lambda_j^(alpha/2)
+        lambda_j_minus_alpha_half <- lambda_j^(-alpha/2)
+        modes <- tadpole.eig(j, graph)
+        e_j <- modes$phi
+        EIGENVAL <- c(EIGENVAL, lambda_j)
+        EIGENVAL_ALPHA <- c(EIGENVAL_ALPHA, lambda_j_alpha_half)
+        EIGENVAL_MINUS_ALPHA <- c(EIGENVAL_MINUS_ALPHA, lambda_j_minus_alpha_half)
+        EIGENFUN <- cbind(EIGENFUN, e_j)
+        INDEX <- c(INDEX, j)
+        if (j > 0 && (j%%2 == 0)) {
+            lambda_j <- kappa^2 + (j * pi/2)^2
+            lambda_j_alpha_half <- lambda_j^(alpha/2)
+            lambda_j_minus_alpha_half <- lambda_j^(-alpha/2)
+            e_j <- modes$psi
+            EIGENVAL <- c(EIGENVAL, lambda_j)
+            EIGENVAL_ALPHA <- c(EIGENVAL_ALPHA, lambda_j_alpha_half)
+            EIGENVAL_MINUS_ALPHA <- c(EIGENVAL_MINUS_ALPHA, lambda_j_minus_alpha_half)
+            EIGENFUN <- cbind(EIGENFUN, e_j)
+            INDEX <- c(INDEX, j + 0.1)
+        }
+    }
+    return(list(EIGENVAL = EIGENVAL, EIGENVAL_ALPHA = EIGENVAL_ALPHA, EIGENVAL_MINUS_ALPHA = EIGENVAL_MINUS_ALPHA,
+        EIGENFUN = EIGENFUN, INDEX = INDEX))
+}
+
+trig_hat_integrals <- function(a, b, w, A = 0, B = 0) {
+    h <- b - a
+    z <- w * h/2
+    theta <- w * (a + b)/2
+    if (abs(z) < 0.001) {
+        S <- 1 - z^2/6 + z^4/120 - z^6/5040
+        Q <- z/3 - z^3/30 + z^5/840 - z^7/45360
+    }
+    else {
+        S <- sin(z)/z
+        Q <- (sin(z) - z * cos(z))/z^2
+    }
+    v <- A * cos(theta) + B * sin(theta)
+    q <- A * sin(theta) - B * cos(theta)
+    h/2 * c(left = S * v + Q * q, right = S * v - Q * q)
+}
+
+project_initial_modes_tadpole <- function(graph, initial_modes, amplitude = 10) {
+    C <- graph$mesh$C
+    PtE <- graph$mesh$PtE
+    lengths <- graph$get_edge_lengths()
+    stopifnot(length(initial_modes) > 0L, all(is.finite(initial_modes)),
+        all(initial_modes >= 1L), all(initial_modes == as.integer(initial_modes)),
+        !anyDuplicated(initial_modes), length(amplitude) == 1L, is.finite(amplitude),
+        !is.null(C), length(lengths) == 2L, max(abs(lengths - c(1, 2))) < 1e-12,
+        nrow(C) == 2L + nrow(PtE))
+
+    # e1 is constant; each positive frequency has phi, and even frequencies
+    # additionally have psi. Thus e5=phi_3 and e7=psi_4.
+    mode_table <- data.frame(k = 0L, kind = "constant")
+    for (k in seq_len(max(initial_modes))) {
+        mode_table <- rbind(mode_table, data.frame(k = k, kind = "phi"))
+        if (k %% 2L == 0L)
+            mode_table <- rbind(mode_table, data.frame(k = k, kind = "psi"))
+    }
+    load_mode <- function(j) {
+        mode <- mode_table[j, ]
+        k <- mode$k
+        w <- k * pi/2
+        load <- numeric(nrow(C))
+        for (edge in 1:2) {
+            ids <- which(PtE[, 1] == edge)
+            ids <- ids[order(PtE[ids, 2])]
+            x <- c(0, lengths[edge] * PtE[ids, 2], lengths[edge])
+            nodes <- c(if (edge == 1L) 1L else 2L, 2L + ids, 2L)
+            A <- B <- 0
+            if (k == 0L) {
+                A <- 1/sqrt(3)
+            } else if (mode$kind == "psi") {
+                A <- (if (edge == 1L) (-1)^(k/2) else 1)/sqrt(3/2)
+            } else {
+                normalization <- if (k %% 2L == 1L) sqrt(3) else 1
+                if (edge == 1L) {
+                    A <- -2 * sin(pi * k/2)/normalization
+                } else {
+                    B <- 1/normalization
+                }
+            }
+            for (i in seq_len(length(x) - 1L)) {
+                pair <- trig_hat_integrals(x[i], x[i + 1L], w, A, B)
+                load[nodes[i]] <- load[nodes[i]] + pair[1L]
+                load[nodes[i + 1L]] <- load[nodes[i + 1L]] + pair[2L]
+            }
+        }
+        load
+    }
+    mode_loads <- vapply(as.integer(initial_modes), load_mode, numeric(nrow(C)))
+    load <- amplitude * rowSums(mode_loads)/sqrt(length(initial_modes))
+    as.numeric(Matrix::solve(C, load))
+}
+
+assemble_e7_load_tadpole <- function(graph) {
+    C <- graph$mesh$C
+    PtE <- graph$mesh$PtE
+    lengths <- graph$get_edge_lengths()
+    stopifnot(!is.null(C), length(lengths) == 2L, nrow(C) == 2L + nrow(PtE))
+    b7 <- numeric(nrow(C))
+    for (edge in 1:2) {
+        idx <- which(PtE[, 1] == edge)
+        idx <- idx[order(PtE[idx, 2])]
+        x <- c(0, lengths[edge] * PtE[idx, 2], lengths[edge])
+        start_node <- if (edge == 1L)
+            1L
+        else 2L
+        nodes <- c(start_node, 2L + idx, 2L)
+        for (j in seq_len(length(x) - 1L)) {
+            load <- trig_hat_integrals(x[j], x[j + 1L], w = 2 * pi, A = sqrt(2/3), B = 0)
+            b7[nodes[j]] <- b7[nodes[j]] + load[1]
+            b7[nodes[j + 1L]] <- b7[nodes[j + 1L]] + load[2]
+        }
+    }
+    b7
+}
+
+exact_modal_coefficients <- function(t, rates, initial, forcing, A = 1, omega = pi) {
+    stopifnot(length(rates) == length(initial), length(rates) == length(forcing), all(is.finite(rates) & rates > 0))
+    out <- matrix(0, nrow = length(rates), ncol = length(t))
+    for (j in seq_along(rates)) {
+        out[j, ] <- initial[j] * exp(-rates[j] * t)
+        if (!isTRUE(forcing[j] == 0))
+            out[j, ] <- out[j, ] + forcing[j] * kappa0_decayed_sine_convolution(t, rates[j], A = A, omega = omega)
+    }
+    out
+}
+
+isolated_discrete_spectrum <- function(C, L, max_dimension = 1200L, max_dense_mib = 1024, residual_tolerance = 1e-08,
+    orthogonality_tolerance = 1e-10) {
+    n <- nrow(C)
+    stopifnot(n >= 1L, ncol(C) == n, identical(dim(L), dim(C)), Matrix::isSymmetric(C, tol = 1e-12), Matrix::isSymmetric(L, tol = 1e-12),
+        length(max_dimension) == 1L, is.finite(max_dimension), max_dimension >= 1, length(max_dense_mib) == 1L,
+        is.finite(max_dense_mib), max_dense_mib > 0, is.finite(residual_tolerance), residual_tolerance > 0, is.finite(orthogonality_tolerance),
+        orthogonality_tolerance > 0)
+    estimated_mib <- 20 * 8 * as.double(n)^2/1024^2
+    if (n > max_dimension || estimated_mib > max_dense_mib)
+        stop("Complete eigendecomposition refused before dense allocation: dimension ", n, ", estimated temporary storage ",
+            round(estimated_mib, 1), " MiB.")
+    started <- proc.time()[["elapsed"]]
+    dense_C <- as.matrix(C)
+    dense_L <- as.matrix(L)
+    stopifnot(all(is.finite(dense_C)), all(is.finite(dense_L)))
+    R <- chol(dense_C)
+    Rinv <- backsolve(R, diag(n))
+    symmetric <- Matrix::crossprod(Rinv, dense_L %*% Rinv)
+    ee <- eigen((symmetric + t(symmetric))/2, symmetric = TRUE)
+    stopifnot(all(is.finite(ee$values)), all(ee$values > 0))
+    V <- backsolve(R, ee$vectors)
+    CV <- C %*% V
+    LV <- L %*% V
+    residual <- as.matrix(LV - sweep(as.matrix(CV), 2L, ee$values, `*`))
+    denominator <- sqrt(colSums(as.matrix(LV)^2)) + abs(ee$values) * sqrt(colSums(as.matrix(CV)^2))
+    residual_error <- max(sqrt(colSums(residual^2))/pmax(denominator, .Machine$double.xmin))
+    orthogonality_error <- max(abs(Matrix::crossprod(V, CV) - diag(n)))
+    if (residual_error > residual_tolerance || orthogonality_error > orthogonality_tolerance)
+        stop("Numerical eigensystem failed validation: residual = ", residual_error, ", C-orthogonality = ", orthogonality_error)
+    list(values = ee$values, vectors = V, diagnostics = data.frame(dimension = n, eigenvalue_min = min(ee$values),
+        eigenvalue_max = max(ee$values), relative_residual = residual_error, C_orthogonality_error = orthogonality_error,
+        estimated_dense_mib = estimated_mib, elapsed_seconds = proc.time()[["elapsed"]] - started))
+}
+
+isolated_exact_be_reference <- function(C, spectrum, initial, spatial_load, time_seq, alpha, diffusion = 1, A = 1,
+    omega = pi, max_history_mib = 256) {
+    n <- nrow(C)
+    stopifnot(length(initial) == n, length(spatial_load) == n, all(is.finite(initial)), all(is.finite(spatial_load)),
+        length(time_seq) >= 2L, all(is.finite(time_seq)), all(diff(time_seq) > 0), length(alpha) == 1L, is.finite(alpha),
+        alpha > 0, alpha <= 2, length(diffusion) == 1L, is.finite(diffusion), diffusion > 0, length(A) == 1L, is.finite(A),
+        length(omega) == 1L, is.finite(omega), is.finite(max_history_mib), max_history_mib > 0, identical(dim(spectrum$vectors),
+            c(n, n)), length(spectrum$values) == n)
+    dt <- diff(time_seq)[1L]
+    stopifnot(max(abs(diff(time_seq) - dt)) <= 128 * .Machine$double.eps * max(1, abs(tail(time_seq, 1L))))
+    history_mib <- 2 * 8 * as.double(n) * length(time_seq)/1024^2
+    if (history_mib > max_history_mib)
+        stop("Exact reference history exceeds max_history_mib.")
+    V <- spectrum$vectors
+    x <- as.numeric(Matrix::crossprod(V, C %*% initial))
+    f <- as.numeric(Matrix::crossprod(V, spatial_load))
+    rates <- diffusion * spectrum$values^(alpha/2)
+    mu <- 1/(1 + dt * rates)
+    g <- kappa0_average_sine_forcing(time_seq, A = A, omega = omega)
+    states <- coefficients <- matrix(0, n, length(time_seq))
+    states[, 1L] <- initial
+    coefficients[, 1L] <- x
+    y <- x
+    for (k in seq_len(length(time_seq) - 1L)) {
+        y <- mu * (y + dt * f * g[k + 1L])
+        coefficients[, k + 1L] <- y
+        states[, k + 1L] <- as.numeric(V %*% y)
+    }
+    list(states = states, coefficients = coefficients, initial_coefficients = x, forcing_coefficients = f, exact_rates = rates,
+        g_average = g, dt = dt, time_seq = time_seq, alpha = alpha, diffusion = diffusion, history_mib = history_mib)
+}
+
+kappa0_isolated_rational_rates <- function(eigenvalues, alpha, op) {
+    if (alpha == 2) return(op$diffusion * eigenvalues)
+    op$diffusion * op$gamma^(alpha / 2) / kappa0_brasil_inverse(eigenvalues / op$gamma, op$coefficients)
+}
+
+isolated_beta_bracket <- function(m,beta) {
+  table <- get(paste0("m_brasil",m,"t"),asNamespace("rSPDE"))
+  grid <- table$alpha; tolerance <- 32*.Machine$double.eps*max(1,abs(beta))
+  list(exact=any(abs(grid-beta)<=tolerance),lower=max(grid[grid<=beta+tolerance]),
+       upper=min(grid[grid>=beta-tolerance]))
+}
+
+kappa0_isolated_rational_error <- function(data, spectrum, reference, m, gamma_star, excitation_tolerance = 1e-8) {
+    started <- proc.time()[["elapsed"]]
+    op <- kappa0_shifted_operator(data$G, data$C, reference$alpha / 2, data$kappa, gamma_star,
+        m, reference$dt, reference$diffusion)
+    grid <- list(N = length(reference$time_seq) - 1L, time_step = reference$dt,
+                 times = reference$time_seq)
+    sparse <- kappa0_sampled_error(op, grid, data$initial, data$spatial_load,
+        reference$g_average, grid, function(t) reference$states[, -1L, drop = FALSE])
+    constant <- which.max(abs(crossprod(spectrum$vectors, Matrix::rowSums(data$C))))
+    rates <- reference$exact_rates
+    rates[-constant] <- kappa0_isolated_rational_rates(spectrum$values[-constant], reference$alpha, op)
+    mu <- 1/(1 + reference$dt * rates)
+    mu[constant] <- op$mean_factor
+    y <- reference$initial_coefficients
+    spectral_total <- spectral_compensation <- 0
+    for (k in seq_len(grid$N)) {
+        forcing <- reference$g_average[k + 1L]
+        y <- mu * (y + reference$dt * reference$forcing_coefficients * forcing)
+        dy <- reference$coefficients[, k + 1L] - y
+        value <- reference$dt * sum(dy^2)
+        adjusted <- value - spectral_compensation
+        updated <- spectral_total + adjusted
+        spectral_compensation <- (updated - spectral_total) - adjusted
+        spectral_total <- updated
+    }
+    sparse_error <- sparse$error
+    product_error <- sqrt(max(0, spectral_total))
+    gap <- sparse$final_state - as.numeric(spectrum$vectors %*% y)
+    final_gap <- sqrt(max(0, sum(gap * (data$C %*% gap))))
+    excited <- abs(reference$initial_coefficients) > excitation_tolerance * max(abs(reference$initial_coefficients)) |
+        abs(reference$forcing_coefficients) > excitation_tolerance * max(abs(reference$forcing_coefficients))
+    relative_rate_error <- rates/reference$exact_rates - 1
+    bracket <- if (reference$alpha == 2)
+        list(exact = TRUE, lower = 1, upper = 1)
+    else isolated_beta_bracket(m,reference$alpha/2)
+    data.frame(alpha = reference$alpha, diffusion = reference$diffusion, m = m, error = sparse_error, product_error = product_error,
+        absolute_error_disagreement = abs(sparse_error - product_error), relative_error_disagreement = abs(sparse_error -
+            product_error)/max(product_error, .Machine$double.xmin), final_state_gap_C = final_gap, max_relative_rate_error_full = max(abs(relative_rate_error)),
+        max_relative_rate_error_excited = if (any(excited))
+            max(abs(relative_rate_error[excited]))
+        else 0, excited_numerical_modes = sum(excited), coefficient_source = "brasil", coefficient_beta_exact = bracket$exact,
+        beta_exact_in_package_table = bracket$exact, beta_table_lower = bracket$lower, beta_table_upper = bracket$upper, elapsed_seconds = proc.time()[["elapsed"]] -
+            started)
+}
+
+rough_compile_sampled_solver <- function(cache_dir=tempdir()) {
+    target <- environment(rough_compile_sampled_solver)
+    if (!exists("rough_sampled_evolve_cpp",envir=target,inherits=FALSE))
+        Rcpp::sourceCpp(code=r"----(
+// [[Rcpp::depends(RcppEigen)]]
+// [[Rcpp::plugins(cpp11)]]
+#include <RcppEigen.h>
+#include <memory>
+#include <vector>
+#include <cmath>
+using Eigen::VectorXd;
+using Eigen::MatrixXd;
+using Eigen::SparseMatrix;
+typedef Eigen::SimplicialLDLT<SparseMatrix<double> > SampledFactor;
+
+// Same shifted FEM update and sampled reference quadratic norm as the
+// smooth notebook. No analytic time moments or continuum-tail sum enters.
+// [[Rcpp::export]]
+Rcpp::List rough_sampled_evolve_cpp(
+    const Eigen::MappedSparseMatrix<double>& C_in, Rcpp::List matrices,
+    Eigen::VectorXd residues, double remainder,
+    Eigen::VectorXd load, Eigen::MatrixXd projection,
+    const Eigen::MappedSparseMatrix<double>& metric_in,
+    Eigen::MatrixXd residual_gram, Eigen::MatrixXd coefficients,
+    Rcpp::IntegerVector target_steps, Eigen::VectorXd weights,
+    double tau, int n_steps) {
+  SparseMatrix<double> C=C_in, metric=metric_in;
+  const int n=C.rows(), modes=projection.cols(), m=residues.size();
+  const int samples=target_steps.size();
+  if (n_steps<1 || tau<=0 || matrices.size()!=m || load.size()!=n ||
+      projection.rows()!=n || coefficients.rows()!=modes ||
+      coefficients.cols()!=samples || weights.size()!=samples ||
+      residual_gram.rows()!=modes || residual_gram.cols()!=modes ||
+      metric.rows()!=n || metric.cols()!=n)
+    Rcpp::stop("Invalid sampled-reference dimensions.");
+  SampledFactor mass_factor;
+  mass_factor.compute(C);
+  if (mass_factor.info()!=Eigen::Success) Rcpp::stop("Mass factorization failed.");
+  std::vector<std::unique_ptr<SampledFactor> > factors;
+  for (int i=0;i<m;++i) {
+    SparseMatrix<double> A=Rcpp::as<SparseMatrix<double> >(matrices[i]);
+    factors.emplace_back(new SampledFactor());
+    factors.back()->compute(A);
+    if (factors.back()->info()!=Eigen::Success) Rcpp::stop("Shifted factorization failed.");
+  }
+  VectorXd u=VectorXd::Zero(n),rhs(n),next(n),delta(n);
+  int step=0;
+  double total=0,compensation=0;
+  for(int q=0;q<samples;++q) {
+    if ((q & 4095)==0) Rcpp::checkUserInterrupt();
+    int goal=target_steps[q];
+    if(goal<step || goal>n_steps || goal<1 || !(weights[q]>0))
+      Rcpp::stop("Invalid reference time-to-step mapping.");
+    while(step<goal) {
+      if ((step & 4095)==0) Rcpp::checkUserInterrupt();
+      rhs.noalias()=C*u;
+      rhs.noalias()+=tau*load;
+      next=remainder*mass_factor.solve(rhs);
+      for(int i=0;i<m;++i) next.noalias()+=residues[i]*factors[i]->solve(rhs);
+      u.swap(next);
+      ++step;
+    }
+    delta.noalias()=u-projection*coefficients.col(q);
+    double value=weights[q]*(delta.dot(metric*delta)+
+      coefficients.col(q).dot(residual_gram*coefficients.col(q)));
+    if(!std::isfinite(value) || value<0) Rcpp::stop("Invalid sampled squared error.");
+    double adjusted=value-compensation,updated=total+adjusted;
+    compensation=(updated-total)-adjusted;
+    total=updated;
+  }
+  if(step!=n_steps) Rcpp::stop("Reference grid did not reach the final solver step.");
+  return Rcpp::List::create(Rcpp::Named("error")=std::sqrt(total),
+    Rcpp::Named("sampled_squared")=total,Rcpp::Named("final_state")=u);
+}
+)----",env=target,cacheDir=cache_dir,showOutput=FALSE,verbose=FALSE)
+    invisible(TRUE)
+}
+
+kappa0_positive_rough_error <- function(mesh, reference, projection, alpha, grid, reference_grid,
+                                        kappa, gamma_star, m, diffusion) {
+    if (8 * reference_grid$N * reference$cutoff / 1024^2 > 512)
+        stop("Reference coefficient matrix exceeds its allocation guard.")
+    j <- seq_len(reference$cutoff)
+    rates <- diffusion * (kappa^2 + pi^2 * 2^(2 * j))^(alpha / 2)
+    times <- reference_grid$times[-1L]
+    coefficients <- -expm1(-outer(rates, times)) / (j * rates)
+    targets <- as.integer(findInterval(times, grid$times, left.open = TRUE))
+    op <- kappa0_shifted_operator(mesh$G, mesh$C, alpha / 2, kappa, gamma_star,
+                                  m, grid$time_step, diffusion)
+    matrices <- if (op$beta == 1) list(op$LHS) else op$partial_fraction_terms
+    residues <- if (op$beta == 1) 1 else op$residues
+    remainder <- if (op$beta == 1) 0 else op$remainder
+    general <- function(A) as(as(A, "generalMatrix"), "CsparseMatrix")
+    started <- proc.time()[["elapsed"]]
+    result <- rough_sampled_evolve_cpp(general(mesh$C), lapply(matrices, general), residues,
+        remainder, mesh$load, projection$projection, general(projection$metric),
+        projection$residual_gram, coefficients, targets, diff(reference_grid$times), grid$time_step, grid$N)
+    result$elapsed <- proc.time()[["elapsed"]] - started
+    result$tau <- grid$time_step
+    result$reference_tau <- reference_grid$time_step
+    result$N <- grid$N
+    result$reference_N <- reference_grid$N
+    result
+}
+```
+
+::: {.custom-box}
+## Separate nonzero-mean zero-shift benchmark
+:::
+
+`true_diff_zero_shift_benchmark.Rmd` uses the following parameterized
+functions for its three experiments. They are separate from the mean-zero
+convergence studies. The data are the manuscript's `u0=f=1+phi`, with
+`phi=sin(2*pi*x)` on the loop and zero on the stem. For a shift kappa,
+the continuum constant and phi coefficients both solve `a' + rate*a = 1`,
+with initial value 1 and rates `nu*kappa^alpha` and
+`nu*((2*pi)^2+kappa^2)^(alpha/2)`, respectively.
+
+The generalized eigenvectors of `(G+kappa^2*C,C)` are those of `(G,C)`;
+only their eigenvalues change, by adding `kappa^2`. Thus the small-shift
+spectral comparison uses the same mass-orthonormal numerical eigenbasis,
+with the constant eigenvalue set analytically before taking its power.
+For autonomous forcing the closed scalar BE recurrence is exactly the
+same discrete method as repeated BE steps. It avoids 500,000 dense
+matrix-vector updates in the spectral benchmark. The sparse rational
+benchmark advances every step through the cached shifted solves.
+
+```{r kappa0-benchmark-functions, eval = TRUE}
+kappa0_benchmark_scalar <- function(rate,t,N=NULL) {
+    if(rate==0) return(1+t)
+    log_decay <- if(is.null(N)) -rate*t else -N*log1p(rate*t/N)
+    exp(log_decay)-expm1(log_decay)/rate
+}
+
+kappa0_benchmark_exact <- function(edge,x,t,alpha=1.2,diffusion=1,kappa=0) {
+    mean <- kappa0_benchmark_scalar(diffusion*kappa^alpha,t)
+    phi <- kappa0_benchmark_scalar(diffusion*((2*pi)^2+kappa^2)^(alpha/2),t)
+    mean+phi*kappa0_phi(edge,x)
+}
+
+kappa0_benchmark_spectral <- function(data,spectrum,alpha,T_final,diffusion=1,
+                                      kappa=0,N=NULL) {
+    stopifnot(length(kappa)==1L,is.finite(kappa),kappa>=0)
+    shifted <- spectrum
+    shifted$values <- spectrum$values+kappa^2
+    kappa0_autonomous_reference(data$C,shifted,data$initial,data$spatial_load,
+                                alpha,T_final,N=N,diffusion=diffusion)
+}
+
+kappa0_benchmark_rational_reference <- function(data, spectrum, grid, alpha, diffusion, gamma_star) {
+    reference <- vapply(seq_len(grid$N),function(k)
+        kappa0_benchmark_spectral(data,spectrum,alpha,grid$times[k+1L],diffusion,N=k),
+        numeric(nrow(data$C)))
+    # Modal diagnostics use all positive FEM eigenvalues. For the given
+    # aligned sine data, only one positive eigenvalue (a repeated pair) is excited.
+    V <- spectrum$vectors
+    positive <- seq.int(2L,nrow(data$C))
+    lambda <- spectrum$values[positive]
+    initial_coef <- as.numeric(Matrix::crossprod(V,data$C %*% data$initial))[positive]
+    forcing_coef <- as.numeric(Matrix::crossprod(V,data$spatial_load))[positive]
+    rates <- diffusion*lambda^(alpha/2)
+    k <- seq_len(grid$N)
+    log_q <- -log1p(grid$time_step*rates)
+    log_decay <- outer(log_q, k)
+    decay <- exp(log_decay)
+    gain <- -expm1(log_decay) / rates
+    reference_modal <- decay*initial_coef+gain*forcing_coef
+    reference_unit <- decay+gain
+    tolerance <- 1e-9*max(1,sqrt(sum(initial_coef^2)),sqrt(sum(forcing_coef^2)))
+    excited <- abs(initial_coef)>tolerance | abs(forcing_coef)>tolerance
+    spectrum_diagnostics <- data.frame(mode=positive,eigenvalue=lambda,
+        inverse_argument=gamma_star/lambda,initial_coefficient=initial_coef,
+        forcing_coefficient=forcing_coef,excited=excited)
+    projected_phi_norm <- sqrt(sum(initial_coef^2))
+    list(trajectory = reference, lambda = lambda, initial_coef = initial_coef,
+         forcing_coef = forcing_coef, modal = reference_modal, unit = reference_unit,
+         excited = excited, spectrum = spectrum_diagnostics, log_q = log_q,
+         projected_phi_norm = projected_phi_norm)
+}
+
+kappa0_benchmark_rational_case <- function(data, grid, reference, alpha, diffusion, gamma_star, m) {
+    op <- my.fractional.operators.kappa0(data$G,alpha/2,data$C,gamma_star,
+                                        m,grid$time_step,diffusion)
+    evolved <- kappa0_evolution(op,data$initial,grid$N,
+                   function(left,right) data$spatial_load,keep_history=TRUE)
+    delta <- evolved$history[,-1L,drop=FALSE] - reference$trajectory
+    error <- sqrt(grid$time_step*sum(delta*as.matrix(data$C %*% delta)))
+    S <- kappa0_brasil_inverse(reference$lambda/gamma_star,op$coefficients)
+    rational_rates <- diffusion*gamma_star^(alpha/2)/S
+    log_H <- -log1p(grid$time_step*rational_rates)
+    log_decay <- outer(log_H, seq_len(grid$N))
+    decay_m <- exp(log_decay)
+    gain_m <- -expm1(log_decay) / rational_rates
+    modal <- decay_m * reference$initial_coef + gain_m * reference$forcing_coef
+    modal_error <- sqrt(grid$time_step*sum((modal - reference$modal)^2))
+    # Exact induced norm for the fixed-mesh family u0=g, f(t)=g:
+    # diagonalization makes its squared space-time norm a diagonal form.
+    operator_error <- max(sqrt(grid$time_step*rowSums((decay_m+gain_m - reference$unit)^2)))
+    source_x <- c(0,exp(seq(log(1e-14),0,length.out=20001L)))
+    source_uniform <- max(abs(kappa0_brasil_power(source_x,op$coefficients)-source_x^(alpha/2)))
+    point_error <- if(any(reference$excited)) max(abs(S[reference$excited]-(gamma_star/reference$lambda[reference$excited])^(alpha/2))) else 0
+    expected <- 3*(1+grid$times)
+    mass <- data.frame(m=m,time=grid$times,
+        mass=evolved$mass,expected_mass=expected,mass_difference=evolved$mass-expected)
+    disagreement <- abs(error-modal_error)
+    error <- data.frame(m=m,error=error,modal_error=modal_error,
+        sparse_modal_disagreement=disagreement,
+        operator_error=operator_error,operator_bound_for_phi=reference$projected_phi_norm*operator_error,
+        resolvent_error=max(abs(exp(log_H)-exp(reference$log_q))),
+        source_point_error=point_error,sampled_source_uniform_error=source_uniform,
+        final_error=kappa0_l2_norm(data$C,delta[,grid$N]),
+        max_mass_error=max(abs(evolved$mass-expected)),
+        recurrence_mass_error=evolved$max_mass_error,
+        partial_fraction_error=op$reconstruction_error,
+        resolved=modal_error>100*max(disagreement,.Machine$double.eps))
+    list(error = error, mass = mass)
+}
+
+kappa0_benchmark_shifted_final <- function(data, grid, alpha, diffusion, kappa, gamma_star, m) {
+    C <- data$C
+    one <- rep(1, nrow(C))
+    c_one <- as.numeric(C %*% one)
+    volume <- sum(c_one)
+    initial_mean <- sum(c_one * data$initial) / volume
+    forcing_mean <- sum(data$spatial_load) / volume
+    centered_initial <- data$initial - initial_mean * one
+    centered_load <- data$spatial_load - forcing_mean * c_one
+
+    op <- kappa0_shifted_operator(data$G, C, alpha / 2, kappa, gamma_star, m,
+                                  grid$time_step, diffusion)
+
+    # Advance the centered solution at every step and retain only the terminal state.
+    T_final <- tail(grid$times, 1L)
+    ref_grid <- list(times = c(0, T_final))
+    metric <- list(projection = matrix(0, nrow(C), 1L), metric = C,
+                   residual_gram = matrix(0, 1L, 1L), exact_gram = matrix(0, 1L, 1L))
+    evolved <- kappa0_sampled_error(op, grid, centered_initial, centered_load,
+        rep(1, length(grid$times)), ref_grid, function(t) matrix(0, 1L, length(t)),
+        metric, split_mean = FALSE)
+
+    # The autonomous mean recurrence has a closed backward Euler form.
+    rate <- diffusion * kappa^alpha
+    log_decay <- -grid$N * log1p(grid$time_step * rate)
+    gain <- if (rate == 0) T_final else -expm1(log_decay) / rate
+    mean_at_T <- exp(log_decay) * initial_mean + gain * forcing_mean
+    centered <- evolved$final_state
+    centered <- centered - sum(c_one * centered) / volume * one
+    list(final = centered + mean_at_T * one, mean = mean_at_T, steps = evolved$solver_steps)
+}
+
+kappa0_compute_benchmark <- function(cfg,notebook_file,output_file) {
+    stopifnot(cfg$kappa==0,cfg$alpha>0,cfg$alpha<2,cfg$T_final>0,cfg$diffusion>0,
+              cfg$gamma_star>0,all(cfg$kappa_vector>=0),
+              all(cfg$temporal_N>=1L),all(cfg$temporal_N==as.integer(cfg$temporal_N)))
+    started <- proc.time()[["elapsed"]]
+    cache <- new.env(parent=emptyenv())
+    get_data <- function(h) {
+        key <- sprintf("%.16g",h)
+        if(!exists(key,cache,inherits=FALSE)) {
+            data <- kappa0_tadpole_data(h)
+            assign(key,list(data=data,spectrum=kappa0_discrete_spectrum(data$C,data$G)),cache)
+        }
+        get(key,cache,inherits=FALSE)
+    }
+    space_grid <- kappa0_time_grid(cfg$T_final,cfg$spatial_tau)
+    spatial <- do.call(rbind,lapply(cfg$spatial_h,function(h) {
+        item <- get_data(h); data <- item$data
+        be <- kappa0_benchmark_spectral(data,item$spectrum,cfg$alpha,cfg$T_final,
+                                         cfg$diffusion,N=space_grid$N)
+        exact <- function(edge,x) kappa0_benchmark_exact(edge,x,cfg$T_final,cfg$alpha,cfg$diffusion)
+        data.frame(h=data$mesh$h,error=kappa0_final_error(data$mesh,be,exact),
+            mass_error=abs(sum(data$C %*% be)-3*(1+cfg$T_final)),tau=space_grid$time_step)
+    }))
+    spatial$rate <- c(NA_real_,log(head(spatial$error,-1)/tail(spatial$error,-1))/
+                                   log(head(spatial$h,-1)/tail(spatial$h,-1)))
+    item <- get_data(cfg$temporal_h); data <- item$data
+    semidiscrete <- kappa0_benchmark_spectral(data,item$spectrum,cfg$alpha,cfg$T_final,cfg$diffusion)
+    temporal_table <- function(Ns) {
+        table <- do.call(rbind,lapply(Ns,function(N) {
+            be <- kappa0_benchmark_spectral(data,item$spectrum,cfg$alpha,cfg$T_final,cfg$diffusion,N=N)
+            data.frame(tau=cfg$T_final/N,N=N,error=kappa0_l2_norm(data$C,be-semidiscrete),
+                       mass_error=abs(sum(data$C %*% be)-3*(1+cfg$T_final)))
+        }))
+        table$rate <- c(NA_real_,log(head(table$error,-1)/tail(table$error,-1))/
+                                         log(head(table$tau,-1)/tail(table$tau,-1)))
+        table$error_per_tau <- table$error/table$tau
+        table
+    }
+    temporal <- temporal_table(cfg$temporal_N)
+    temporal_paper <- temporal_table(if(is.null(cfg$temporal_paper_N)) cfg$temporal_N else cfg$temporal_paper_N)
+    temporal_fit <- data.frame(reference=1,observed=unname(coef(lm(log(error)~log(tau),data=temporal))[2L]),
+                               N_min=min(temporal$N),N_max=max(temporal$N))
+    positive_time <- seq.int(2L,nrow(data$C))
+    time_rates <- cfg$diffusion*item$spectrum$values[positive_time]^(cfg$alpha/2)
+    time_initial <- as.numeric(Matrix::crossprod(item$spectrum$vectors,data$C %*% data$initial))[positive_time]
+    time_forcing <- as.numeric(Matrix::crossprod(item$spectrum$vectors,data$spatial_load))[positive_time]
+    temporal_fit$asymptotic_error_constant <- cfg$T_final/2*sqrt(sum(
+        ((time_initial-time_forcing/time_rates)*time_rates^2*exp(-time_rates*cfg$T_final))^2))
+    temporal_fit$finest_error_per_tau <- tail(temporal$error_per_tau,1L)
+    temporal_fit$finest_ratio_relative_gap <- abs(temporal_fit$finest_error_per_tau/
+                                                temporal_fit$asymptotic_error_constant-1)
+    item <- get_data(cfg$rational_h);data <- item$data;spectrum <- item$spectrum
+    stopifnot(cfg$gamma_star<=spectrum$values[2L])
+    grid <- kappa0_time_grid(cfg$T_final, cfg$rational_tau)
+    rational_reference <- kappa0_benchmark_rational_reference(data, spectrum, grid,
+        cfg$alpha, cfg$diffusion, cfg$gamma_star)
+    orders <- lapply(cfg$m_vector, function(m) {
+        kappa0_benchmark_rational_case(data, grid, rational_reference, cfg$alpha,
+                                      cfg$diffusion, cfg$gamma_star, m)
+    })
+    rational <- do.call(rbind, lapply(orders, `[[`, "error"))
+    mass_rows <- lapply(orders, `[[`, "mass")
+    spectrum_diagnostics <- rational_reference$spectrum
+    projected_phi_norm <- rational_reference$projected_phi_norm
+    item <- get_data(cfg$continuity_h);data <- item$data
+    shift_grid <- kappa0_time_grid(cfg$T_final,cfg$continuity_tau)
+    continuity <- do.call(rbind,lapply(cfg$kappa_vector,function(kappa) {
+        be <- kappa0_benchmark_spectral(data,item$spectrum,cfg$alpha,cfg$T_final,
+                                         cfg$diffusion,kappa=kappa,N=shift_grid$N)
+        exact <- function(edge,x) kappa0_benchmark_exact(edge,x,cfg$T_final,
+                                                        cfg$alpha,cfg$diffusion,kappa)
+        mean_be <- kappa0_benchmark_scalar(cfg$diffusion*kappa^cfg$alpha,cfg$T_final,shift_grid$N)
+        mean_exact <- kappa0_benchmark_scalar(cfg$diffusion*kappa^cfg$alpha,cfg$T_final)
+        data.frame(kappa=kappa,error=kappa0_final_error(data$mesh,be,exact),
+            discrete_mass_error=abs(sum(data$C %*% be)-3*mean_be),
+            continuous_mass_difference=abs(sum(data$C %*% be)-3*mean_exact))
+    }))
+    result <- list(parameters=cfg,spatial=spatial,temporal=temporal,temporal_paper=temporal_paper,
+        temporal_fit=temporal_fit,rational=rational,rational_spectrum=spectrum_diagnostics,
+        projected_phi_norm=projected_phi_norm,
+        rational_mass=do.call(rbind,mass_rows),continuity=continuity,
+        source_hashes=tools::md5sum(c("kappa0func.Rmd",notebook_file)),
+        package_versions=vapply(c("Matrix","rSPDE"),function(p)
+            as.character(utils::packageVersion(p)),character(1)),
+        elapsed_seconds=proc.time()[["elapsed"]]-started,
+        generated_at=format(Sys.time(),"%Y-%m-%d %H:%M:%S %Z",tz="Asia/Riyadh"))
+    dir.create(dirname(output_file),recursive=TRUE,showWarnings=FALSE)
+    saveRDS(result,output_file)
+    result
+}
+```
+
+::: {.custom-box}
+## Displaying saved report figures
+:::
+
+```{r kappa0-display-figure, eval = TRUE}
+show_saved_png <- function(path) {
+    if (isTRUE(getOption("knitr.in.progress"))) {
+        return(knitr::include_graphics(path))
+    }
+
+    grid::grid.newpage()
+    grid::grid.raster(png::readPNG(path))
+}
+```
+
+::: {.custom-box}
+## References
+:::
+
+```{r, eval = TRUE, echo = FALSE, purl = FALSE}
+grateful::cite_packages(output = "paragraph", out.dir = ".")
+```
