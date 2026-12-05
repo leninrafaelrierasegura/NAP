@@ -45,12 +45,6 @@ knitr::opts_chunk$set(
   collapse = FALSE
 )
 
-# Number figure captions in order of appearance
-fig_count <- 0
-captioner <- function(caption) {
-  fig_count <<- fig_count + 1
-  paste0("Figure ", fig_count, ": ", caption)
-}
 ```
 
 ```{css, echo = FALSE, eval = TRUE}
@@ -66,38 +60,20 @@ captioner <- function(caption) {
 
 
 ::: {.custom-box}
-## Experiment and its relation to the mean-zero studies
+## Problem and data
 :::
 
-We study **nonzero-mean** zero-shift diffusion by adding a constant mode
-to the smooth mean-zero data. We use nine exponents
-$\alpha=0.9,\ldots,1.7$ on the connected length-(1,2) tadpole. The
-figures and tables use the saved results from the sparse solver.
-
-Let $u_{\rm zero}$ denote the solution with the original smooth mean-zero data.
-Here the initial condition and forcing are
+We solve $u_t+\nu L^{\alpha/2}u=f$ on the tadpole graph at zero shift,
+so $L=-\Delta_\Gamma$. With $\mathcal I=\{5,\ldots,21\}\setminus\{7\}$,
+the smooth nonzero-mean data are
 $$
- u_0^{\rm added}=1+\frac{10}{\sqrt{16}}\sum_{j\in\mathcal I}e_j,
- \qquad f^{\rm added}(s,t)=1+10\sin(\pi t)e_7(s),
- \qquad \mathcal I=\{5,6,8,\ldots,21\}.
+u_0(s)=1+\frac{10}{4}\sum_{j\in\mathcal I}e_j(s),
+\qquad f(s,t)=1+10\sin(\pi t)e_7(s).
 $$
-At $\kappa=0$, the Kirchhoff fractional Laplacian annihilates constants, so
-$$
- u_{\rm added}(s,t)=u_{\rm zero}(s,t)+1+t,
- \qquad \bar u(t)=1+t,\qquad M(t)=3(1+t).
-$$
-This identity holds for any of the reported alpha values and diffusion
-coefficients. It describes the same centered diffusion with an additional
-uniform component supplied by the forcing. The positive-mode initial norm
-is 10; the full initial norm is $\sqrt{103}$. The total mass increases because
-the forcing has mean 1.
-
-At matching FEM and BE parameters, the numerical solutions satisfy
-$$
- \mathbf{U}_{\rm added}^k=\mathbf{U}_{\rm zero}^k+(1+t_k)\mathbf{1}
-$$
-in exact arithmetic. The solver handles this constant component exactly
-through the separate mean recurrence.
+We use $T=1$, $\gamma_\kappa=\gamma_*=1/3$, and
+$\alpha=0.9,1.0,\ldots,1.7$.
+We fix $\nu=1$, $h_0=2\cdot10^{-2}$, and $\tau_0=5\cdot10^{-3}$,
+and vary the rational order from $m=2$ to $16$.
 
 ::: {.custom-box}
 ## Solver initialization {#running-and-knitting}
@@ -137,19 +113,16 @@ source_if_updated("kappa0func")
 ```
 
 ::: {.custom-box}
-## Explicit parameters of the full run
+## Parameters
 :::
-
-`workers` controls parallel execution. The results are saved at the path
-specified below.
 
 ```{r nonzero-mean-conv-in-m-isolated-parameters, eval = TRUE}
 T_final <- 1
 gamma_star <- 1/3
 alpha_vector <- seq(0.9,1.7,0.1)
 diffusion <- 1
-h <- 0.02
-tau <- 0.005
+h_0 <- 0.02
+tau_0 <- 0.005
 m_vector <- 2:16
 workers <- 1L
 initial_modes <- c(5L,6L,8:21)
@@ -163,69 +136,41 @@ output_file <- "data_files/nonzero_mean_conv_in_m_isolated_publication.rds"
 ```
 
 ::: {.custom-box}
-## Reference solution, mean splitting, and error interpretation
+## Reference, error, and slope
 :::
 
-The smooth continuum solution uses the positive modes in
-$\mathcal I=\{5,\ldots,21\}\setminus\{7\}$ for the initial data and $e_7$
-for the sine forcing. The constant mode has coefficient $1+t$.
-The initial projection satisfies
-$\mathbf{C}\mathbf{U}_{h,m}^0=\mathbf{b}_0+\mathbf{C}\mathbf{1}$, with
-$(\mathbf{b}_0)_i=\frac{10}{4}\sum_{j\in\mathcal I}(e_j,\psi_h^i)$.
-The time-averaged forcing vector is
-$\mathbf{F}^{k+1}=10\overline g_{k+1}\mathbf{b}_7+\mathbf{C}\mathbf{1}$, with
-$(\mathbf{b}_7)_i=(e_7,\psi_h^i)$.
-The fixed gap scale is $\gamma_*=1/3$.
-At each step the complete load is split as
+Both solutions use the same FEM mesh, time grid, projected initial data,
+and interval-averaged forcing. The reference applies backward Euler
+using the full discrete eigensystem. The rational solution uses the
+sparse update. Their means agree at the solver time nodes and cancel
+from the isolated error in exact arithmetic. With $H=L_2(\Gamma)$,
 $$
- \mathbf{v}=\mathbf{C}\mathbf{U}_{h,m}^k+\tau\mathbf{F}^{k+1},
- \quad \bar U_{h,m}^{k+1}=\frac{\mathbf{1}^\top\mathbf{v}}{|\Gamma|},
- \quad \mathbf{b}^{k+1}=\mathbf{v}-\bar U_{h,m}^{k+1}\mathbf{C}\mathbf{1}.
+\begin{aligned}
+E_m &= \|U_h^\tau-U_{h,m}^\tau\|_{L_2(H)},\\
+E_m^2 &= \tau_0\sum_{k=1}^{N}
+(\mathbf U_h^k-\mathbf U_{h,m}^k)^\top
+\mathbf C(\mathbf U_h^k-\mathbf U_{h,m}^k),
+\qquad N=T/\tau_0,
+\end{aligned}
 $$
-The shifted sparse solves act on $\mathbf{b}^{k+1}$, and the full coefficient vector is
-$\mathbf{U}_{h,m}^{k+1}=\mathbf{V}_{h,m}^{k+1}+\bar U_{h,m}^{k+1}\mathbf{1}$.
-Here $|\Gamma|=3$ and $\bar U_{h,m}^{k+1}=1+t_{k+1}$ up to roundoff. The algorithm and its
-code mapping are documented in the [theory notebook](kappa0func.html#discrete-means-code-map).
+where $\mathbf C$ is the consistent mass matrix.
 
-This study compares sparse rational BE with exact-discrete BE on the
-same FEM mesh, projection, load, and time grid. Both have the identical
-constant component 1+t_k. Consequently the added component cancels from
-$$
- E_m^2=\tau\sum_{k=1}^N
- (\mathbf{U}_h^k-\mathbf{U}_{h,m}^k)^\top\mathbf{C}(\mathbf{U}_h^k-\mathbf{U}_{h,m}^k).
-$$
-The isolated rational errors are therefore the same as in a mean-zero run
-with matching parameters, in exact arithmetic. Small differences between
-saved runs can arise from floating-point arithmetic. The complete discrete
-eigensystem supplies the independent BE reference; constants have exactly
-zero eigenvalue. The numerical-noise control and resolved-order indicator
-have the same interpretation as in the mean-zero isolated-m notebook.
-Fit ln(E_m) against sqrt(m); the root-exponential reference exponent is
--2*pi*sqrt(alpha/2), not an imposed observed slope.
-
-::: {.custom-box}
-## Choice of settings for reporting
-:::
-
-The full order range m=2:16 is retained: every saved point was resolved
-above the numerical-noise indicator and every curve decreased. The
-integer-power control and FEM-eigenbasis comparison are reported below.
-The constant cancels in the discrete backward Euler error. We fit the
-observed slopes independently of the root-exponential reference guide.
+For each $\alpha$, we fit $\ln E_m=s_m\sqrt m+b_m$ by least squares and
+compare the observed slope with $c_\alpha=-2\pi\sqrt{\alpha/2}$.
 
 ::: {.custom-box}
 ## Computation
 :::
 
-```{r nonzero-mean-conv-in-m-isolated-recompute, eval=TRUE}
+```{r nonzero-mean-conv-in-m-isolated-recompute, eval=FALSE}
 invisible(loadNamespace("rSPDE"))
 kappa0_compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
 
 # Assemble one FEM system and its exact discrete eigensystem.
-data <- kappa0_smooth_data(h, initial_modes, initial_amplitude, forcing_amplitude,
+data <- kappa0_smooth_data(h_0, initial_modes, initial_amplitude, forcing_amplitude,
                           initial_mean, forcing_mean)
-grid <- kappa0_time_grid(T_final, tau)
+grid <- kappa0_time_grid(T_final, tau_0)
 spectrum <- kappa0_discrete_spectrum(data$C, data$G)
 
 n <- nrow(data$C)
@@ -269,53 +214,42 @@ rates <- do.call(rbind, lapply(alpha_vector, function(alpha) {
         resolved_only = slope(d[d$resolved, ]), resolved_orders = sum(d$resolved))
 }))
 
-# Sample the source rational approximation on the unit interval.
-x <- c(0, sort(exp(seq(log(0.001), 0, length.out = 10001L))))
-unit_errors <- expand.grid(m = m_vector, alpha = alpha_vector[alpha_vector < 2], KEEP.OUT.ATTRS = FALSE)
-unit_errors <- unit_errors[c("alpha", "m")]
-unit_errors$error <- vapply(seq_len(nrow(unit_errors)), function(i) {
-    beta <- unit_errors$alpha[i] / 2
-    coefficients <- kappa0_brasil_coefficients(unit_errors$m[i], beta)
-    max(abs(kappa0_brasil_power(x, coefficients) - x^beta))
-}, numeric(1))
-
 settings <- list(study="m",T_final=T_final,kappa=0,gamma_star=gamma_star,
     alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
     initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
-    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h,tau=tau,m=m_vector)
+    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_0,tau=tau_0,m=m_vector)
 result <- kappa0_study_result(list(results = results, rates = rates, control = control,
-    spectrum = spectrum$diagnostics, unit_errors = unit_errors), settings, "nonzero_mean_conv_in_m_isolated.Rmd", started)
+    spectrum = spectrum$diagnostics), settings, "nonzero_mean_conv_in_m_isolated.Rmd", started)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
 
 ::: {.custom-box}
-## Load saved results
+## Results
 :::
 
 ```{r nonzero-mean-conv-in-m-isolated-load-results, eval = TRUE}
 result <- readRDS(output_file)
 settings <- result$parameters
-cat("Computation generated:",
-    result$generated_at,"\nSaved worker count:",result$parameters$workers,"\n")
+max_exact_mass_error <- max(result$results$max_exact_mass_error)
 ```
 
-::: {.custom-box}
-## Results and fitted rates
-:::
+### Numerical mass balance
 
-The benchmark slopes describe the theoretical rate scale. The observed
-fits use the computed data below; they are not replaced by the benchmark.
-For these data, the direct mass-balance diagnostic is
-$\max_{0\leq k\leq N}|\mathbf{1}^\top \mathbf{C} \mathbf{U}^k-3(1+t_k)|$.
-The column `max_exact_mass_error` records this maximum over every solver
-node, including the initial projection. It compares with the analytic
-mass law evaluated directly, without an accumulated reference recurrence.
-The column `max_mass_error` retains the original recurrence diagnostic
-for comparison. Both measure mass balance under forcing.
+The forcing has spatial mean one, so the zero-shift backward Euler
+mean adds $\tau$ at each step and satisfies $\bar U_{h,m}^k=1+t_k$ in
+exact arithmetic. To check the numerical mass against $M(t_k)=3(1+t_k)$,
+the solver records
+$$
+\max_{0\leq k\leq N}
+\left|\mathbf 1^\top\mathbf C\mathbf U_{h,m}^k-3(1+t_k)\right|.
+$$
+This includes the initial projection and every solver time node. The
+largest discrepancy across all saved runs is `r formatC(max_exact_mass_error, format = "e", digits = 3)`.
 
 ```{r nonzero-mean-conv-in-m-isolated-rates, eval = TRUE}
-knitr::kable(result$rates,digits=6)
+knitr::kable(result$rates[c("alpha", "reference", "observed")], digits = 5,
+    col.names = c("$\\alpha$", "$c_\\alpha$", "$s_m$"))
 ```
 
 ```{r nonzero-mean-conv-in-m-isolated-plot-results, eval = TRUE}
@@ -323,8 +257,8 @@ d <- result$results
 d$alpha_label <- factor(d$alpha,levels=settings$alpha)
 p <- ggplot2::ggplot(d,ggplot2::aes(sqrt(m),error,colour=alpha_label,group=alpha_label))+
     ggplot2::geom_line()+ggplot2::geom_point(ggplot2::aes(shape=resolved))+
-    ggplot2::scale_y_log10()+ggplot2::labs(x="sqrt(m)",y="Isolated space-time L2 error",
-        colour="alpha",shape="Resolved",title="Zero-shift rational convergence: nonzero mean")
+    ggplot2::scale_y_log10()+ggplot2::labs(x=expression(sqrt(m)),y=expression(E[m]),
+        colour=expression(alpha),shape="Resolved",title="Zero-shift rational convergence: nonzero mean")
 # Anchor the reference slope to the plotted errors.
 guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x <- d[d$alpha==a,]
@@ -335,7 +269,7 @@ guides <- do.call(rbind,lapply(settings$alpha,function(a) {
 }))
 guides$alpha_label <- factor(guides$alpha,levels=settings$alpha)
 p <- p+ggplot2::geom_line(data=guides,ggplot2::aes(y=guide),linetype="dashed",alpha=0.6)+
-    ggplot2::theme_minimal(base_size=12)+ggplot2::labs(subtitle=sprintf("kappa=0; gamma*=%g",settings$gamma_star))
+    ggplot2::theme_minimal(base_size=12)+ggplot2::labs(subtitle=bquote(kappa == 0 ~~ gamma["*"] == .(settings$gamma_star)))
 pdf_dir <- "data_files/nonzero_mean_conv_in_m_isolated_publication"
 figure_dir <- "figures/nonzero_mean_conv_in_m_isolated_publication"
 dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
@@ -345,38 +279,6 @@ figure_file <- file.path(figure_dir, "convergence.png")
 ggplot2::ggsave(figure_file, p, width = 8, height = 5)
 show_saved_png(figure_file)
 ```
-
-### Source approximation and numerical-noise diagnostics
-
-```{r nonzero-mean-conv-in-m-isolated-direct-power-figure, eval = TRUE}
-u <- result$unit_errors
-u$alpha_label <- factor(u$alpha,levels=settings$alpha)
-power_plot <- ggplot2::ggplot(u,ggplot2::aes(sqrt(m),error,colour=alpha_label))+
-    ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_y_log10()+
-    ggplot2::labs(x="sqrt(m)",y="Sampled direct-power error",colour="alpha")+
-    ggplot2::theme_minimal(base_size=12)
-ggplot2::ggsave(file.path(pdf_dir, "direct_power.pdf"), power_plot, width = 8, height = 5)
-figure_file <- file.path(figure_dir, "direct_power.png")
-ggplot2::ggsave(figure_file, power_plot, width = 8, height = 5)
-show_saved_png(figure_file)
-knitr::kable(result$control,digits=12,caption="Integer-power control: no rational approximation")
-knitr::kable(result$spectrum,digits=12,caption="Discrete spectrum diagnostics")
-```
-
-::: {.custom-box}
-## Numerical values and reproducibility
-:::
-
-```{r nonzero-mean-conv-in-m-isolated-error-table, eval = TRUE}
-settings_table <- data.frame(parameter = names(settings),
-    value = vapply(settings, function(value) paste(value, collapse = ", "), character(1)))
-knitr::kable(settings_table)
-knitr::kable(result$results,digits=12)
-knitr::kable(data.frame(package=names(result$package_versions),
-                        version=unname(result$package_versions)))
-```
-
-The production dataset records its settings, source hashes, package versions and computation date.
 
 ```{r slack-message, eval = TRUE, echo = FALSE}
 library(slackr)

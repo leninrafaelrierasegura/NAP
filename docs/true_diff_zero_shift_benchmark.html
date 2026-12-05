@@ -567,14 +567,7 @@ div.tocify {
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  <span class="at">fig.retina =</span> <span class="dv">2</span>,</span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>  <span class="at">error =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  <span class="at">collapse =</span> <span class="cn">FALSE</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>)</span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co"># Number figure captions in order of appearance</span></span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>fig_count <span class="ot">&lt;-</span> <span class="dv">0</span></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>captioner <span class="ot">&lt;-</span> <span class="cf">function</span>(caption) {</span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>  fig_count <span class="ot">&lt;&lt;-</span> fig_count <span class="sc">+</span> <span class="dv">1</span></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a>  <span class="fu">paste0</span>(<span class="st">&quot;Figure &quot;</span>, fig_count, <span class="st">&quot;: &quot;</span>, caption)</span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a>}</span></code></pre></div>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>)</span></code></pre></div>
 <style type="text/css">
 .custom-box {
   background-color: #f5f7fa; /* Light grey-blue background */
@@ -585,33 +578,35 @@ div.tocify {
   margin-bottom: 20px; /* Spacing below the box */
 }
 </style>
-<p>We reproduce <strong>Behavior as the shift vanishes</strong> from
-Section 7.4 of the paper and measure the final-time and space–time
-errors of the rational discrete scheme at three shifts with the mesh,
-time step, and rational order fixed.</p>
-<div id="data-and-exact-solution" class="section level2 custom-box"
+<div id="problem-and-exact-solution" class="section level2 custom-box"
 number="1">
-<h2 class="custom-box"><span class="header-section-number">1</span> Data
-and exact solution</h2>
-<p>On the tadpole graph, take <span
-class="math inline">\(u_0=f=1+\phi_1\)</span>, where <span
-class="math inline">\(\phi_1\)</span> vanishes on the stem and equals
-<span class="math inline">\(\sin(2\pi x)\)</span> on the loop. The
-constant mode and <span class="math inline">\(\phi_1\)</span> have decay
-rates <span class="math display">\[
-d_\kappa=\nu\kappa^\alpha,\qquad
-a_\kappa=\nu\bigl(\kappa^2+(2\pi)^2\bigr)^{\alpha/2}.
-\]</span> Writing <span
-class="math inline">\(g_t(a)=(1-e^{-at})/a\)</span> for <span
-class="math inline">\(a&gt;0\)</span> and <span
-class="math inline">\(g_t(0)=t\)</span>, the reference solution is <span
+<h2 class="custom-box"><span class="header-section-number">1</span>
+Problem and exact solution</h2>
+<p>We test the rational scheme as the shift <span
+class="math inline">\(\kappa\)</span> tends to zero on the tadpole
+graph, with <span class="math inline">\(u_0=f=1+\phi_1\)</span>. Here
+<span class="math inline">\(\phi_1\)</span> is zero on the stem and
+equals <span class="math inline">\(\sin(2\pi x)\)</span> on the loop. We
+use <span class="math inline">\(\alpha=1.2\)</span>, <span
+class="math inline">\(\nu=1\)</span>, and <span
+class="math inline">\(T=1/2\)</span>.</p>
+<p>Let <span
+class="math inline">\(r_\kappa=(\kappa^2+(2\pi)^2)^{\alpha/2}\)</span>
+and <span class="math inline">\(\mathcal G_t(a)=(1-\mathrm
+e^{-at})/a\)</span> for <span class="math inline">\(a&gt;0\)</span>,
+with <span class="math inline">\(\mathcal G_t(0)=t\)</span>. The exact
+solution is <span class="math display">\[
+u_\kappa(s,t)=\mathrm e^{-\kappa^\alpha t}+\mathcal G_t(\kappa^\alpha)
++\bigl(\mathrm e^{-r_\kappa t}+\mathcal G_t(r_\kappa)\bigr)\phi_1(s).
+\]</span></p>
+<p>At <span class="math inline">\(\kappa=0\)</span>, the mean is <span
+class="math inline">\(1+t\)</span> and <span
+class="math inline">\(r_0=(2\pi)^\alpha\)</span>. Thus <span
 class="math display">\[
-u_\kappa(s,t)=e^{-d_\kappa t}+g_t(d_\kappa)
-   +\bigl(e^{-a_\kappa t}+g_t(a_\kappa)\bigr)\phi_1(s).
-\]</span> As <span class="math inline">\(\kappa\)</span> tends to zero,
-the mean tends to <span class="math inline">\(1+t\)</span> and <span
-class="math inline">\(a_\kappa\)</span> tends to <span
-class="math inline">\(\nu(2\pi)^\alpha\)</span>.</p>
+u_{\kappa=0}(s,t)
+=1+t+\bigl(\mathrm{e}^{-(2\pi)^\alpha t}
++\mathcal G_t((2\pi)^\alpha)\bigr)\phi_1(s).
+\]</span></p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">source_if_updated</span>(<span class="st">&quot;kappa0func&quot;</span>)</span></code></pre></div>
 </div>
 <div id="parameters" class="section level2 custom-box" number="2">
@@ -626,26 +621,31 @@ Parameters</h2>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>gamma_star <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span></span>
 <span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>kappa_vector <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1e-2</span>, <span class="fl">1e-4</span>, <span class="dv">0</span>)</span>
 <span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>output_file <span class="ot">&lt;-</span> <span class="st">&quot;data_files/true_diff_zero_shift_benchmark.rds&quot;</span></span></code></pre></div>
-<p>For these three shifts, <span
-class="math inline">\(\gamma_\kappa=\max(\kappa^2,\gamma_*)=1/3\)</span>.
-The centered component uses shifted sparse solves. The constant mode
-follows scalar backward Euler, and the full solution is reconstructed at
-<span class="math inline">\(T\)</span> as <span
-class="math inline">\(\mathbf{U}_{h,m}^N=\mathbf{V}_{h,m}^N+\bar
-U_{h,m}^N\mathbf{1}\)</span>. The error in <span
-class="math inline">\(L_2(\Gamma)\)</span> is evaluated against <span
-class="math inline">\(u_\kappa(\cdot,T)\)</span> by ten-point
-Gauss–Legendre quadrature on every element.</p>
-<p>The space–time error uses the piecewise constant reconstruction on
-each solver interval. It applies midpoint quadrature in time, with the
-centered error accumulated during the same sparse time stepping. The
-mean error is computed from the scalar backward Euler recurrence and
-added in quadrature using spatial orthogonality.</p>
 </div>
-<div id="computation" class="section level2 custom-box" number="3">
+<div id="error-computation" class="section level2 custom-box"
+number="3">
 <h2 class="custom-box"><span class="header-section-number">3</span>
+Error computation</h2>
+<p>We fix <span class="math inline">\(h=2^{-5}\)</span>, <span
+class="math inline">\(\tau=10^{-6}\)</span>, and <span
+class="math inline">\(m=16\)</span> for <span
+class="math inline">\(\kappa\in\{10^{-2},10^{-4},0\}\)</span>. All three
+shifts use <span
+class="math inline">\(\gamma_\kappa=\gamma_*=1/3\)</span>.</p>
+<p>We measure <span class="math inline">\(\|u_\kappa-\widetilde
+U_{h,m}^\tau\|_{L_2(H)}\)</span>, with <span
+class="math inline">\(H=L_2(\Gamma)\)</span>, using midpoint quadrature
+on each solver interval. For the centered part, we use the <span
+class="math inline">\(H\)</span>-orthogonal FEM projection of <span
+class="math inline">\(\phi_1\)</span> and evaluate its residual by
+ten-point Gauss–Legendre quadrature on each element. The squared error
+of the scalar backward Euler mean is added to the squared centered
+error.</p>
+</div>
+<div id="computation" class="section level2 custom-box" number="4">
+<h2 class="custom-box"><span class="header-section-number">4</span>
 Computation</h2>
-<p>The error table reports the saved benchmark results.</p>
+<p>Run the recompute chunk to update the saved space–time errors.</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">kappa0_compile_sampled_solver</span>()</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">kappa0_tadpole_data</span>(h)</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">kappa0_time_grid</span>(T_final, tau)</span>
@@ -674,7 +674,7 @@ Computation</h2>
 <span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a></span>
 <span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(kappa_vector, <span class="cf">function</span>(kappa) {</span>
 <span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>    mean_rate <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> kappa<span class="sc">^</span>alpha</span>
-<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>    phi_rate <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> (kappa<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> (<span class="dv">2</span> <span class="sc">*</span> pi)<span class="sc">^</span><span class="dv">2</span>)<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>)</span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>    r_kappa <span class="ot">&lt;-</span> diffusion <span class="sc">*</span> (kappa<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> (<span class="dv">2</span> <span class="sc">*</span> pi)<span class="sc">^</span><span class="dv">2</span>)<span class="sc">^</span>(alpha <span class="sc">/</span> <span class="dv">2</span>)</span>
 <span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>    op <span class="ot">&lt;-</span> <span class="fu">kappa0_shifted_operator</span>(data<span class="sc">$</span>G, C, alpha <span class="sc">/</span> <span class="dv">2</span>, kappa, gamma_star,</span>
 <span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>                                 m, grid<span class="sc">$</span>time_step, diffusion)</span>
 <span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a></span>
@@ -682,7 +682,7 @@ Computation</h2>
 <span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a>    <span class="co"># Evaluate the exact coefficient at the midpoint of that same interval.</span></span>
 <span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a>    evolved <span class="ot">&lt;-</span> <span class="fu">kappa0_evolution</span>(</span>
 <span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a>        op, grid, centered_initial, centered_load, centered_forcing, grid,</span>
-<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a>        <span class="cf">function</span>(t) <span class="fu">matrix</span>(<span class="fu">kappa0_benchmark_scalar</span>(phi_rate, t <span class="sc">-</span> dt <span class="sc">/</span> <span class="dv">2</span>), <span class="at">nrow =</span> <span class="dv">1</span><span class="dt">L</span>),</span>
+<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a>        <span class="cf">function</span>(t) <span class="fu">matrix</span>(<span class="fu">kappa0_benchmark_scalar</span>(r_kappa, t <span class="sc">-</span> dt <span class="sc">/</span> <span class="dv">2</span>), <span class="at">nrow =</span> <span class="dv">1</span><span class="dt">L</span>),</span>
 <span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a>        reference, <span class="at">split_mean =</span> <span class="cn">FALSE</span></span>
 <span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a>    )</span>
 <span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a></span>
@@ -696,76 +696,54 @@ Computation</h2>
 <span id="cb5-48"><a href="#cb5-48" tabindex="-1"></a>    exact_mean <span class="ot">&lt;-</span> <span class="fu">kappa0_benchmark_scalar</span>(mean_rate, midpoints)</span>
 <span id="cb5-49"><a href="#cb5-49" tabindex="-1"></a>    mean_error_squared <span class="ot">&lt;-</span> volume <span class="sc">*</span> <span class="fu">sum</span>(dt <span class="sc">*</span> (discrete_mean <span class="sc">-</span> exact_mean)<span class="sc">^</span><span class="dv">2</span>)</span>
 <span id="cb5-50"><a href="#cb5-50" tabindex="-1"></a></span>
-<span id="cb5-51"><a href="#cb5-51" tabindex="-1"></a>    centered_final <span class="ot">&lt;-</span> evolved<span class="sc">$</span>final_state</span>
-<span id="cb5-52"><a href="#cb5-52" tabindex="-1"></a>    centered_final <span class="ot">&lt;-</span> centered_final <span class="sc">-</span> <span class="fu">sum</span>(c_one <span class="sc">*</span> centered_final) <span class="sc">/</span> volume <span class="sc">*</span> one</span>
-<span id="cb5-53"><a href="#cb5-53" tabindex="-1"></a>    final <span class="ot">&lt;-</span> centered_final <span class="sc">+</span> <span class="fu">tail</span>(discrete_mean, <span class="dv">1</span><span class="dt">L</span>) <span class="sc">*</span> one</span>
-<span id="cb5-54"><a href="#cb5-54" tabindex="-1"></a>    exact_final <span class="ot">&lt;-</span> <span class="cf">function</span>(edge, x) {</span>
-<span id="cb5-55"><a href="#cb5-55" tabindex="-1"></a>        <span class="fu">kappa0_benchmark_exact</span>(edge, x, T_final, alpha, diffusion, kappa)</span>
-<span id="cb5-56"><a href="#cb5-56" tabindex="-1"></a>    }</span>
-<span id="cb5-57"><a href="#cb5-57" tabindex="-1"></a>    error <span class="ot">&lt;-</span> <span class="fu">kappa0_final_error</span>(data<span class="sc">$</span>mesh, final, exact_final, quadrature)</span>
-<span id="cb5-58"><a href="#cb5-58" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">kappa =</span> kappa, <span class="at">error =</span> error,</span>
-<span id="cb5-59"><a href="#cb5-59" tabindex="-1"></a>               <span class="at">space_time_error =</span> <span class="fu">sqrt</span>(evolved<span class="sc">$</span>error<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> mean_error_squared))</span>
-<span id="cb5-60"><a href="#cb5-60" tabindex="-1"></a>}))</span>
-<span id="cb5-61"><a href="#cb5-61" tabindex="-1"></a></span>
-<span id="cb5-62"><a href="#cb5-62" tabindex="-1"></a>parameters <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">alpha =</span> alpha, <span class="at">T_final =</span> T_final, <span class="at">diffusion =</span> diffusion,</span>
-<span id="cb5-63"><a href="#cb5-63" tabindex="-1"></a>    <span class="at">h =</span> h, <span class="at">tau =</span> grid<span class="sc">$</span>time_step, <span class="at">m =</span> m, <span class="at">gamma_star =</span> gamma_star, <span class="at">kappa_vector =</span> kappa_vector)</span>
-<span id="cb5-64"><a href="#cb5-64" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(output_file), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb5-65"><a href="#cb5-65" tabindex="-1"></a><span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">parameters =</span> parameters, <span class="at">continuity =</span> continuity), output_file)</span></code></pre></div>
+<span id="cb5-51"><a href="#cb5-51" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">kappa =</span> kappa,</span>
+<span id="cb5-52"><a href="#cb5-52" tabindex="-1"></a>               <span class="at">space_time_error =</span> <span class="fu">sqrt</span>(evolved<span class="sc">$</span>error<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> mean_error_squared))</span>
+<span id="cb5-53"><a href="#cb5-53" tabindex="-1"></a>}))</span>
+<span id="cb5-54"><a href="#cb5-54" tabindex="-1"></a></span>
+<span id="cb5-55"><a href="#cb5-55" tabindex="-1"></a>parameters <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">alpha =</span> alpha, <span class="at">T_final =</span> T_final, <span class="at">diffusion =</span> diffusion,</span>
+<span id="cb5-56"><a href="#cb5-56" tabindex="-1"></a>    <span class="at">h =</span> h, <span class="at">tau =</span> grid<span class="sc">$</span>time_step, <span class="at">m =</span> m, <span class="at">gamma_star =</span> gamma_star, <span class="at">kappa_vector =</span> kappa_vector)</span>
+<span id="cb5-57"><a href="#cb5-57" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">dirname</span>(output_file), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb5-58"><a href="#cb5-58" tabindex="-1"></a><span class="fu">saveRDS</span>(<span class="fu">list</span>(<span class="at">parameters =</span> parameters, <span class="at">continuity =</span> continuity), output_file)</span></code></pre></div>
 </div>
 <div id="behavior-as-the-shift-vanishes"
-class="section level2 custom-box" number="4">
-<h2 class="custom-box"><span class="header-section-number">4</span>
+class="section level2 custom-box" number="5">
+<h2 class="custom-box"><span class="header-section-number">5</span>
 Results</h2>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(output_file)</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>continuity <span class="ot">&lt;-</span> result<span class="sc">$</span>continuity</span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    <span class="at">kappa =</span> <span class="fu">format</span>(continuity<span class="sc">$</span>kappa, <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">trim =</span> <span class="cn">TRUE</span>),</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>    <span class="at">final_time =</span> <span class="fu">formatC</span>(continuity<span class="sc">$</span>error, <span class="at">format =</span> <span class="st">&quot;e&quot;</span>, <span class="at">digits =</span> <span class="dv">5</span>)</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>)</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>labels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Shift&quot;</span>, <span class="st">&quot;Final-time L2 error&quot;</span>)</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="cf">if</span> (<span class="st">&quot;space_time_error&quot;</span> <span class="sc">%in%</span> <span class="fu">names</span>(continuity)) {</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>    table<span class="sc">$</span>space_time <span class="ot">&lt;-</span> <span class="fu">formatC</span>(continuity<span class="sc">$</span>space_time_error, <span class="at">format =</span> <span class="st">&quot;e&quot;</span>, <span class="at">digits =</span> <span class="dv">5</span>)</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>    labels <span class="ot">&lt;-</span> <span class="fu">c</span>(labels, <span class="st">&quot;Space-time L2 error&quot;</span>)</span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>}</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(table, <span class="at">col.names =</span> labels, <span class="at">caption =</span> <span class="st">&quot;Errors of the rational discrete scheme as the shift vanishes&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">kappa =</span> <span class="fu">format</span>(continuity<span class="sc">$</span>kappa, <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">trim =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    <span class="at">space_time_error =</span> <span class="fu">formatC</span>(continuity<span class="sc">$</span>space_time_error, <span class="at">format =</span> <span class="st">&quot;e&quot;</span>, <span class="at">digits =</span> <span class="dv">5</span>)),</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;$</span><span class="sc">\\</span><span class="st">kappa$&quot;</span>, <span class="st">&quot;$</span><span class="sc">\\</span><span class="st">lVert u_</span><span class="sc">\\</span><span class="st">kappa-</span><span class="sc">\\</span><span class="st">widetilde U_{h,m}^</span><span class="sc">\\</span><span class="st">tau</span><span class="sc">\\</span><span class="st">rVert_{L_2(H)}$&quot;</span>))</span></code></pre></div>
 <table>
-<caption>Errors of the rational discrete scheme as the shift
-vanishes</caption>
 <thead>
 <tr class="header">
-<th align="left">Shift</th>
-<th align="left">Final-time L2 error</th>
-<th align="left">Space-time L2 error</th>
+<th align="left"><span class="math inline">\(\kappa\)</span></th>
+<th align="left"><span class="math inline">\(\lVert u_\kappa-\widetilde
+U_{h,m}^\tau\rVert_{L_2(H)}\)</span></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td align="left">1e-02</td>
-<td align="left">3.39905e-04</td>
 <td align="left">5.46863e-04</td>
 </tr>
 <tr class="even">
 <td align="left">1e-04</td>
-<td align="left">3.39907e-04</td>
 <td align="left">5.46864e-04</td>
 </tr>
 <tr class="odd">
 <td align="left">0e+00</td>
-<td align="left">3.39907e-04</td>
 <td align="left">5.46864e-04</td>
 </tr>
 </tbody>
 </table>
-<p>For the paper settings, the error changes by about <span
-class="math inline">\(1.44\times10^{-9}\)</span> from <span
-class="math inline">\(\kappa=10^{-2}\)</span> to zero. The errors at
-<span class="math inline">\(\kappa=10^{-4}\)</span> and <span
-class="math inline">\(\kappa=0\)</span> agree at the displayed
-precision. The space–time error is measured in the norm used in the
-uniform error bound.</p>
+<p>At the paper settings, the space–time error changes by about <span
+class="math inline">\(1.18\cdot10^{-9}\)</span> from <span
+class="math inline">\(\kappa=10^{-2}\)</span> to zero. The last two
+errors agree at the displayed precision.</p>
 </div>
-<div id="references" class="section level2 custom-box" number="5">
-<h2 class="custom-box"><span class="header-section-number">5</span>
+<div id="references" class="section level2 custom-box" number="6">
+<h2 class="custom-box"><span class="header-section-number">6</span>
 References</h2>
 <p>We used R version 4.5.2 <span class="citation">(R Core Team
 2025a)</span> and the following R packages: digest v. 0.6.33 <span
@@ -964,7 +942,7 @@ href="https://yihui.org/rmarkdown-cookbook">https://yihui.org/rmarkdown-cookbook
 </div>
 </div>
 
-<div id="rmd-source-code">LS0tCnRpdGxlOiAiQmVoYXZpb3IgYXMg8J2chSB2YW5pc2hlcyIKZGF0ZTogIkxhc3QgbW9kaWZpZWQ6IGByIGZvcm1hdChTeXMudGltZSgpLCAnJWQtJW0tJVkuJylgIgpvdXRwdXQ6CiAgaHRtbF9kb2N1bWVudDoKICAgIG1hdGhqYXg6ICJodHRwczovL2Nkbi5qc2RlbGl2ci5uZXQvbnBtL21hdGhqYXhAMy9lczUvdGV4LW1tbC1zdmcuanMiCiAgICBoaWdobGlnaHQ6IHB5Z21lbnRzCiAgICB0aGVtZTogZmxhdGx5CiAgICBjb2RlX2ZvbGRpbmc6IHNob3cgIyBjbGFzcy5zb3VyY2UgPSAiZm9sZC1oaWRlIiB0byBoaWRlIGNvZGUgYW5kIGFkZCBhIGJ1dHRvbiB0byBzaG93IGl0CiAgICBkZl9wcmludDogcGFnZWQKICAgIHRvYzogdHJ1ZQogICAgdG9jX2Zsb2F0OgogICAgICBjb2xsYXBzZWQ6IHRydWUKICAgICAgc21vb3RoX3Njcm9sbDogdHJ1ZQogICAgbnVtYmVyX3NlY3Rpb25zOiB0cnVlCiAgICBmaWdfY2FwdGlvbjogdHJ1ZQogICAgY29kZV9kb3dubG9hZDogdHJ1ZQogICAgY3NzOiB2aXN1YWwuY3NzCiAgICBzZWxmX2NvbnRhaW5lZDogdHJ1ZQphbHdheXNfYWxsb3dfaHRtbDogdHJ1ZQpiaWJsaW9ncmFwaHk6CiAgLSByZWZlcmVuY2VzLmJpYgogIC0gZ3JhdGVmdWwtcmVmcy5iaWIKLS0tCgpgYGB7ciB0cnVlLWRpZmYtemVyby1zaGlmdC1iZW5jaG1hcmstcmVwb3J0LXNldHVwLCBldmFsID0gVFJVRSwgZXJyb3IgPSBGQUxTRSwgcHVybCA9IEZBTFNFfQojIEFkZCBjb3B5IGJ1dHRvbnMgdG8gY29kZSBibG9ja3MgaW4gdGhlIHJlbmRlcmVkIEhUTUwKaWYgKGtuaXRyOjppc19odG1sX291dHB1dCgpKSB7CiAgc291cmNlKGhlcmU6OmhlcmUoImNsaXBib2FyZC5SIiksIGxvY2FsID0gVFJVRSkKICBjbGlwYm9hcmQKfQoKIyBTZXQgdGhlIHNlZWQgYW5kIGRlZmF1bHRzIGZvciB0aGUgcmVtYWluaW5nIGNodW5rcwpzZXQuc2VlZCgxOTgyKQprbml0cjo6b3B0c19jaHVuayRzZXQoCiAgbWVzc2FnZSA9IEZBTFNFLAogIHdhcm5pbmcgPSBGQUxTRSwKICBlY2hvID0gVFJVRSwKICBpbmNsdWRlID0gVFJVRSwKICBldmFsID0gRkFMU0UsCiAgY2FjaGUgPSBGQUxTRSwKICBmaWcuYWxpZ24gPSAiY2VudGVyIiwKICBmaWcucmV0aW5hID0gMiwKICBlcnJvciA9IFRSVUUsCiAgY29sbGFwc2UgPSBGQUxTRQopCgojIE51bWJlciBmaWd1cmUgY2FwdGlvbnMgaW4gb3JkZXIgb2YgYXBwZWFyYW5jZQpmaWdfY291bnQgPC0gMApjYXB0aW9uZXIgPC0gZnVuY3Rpb24oY2FwdGlvbikgewogIGZpZ19jb3VudCA8PC0gZmlnX2NvdW50ICsgMQogIHBhc3RlMCgiRmlndXJlICIsIGZpZ19jb3VudCwgIjogIiwgY2FwdGlvbikKfQpgYGAKCmBgYHtjc3MsIGVjaG8gPSBGQUxTRSwgZXZhbCA9IFRSVUV9Ci5jdXN0b20tYm94IHsKICBiYWNrZ3JvdW5kLWNvbG9yOiAjZjVmN2ZhOyAvKiBMaWdodCBncmV5LWJsdWUgYmFja2dyb3VuZCAqLwogIGJvcmRlci1jb2xvcjogI2UxZThlZDsgLyogTGlnaHQgYm9yZGVyIGNvbG9yICovCiAgY29sb3I6ICMyYzNlNTA7IC8qIERhcmsgdGV4dCBjb2xvciAqLwogIHBhZGRpbmc6IDE1cHg7IC8qIFBhZGRpbmcgaW5zaWRlIHRoZSBib3ggKi8KICBib3JkZXItcmFkaXVzOiA1cHg7IC8qIFJvdW5kZWQgY29ybmVycyAqLwogIG1hcmdpbi1ib3R0b206IDIwcHg7IC8qIFNwYWNpbmcgYmVsb3cgdGhlIGJveCAqLwp9CmBgYAoKCldlIHJlcHJvZHVjZSAqKkJlaGF2aW9yIGFzIHRoZSBzaGlmdCB2YW5pc2hlcyoqIGZyb20gU2VjdGlvbiA3LjQgb2YKdGhlIHBhcGVyIGFuZCBtZWFzdXJlIHRoZSBmaW5hbC10aW1lIGFuZCBzcGFjZeKAk3RpbWUgZXJyb3JzIG9mIHRoZQpyYXRpb25hbCBkaXNjcmV0ZSBzY2hlbWUgYXQgdGhyZWUgc2hpZnRzIHdpdGggdGhlIG1lc2gsIHRpbWUgc3RlcCwgYW5kIHJhdGlvbmFsCm9yZGVyIGZpeGVkLgoKOjo6IHsuY3VzdG9tLWJveH0KIyMgRGF0YSBhbmQgZXhhY3Qgc29sdXRpb24KOjo6CgpPbiB0aGUgdGFkcG9sZSBncmFwaCwgdGFrZSBcKHVfMD1mPTErXHBoaV8xXCksIHdoZXJlIFwoXHBoaV8xXCkgdmFuaXNoZXMgb24KdGhlIHN0ZW0gYW5kIGVxdWFscyBcKFxzaW4oMlxwaSB4KVwpIG9uIHRoZSBsb29wLiBUaGUgY29uc3RhbnQgbW9kZSBhbmQKXChccGhpXzFcKSBoYXZlIGRlY2F5IHJhdGVzClxbCiBkX1xrYXBwYT1cbnVca2FwcGFeXGFscGhhLFxxcXVhZAogYV9ca2FwcGE9XG51XGJpZ2woXGthcHBhXjIrKDJccGkpXjJcYmlncilee1xhbHBoYS8yfS4KXF0KV3JpdGluZyBcKGdfdChhKT0oMS1lXnstYXR9KS9hXCkgZm9yIFwoYT4wXCkgYW5kIFwoZ190KDApPXRcKSwgdGhlCnJlZmVyZW5jZSBzb2x1dGlvbiBpcwpcWwogdV9ca2FwcGEocyx0KT1lXnstZF9ca2FwcGEgdH0rZ190KGRfXGthcHBhKQogICArXGJpZ2woZV57LWFfXGthcHBhIHR9K2dfdChhX1xrYXBwYSlcYmlncilccGhpXzEocykuClxdCkFzIFwoXGthcHBhXCkgdGVuZHMgdG8gemVybywgdGhlIG1lYW4gdGVuZHMgdG8gXCgxK3RcKSBhbmQgXChhX1xrYXBwYVwpCnRlbmRzIHRvIFwoXG51KDJccGkpXlxhbHBoYVwpLgoKCmBgYHtyIHNvdXJjZS1pZi11cGRhdGVkLCBldmFsID0gVFJVRSwgZWNobyA9IEZBTFNFLCBlcnJvciA9IEZBTFNFfQpzb3VyY2VfaWZfdXBkYXRlZCA8LSBmdW5jdGlvbihuYW1lKSB7CiAgcm1kX2ZpbGUgPC0gcGFzdGUwKG5hbWUsICIuUm1kIikKICByX2ZpbGUgPC0gcGFzdGUwKG5hbWUsICIuUiIpCiAgaGFzaF9maWxlIDwtIHBhc3RlMChuYW1lLCAiLmhhc2giKQogIGVudmlyIDwtIHBhcmVudC5mcmFtZSgpCgogIG5ld19oYXNoIDwtIGRpZ2VzdDo6ZGlnZXN0KGZpbGUgPSBybWRfZmlsZSwgYWxnbyA9ICJtZDUiKQogIG9sZF9oYXNoIDwtIGlmIChmaWxlLmV4aXN0cyhoYXNoX2ZpbGUpKSByZWFkTGluZXMoaGFzaF9maWxlLCB3YXJuID0gRkFMU0UpCgogIGlmICghZmlsZS5leGlzdHMocl9maWxlKSB8fCAhaWRlbnRpY2FsKG5ld19oYXNoLCBvbGRfaGFzaCkpIHsKICAgIGV4dHJhY3RlZCA8LSB0ZW1wZmlsZShwYXR0ZXJuID0gIi5zb2x2ZXItIiwgdG1wZGlyID0gZGlybmFtZShyX2ZpbGUpLCBmaWxlZXh0ID0gIi5SIikKICAgIG9uLmV4aXQodW5saW5rKGV4dHJhY3RlZCkpCiAgICBjaHVua19vcHRpb25zIDwtIGtuaXRyOjpvcHRzX2NodW5rJGdldCgpCiAgICBvbi5leGl0KGtuaXRyOjpvcHRzX2NodW5rJHJlc3RvcmUoY2h1bmtfb3B0aW9ucyksIGFkZCA9IFRSVUUpCiAgICBrbml0cjo6b3B0c19jaHVuayRzZXQoZW5naW5lID0gIlIiKQogICAga25pdHI6OnB1cmwocm1kX2ZpbGUsIG91dHB1dCA9IGV4dHJhY3RlZCwgcXVpZXQgPSBUUlVFLCBkb2N1bWVudGF0aW9uID0gMEwpCiAgICBzeXMuc291cmNlKGV4dHJhY3RlZCwgZW52aXIgPSBlbnZpcikKICAgIGlmICghZmlsZS5yZW5hbWUoZXh0cmFjdGVkLCByX2ZpbGUpKSBzdG9wKCJDb3VsZCBub3Qgc2F2ZSAiLCByX2ZpbGUpCiAgICB3cml0ZUxpbmVzKG5ld19oYXNoLCBoYXNoX2ZpbGUpCiAgfSBlbHNlIHsKICAgIHN5cy5zb3VyY2Uocl9maWxlLCBlbnZpciA9IGVudmlyKQogIH0KfQpgYGAKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstc2V0dXAsIGV2YWwgPSBUUlVFLCBlcnJvciA9IEZBTFNFfQpzb3VyY2VfaWZfdXBkYXRlZCgia2FwcGEwZnVuYyIpCmBgYAoKOjo6IHsuY3VzdG9tLWJveH0KIyMgUGFyYW1ldGVycwo6OjoKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstcGFyYW1ldGVycywgZXZhbCA9IFRSVUV9CmFscGhhIDwtIDEuMgpUX2ZpbmFsIDwtIDAuNQpkaWZmdXNpb24gPC0gMQpoIDwtIDJeLTUKdGF1IDwtIDFlLTYKbSA8LSAxNkwKZ2FtbWFfc3RhciA8LSAxLzMKa2FwcGFfdmVjdG9yIDwtIGMoMWUtMiwgMWUtNCwgMCkKb3V0cHV0X2ZpbGUgPC0gImRhdGFfZmlsZXMvdHJ1ZV9kaWZmX3plcm9fc2hpZnRfYmVuY2htYXJrLnJkcyIKYGBgCgpGb3IgdGhlc2UgdGhyZWUgc2hpZnRzLCBcKFxnYW1tYV9ca2FwcGE9XG1heChca2FwcGFeMixcZ2FtbWFfKik9MS8zXCkuClRoZSBjZW50ZXJlZCBjb21wb25lbnQgdXNlcyBzaGlmdGVkIHNwYXJzZSBzb2x2ZXMuIFRoZQpjb25zdGFudCBtb2RlIGZvbGxvd3Mgc2NhbGFyIGJhY2t3YXJkIEV1bGVyLCBhbmQgdGhlIGZ1bGwgc29sdXRpb24KaXMgcmVjb25zdHJ1Y3RlZCBhdCBcKFRcKSBhcwpcKFxtYXRoYmZ7VX1fe2gsbX1eTj1cbWF0aGJme1Z9X3toLG19Xk4rXGJhciBVX3toLG19Xk5cbWF0aGJmezF9XCkuClRoZSBlcnJvciBpbiBcKExfMihcR2FtbWEpXCkgaXMgZXZhbHVhdGVkCmFnYWluc3QgXCh1X1xrYXBwYShcY2RvdCxUKVwpIGJ5IHRlbi1wb2ludCBHYXVzc+KAk0xlZ2VuZHJlIHF1YWRyYXR1cmUKb24gZXZlcnkgZWxlbWVudC4KClRoZSBzcGFjZeKAk3RpbWUgZXJyb3IgdXNlcyB0aGUgcGllY2V3aXNlIGNvbnN0YW50IHJlY29uc3RydWN0aW9uIG9uIGVhY2ggc29sdmVyCmludGVydmFsLiBJdCBhcHBsaWVzIG1pZHBvaW50IHF1YWRyYXR1cmUgaW4gdGltZSwgd2l0aCB0aGUgY2VudGVyZWQgZXJyb3IKYWNjdW11bGF0ZWQgZHVyaW5nIHRoZSBzYW1lIHNwYXJzZSB0aW1lIHN0ZXBwaW5nLiBUaGUgbWVhbiBlcnJvciBpcyBjb21wdXRlZApmcm9tIHRoZSBzY2FsYXIgYmFja3dhcmQgRXVsZXIgcmVjdXJyZW5jZSBhbmQgYWRkZWQgaW4gcXVhZHJhdHVyZSB1c2luZyBzcGF0aWFsCm9ydGhvZ29uYWxpdHkuCgo6Ojogey5jdXN0b20tYm94fQojIyBDb21wdXRhdGlvbgo6OjoKClRoZSBlcnJvciB0YWJsZSByZXBvcnRzIHRoZSBzYXZlZCBiZW5jaG1hcmsgcmVzdWx0cy4KCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstcmVjb21wdXRlLCBldmFsPUZBTFNFfQprYXBwYTBfY29tcGlsZV9zYW1wbGVkX3NvbHZlcigpCmRhdGEgPC0ga2FwcGEwX3RhZHBvbGVfZGF0YShoKQpncmlkIDwtIGthcHBhMF90aW1lX2dyaWQoVF9maW5hbCwgdGF1KQpxdWFkcmF0dXJlIDwtIGthcHBhMF9nYXVzcygxMEwpCgpDIDwtIGRhdGEkQwpvbmUgPC0gcmVwKDEsIG5yb3coQykpCmNfb25lIDwtIGFzLm51bWVyaWMoQyAlKiUgb25lKQp2b2x1bWUgPC0gc3VtKGNfb25lKQppbml0aWFsX21lYW4gPC0gc3VtKGNfb25lICogZGF0YSRpbml0aWFsKSAvIHZvbHVtZQpmb3JjaW5nX21lYW4gPC0gc3VtKGRhdGEkc3BhdGlhbF9sb2FkKSAvIHZvbHVtZQpjZW50ZXJlZF9pbml0aWFsIDwtIGRhdGEkaW5pdGlhbCAtIGluaXRpYWxfbWVhbiAqIG9uZQpjZW50ZXJlZF9sb2FkIDwtIGRhdGEkc3BhdGlhbF9sb2FkIC0gZm9yY2luZ19tZWFuICogY19vbmUKCiMgVXNlIHRoZSBGRU0gcHJvamVjdGlvbiBvZiB0aGUgZXhhY3Qgc2luZSBtb2RlIGFuZCBpdHMgb3J0aG9nb25hbCByZXNpZHVhbC4KcGhpX3Byb2plY3Rpb24gPC0gYXMubnVtZXJpYyhNYXRyaXg6OnNvbHZlKEMsIGRhdGEkcGhpX2xvYWQpKQpwaGlfcmVzaWR1YWwgPC0ga2FwcGEwX2ZpbmFsX2Vycm9yKGRhdGEkbWVzaCwgcGhpX3Byb2plY3Rpb24sIGthcHBhMF9waGksIHF1YWRyYXR1cmUpCnJlZmVyZW5jZSA8LSBsaXN0KHByb2plY3Rpb24gPSBtYXRyaXgocGhpX3Byb2plY3Rpb24sIG5jb2wgPSAxTCksIG1ldHJpYyA9IEMsCiAgICAgICAgICAgICAgICAgIHJlc2lkdWFsX2dyYW0gPSBtYXRyaXgocGhpX3Jlc2lkdWFsXjIsIDFMLCAxTCksCiAgICAgICAgICAgICAgICAgIGV4YWN0X2dyYW0gPSBtYXRyaXgoMSwgMUwsIDFMKSkKCmVuZF90aW1lcyA8LSBncmlkJHRpbWVzWy0xTF0KZHQgPC0gZGlmZihncmlkJHRpbWVzKQptaWRwb2ludHMgPC0gZW5kX3RpbWVzIC0gZHQgLyAyCmNlbnRlcmVkX2ZvcmNpbmcgPC0gcmVwKDEsIGxlbmd0aChncmlkJHRpbWVzKSkKCmNvbnRpbnVpdHkgPC0gZG8uY2FsbChyYmluZCwgbGFwcGx5KGthcHBhX3ZlY3RvciwgZnVuY3Rpb24oa2FwcGEpIHsKICAgIG1lYW5fcmF0ZSA8LSBkaWZmdXNpb24gKiBrYXBwYV5hbHBoYQogICAgcGhpX3JhdGUgPC0gZGlmZnVzaW9uICogKGthcHBhXjIgKyAoMiAqIHBpKV4yKV4oYWxwaGEgLyAyKQogICAgb3AgPC0ga2FwcGEwX3NoaWZ0ZWRfb3BlcmF0b3IoZGF0YSRHLCBDLCBhbHBoYSAvIDIsIGthcHBhLCBnYW1tYV9zdGFyLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBtLCBncmlkJHRpbWVfc3RlcCwgZGlmZnVzaW9uKQoKICAgICMgVGhlIHNhbXBsZXIgc2VsZWN0cyBVXmsgYW5kIHRoZSBpbnRlcnZhbCB3aWR0aCB1c2luZyBpdHMgcmlnaHQgZW5kcG9pbnQuCiAgICAjIEV2YWx1YXRlIHRoZSBleGFjdCBjb2VmZmljaWVudCBhdCB0aGUgbWlkcG9pbnQgb2YgdGhhdCBzYW1lIGludGVydmFsLgogICAgZXZvbHZlZCA8LSBrYXBwYTBfZXZvbHV0aW9uKAogICAgICAgIG9wLCBncmlkLCBjZW50ZXJlZF9pbml0aWFsLCBjZW50ZXJlZF9sb2FkLCBjZW50ZXJlZF9mb3JjaW5nLCBncmlkLAogICAgICAgIGZ1bmN0aW9uKHQpIG1hdHJpeChrYXBwYTBfYmVuY2htYXJrX3NjYWxhcihwaGlfcmF0ZSwgdCAtIGR0IC8gMiksIG5yb3cgPSAxTCksCiAgICAgICAgcmVmZXJlbmNlLCBzcGxpdF9tZWFuID0gRkFMU0UKICAgICkKCiAgICBpZiAobWVhbl9yYXRlID09IDApIHsKICAgICAgICBkaXNjcmV0ZV9tZWFuIDwtIGluaXRpYWxfbWVhbiArIGVuZF90aW1lcyAqIGZvcmNpbmdfbWVhbgogICAgfSBlbHNlIHsKICAgICAgICBsb2dfZGVjYXkgPC0gLXNlcV9sZW4oZ3JpZCROKSAqIGxvZzFwKGdyaWQkdGltZV9zdGVwICogbWVhbl9yYXRlKQogICAgICAgIGRpc2NyZXRlX21lYW4gPC0gZXhwKGxvZ19kZWNheSkgKiBpbml0aWFsX21lYW4gLQogICAgICAgICAgICBleHBtMShsb2dfZGVjYXkpICogZm9yY2luZ19tZWFuIC8gbWVhbl9yYXRlCiAgICB9CiAgICBleGFjdF9tZWFuIDwtIGthcHBhMF9iZW5jaG1hcmtfc2NhbGFyKG1lYW5fcmF0ZSwgbWlkcG9pbnRzKQogICAgbWVhbl9lcnJvcl9zcXVhcmVkIDwtIHZvbHVtZSAqIHN1bShkdCAqIChkaXNjcmV0ZV9tZWFuIC0gZXhhY3RfbWVhbileMikKCiAgICBjZW50ZXJlZF9maW5hbCA8LSBldm9sdmVkJGZpbmFsX3N0YXRlCiAgICBjZW50ZXJlZF9maW5hbCA8LSBjZW50ZXJlZF9maW5hbCAtIHN1bShjX29uZSAqIGNlbnRlcmVkX2ZpbmFsKSAvIHZvbHVtZSAqIG9uZQogICAgZmluYWwgPC0gY2VudGVyZWRfZmluYWwgKyB0YWlsKGRpc2NyZXRlX21lYW4sIDFMKSAqIG9uZQogICAgZXhhY3RfZmluYWwgPC0gZnVuY3Rpb24oZWRnZSwgeCkgewogICAgICAgIGthcHBhMF9iZW5jaG1hcmtfZXhhY3QoZWRnZSwgeCwgVF9maW5hbCwgYWxwaGEsIGRpZmZ1c2lvbiwga2FwcGEpCiAgICB9CiAgICBlcnJvciA8LSBrYXBwYTBfZmluYWxfZXJyb3IoZGF0YSRtZXNoLCBmaW5hbCwgZXhhY3RfZmluYWwsIHF1YWRyYXR1cmUpCiAgICBkYXRhLmZyYW1lKGthcHBhID0ga2FwcGEsIGVycm9yID0gZXJyb3IsCiAgICAgICAgICAgICAgIHNwYWNlX3RpbWVfZXJyb3IgPSBzcXJ0KGV2b2x2ZWQkZXJyb3JeMiArIG1lYW5fZXJyb3Jfc3F1YXJlZCkpCn0pKQoKcGFyYW1ldGVycyA8LSBsaXN0KGFscGhhID0gYWxwaGEsIFRfZmluYWwgPSBUX2ZpbmFsLCBkaWZmdXNpb24gPSBkaWZmdXNpb24sCiAgICBoID0gaCwgdGF1ID0gZ3JpZCR0aW1lX3N0ZXAsIG0gPSBtLCBnYW1tYV9zdGFyID0gZ2FtbWFfc3Rhciwga2FwcGFfdmVjdG9yID0ga2FwcGFfdmVjdG9yKQpkaXIuY3JlYXRlKGRpcm5hbWUob3V0cHV0X2ZpbGUpLCByZWN1cnNpdmUgPSBUUlVFLCBzaG93V2FybmluZ3MgPSBGQUxTRSkKc2F2ZVJEUyhsaXN0KHBhcmFtZXRlcnMgPSBwYXJhbWV0ZXJzLCBjb250aW51aXR5ID0gY29udGludWl0eSksIG91dHB1dF9maWxlKQpgYGAKCjo6OiB7LmN1c3RvbS1ib3h9CiMjIFJlc3VsdHMgeyNiZWhhdmlvci1hcy10aGUtc2hpZnQtdmFuaXNoZXN9Cjo6OgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1sb2FkLXJlc3VsdHMsIGV2YWwgPSBUUlVFfQpyZXN1bHQgPC0gcmVhZFJEUyhvdXRwdXRfZmlsZSkKY29udGludWl0eSA8LSByZXN1bHQkY29udGludWl0eQpgYGAKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstc21hbGwtc2hpZnQsIGV2YWwgPSBUUlVFfQp0YWJsZSA8LSBkYXRhLmZyYW1lKAogICAga2FwcGEgPSBmb3JtYXQoY29udGludWl0eSRrYXBwYSwgc2NpZW50aWZpYyA9IFRSVUUsIHRyaW0gPSBUUlVFKSwKICAgIGZpbmFsX3RpbWUgPSBmb3JtYXRDKGNvbnRpbnVpdHkkZXJyb3IsIGZvcm1hdCA9ICJlIiwgZGlnaXRzID0gNSkKKQpsYWJlbHMgPC0gYygiU2hpZnQiLCAiRmluYWwtdGltZSBMMiBlcnJvciIpCmlmICgic3BhY2VfdGltZV9lcnJvciIgJWluJSBuYW1lcyhjb250aW51aXR5KSkgewogICAgdGFibGUkc3BhY2VfdGltZSA8LSBmb3JtYXRDKGNvbnRpbnVpdHkkc3BhY2VfdGltZV9lcnJvciwgZm9ybWF0ID0gImUiLCBkaWdpdHMgPSA1KQogICAgbGFiZWxzIDwtIGMobGFiZWxzLCAiU3BhY2UtdGltZSBMMiBlcnJvciIpCn0Ka25pdHI6OmthYmxlKHRhYmxlLCBjb2wubmFtZXMgPSBsYWJlbHMsIGNhcHRpb24gPSAiRXJyb3JzIG9mIHRoZSByYXRpb25hbCBkaXNjcmV0ZSBzY2hlbWUgYXMgdGhlIHNoaWZ0IHZhbmlzaGVzIikKYGBgCgpGb3IgdGhlIHBhcGVyIHNldHRpbmdzLCB0aGUgZXJyb3IgY2hhbmdlcyBieSBhYm91dCBcKDEuNDRcdGltZXMxMF57LTl9XCkKZnJvbSBcKFxrYXBwYT0xMF57LTJ9XCkgdG8gemVyby4gVGhlIGVycm9ycyBhdCBcKFxrYXBwYT0xMF57LTR9XCkgYW5kClwoXGthcHBhPTBcKSBhZ3JlZSBhdCB0aGUgZGlzcGxheWVkIHByZWNpc2lvbi4gVGhlIHNwYWNl4oCTdGltZSBlcnJvciBpcyBtZWFzdXJlZCBpbiB0aGUgbm9ybSB1c2VkIGluCnRoZSB1bmlmb3JtIGVycm9yIGJvdW5kLgoKOjo6IHsuY3VzdG9tLWJveH0KIyMgUmVmZXJlbmNlcwo6OjoKCmBgYHtyLCBldmFsID0gVFJVRSwgZWNobyA9IEZBTFNFfQpncmF0ZWZ1bDo6Y2l0ZV9wYWNrYWdlcyhvdXRwdXQgPSAicGFyYWdyYXBoIiwgb3V0LmRpciA9ICIuIikKYGBgCg==</div>
+<div id="rmd-source-code">LS0tCnRpdGxlOiAiQmVoYXZpb3IgYXMg8J2chSB2YW5pc2hlcyIKZGF0ZTogIkxhc3QgbW9kaWZpZWQ6IGByIGZvcm1hdChTeXMudGltZSgpLCAnJWQtJW0tJVkuJylgIgpvdXRwdXQ6CiAgaHRtbF9kb2N1bWVudDoKICAgIG1hdGhqYXg6ICJodHRwczovL2Nkbi5qc2RlbGl2ci5uZXQvbnBtL21hdGhqYXhAMy9lczUvdGV4LW1tbC1zdmcuanMiCiAgICBoaWdobGlnaHQ6IHB5Z21lbnRzCiAgICB0aGVtZTogZmxhdGx5CiAgICBjb2RlX2ZvbGRpbmc6IHNob3cgIyBjbGFzcy5zb3VyY2UgPSAiZm9sZC1oaWRlIiB0byBoaWRlIGNvZGUgYW5kIGFkZCBhIGJ1dHRvbiB0byBzaG93IGl0CiAgICBkZl9wcmludDogcGFnZWQKICAgIHRvYzogdHJ1ZQogICAgdG9jX2Zsb2F0OgogICAgICBjb2xsYXBzZWQ6IHRydWUKICAgICAgc21vb3RoX3Njcm9sbDogdHJ1ZQogICAgbnVtYmVyX3NlY3Rpb25zOiB0cnVlCiAgICBmaWdfY2FwdGlvbjogdHJ1ZQogICAgY29kZV9kb3dubG9hZDogdHJ1ZQogICAgY3NzOiB2aXN1YWwuY3NzCiAgICBzZWxmX2NvbnRhaW5lZDogdHJ1ZQphbHdheXNfYWxsb3dfaHRtbDogdHJ1ZQpiaWJsaW9ncmFwaHk6CiAgLSByZWZlcmVuY2VzLmJpYgogIC0gZ3JhdGVmdWwtcmVmcy5iaWIKLS0tCgpgYGB7ciB0cnVlLWRpZmYtemVyby1zaGlmdC1iZW5jaG1hcmstcmVwb3J0LXNldHVwLCBldmFsID0gVFJVRSwgZXJyb3IgPSBGQUxTRSwgcHVybCA9IEZBTFNFfQojIEFkZCBjb3B5IGJ1dHRvbnMgdG8gY29kZSBibG9ja3MgaW4gdGhlIHJlbmRlcmVkIEhUTUwKaWYgKGtuaXRyOjppc19odG1sX291dHB1dCgpKSB7CiAgc291cmNlKGhlcmU6OmhlcmUoImNsaXBib2FyZC5SIiksIGxvY2FsID0gVFJVRSkKICBjbGlwYm9hcmQKfQoKIyBTZXQgdGhlIHNlZWQgYW5kIGRlZmF1bHRzIGZvciB0aGUgcmVtYWluaW5nIGNodW5rcwpzZXQuc2VlZCgxOTgyKQprbml0cjo6b3B0c19jaHVuayRzZXQoCiAgbWVzc2FnZSA9IEZBTFNFLAogIHdhcm5pbmcgPSBGQUxTRSwKICBlY2hvID0gVFJVRSwKICBpbmNsdWRlID0gVFJVRSwKICBldmFsID0gRkFMU0UsCiAgY2FjaGUgPSBGQUxTRSwKICBmaWcuYWxpZ24gPSAiY2VudGVyIiwKICBmaWcucmV0aW5hID0gMiwKICBlcnJvciA9IFRSVUUsCiAgY29sbGFwc2UgPSBGQUxTRQopCgpgYGAKCmBgYHtjc3MsIGVjaG8gPSBGQUxTRSwgZXZhbCA9IFRSVUV9Ci5jdXN0b20tYm94IHsKICBiYWNrZ3JvdW5kLWNvbG9yOiAjZjVmN2ZhOyAvKiBMaWdodCBncmV5LWJsdWUgYmFja2dyb3VuZCAqLwogIGJvcmRlci1jb2xvcjogI2UxZThlZDsgLyogTGlnaHQgYm9yZGVyIGNvbG9yICovCiAgY29sb3I6ICMyYzNlNTA7IC8qIERhcmsgdGV4dCBjb2xvciAqLwogIHBhZGRpbmc6IDE1cHg7IC8qIFBhZGRpbmcgaW5zaWRlIHRoZSBib3ggKi8KICBib3JkZXItcmFkaXVzOiA1cHg7IC8qIFJvdW5kZWQgY29ybmVycyAqLwogIG1hcmdpbi1ib3R0b206IDIwcHg7IC8qIFNwYWNpbmcgYmVsb3cgdGhlIGJveCAqLwp9CmBgYAoKCjo6OiB7LmN1c3RvbS1ib3h9CiMjIFByb2JsZW0gYW5kIGV4YWN0IHNvbHV0aW9uCjo6OgoKV2UgdGVzdCB0aGUgcmF0aW9uYWwgc2NoZW1lIGFzIHRoZSBzaGlmdCAkXGthcHBhJCB0ZW5kcyB0byB6ZXJvIG9uIHRoZQp0YWRwb2xlIGdyYXBoLCB3aXRoICR1XzA9Zj0xK1xwaGlfMSQuIEhlcmUgJFxwaGlfMSQgaXMgemVybyBvbiB0aGUgc3RlbQphbmQgZXF1YWxzICRcc2luKDJccGkgeCkkIG9uIHRoZSBsb29wLiBXZSB1c2UgJFxhbHBoYT0xLjIkLCAkXG51PTEkLCBhbmQKJFQ9MS8yJC4KCkxldCAkcl9ca2FwcGE9KFxrYXBwYV4yKygyXHBpKV4yKV57XGFscGhhLzJ9JCBhbmQKJFxtYXRoY2FsIEdfdChhKT0oMS1cbWF0aHJtIGVeey1hdH0pL2EkIGZvciAkYT4wJCwgd2l0aCAkXG1hdGhjYWwgR190KDApPXQkLgpUaGUgZXhhY3Qgc29sdXRpb24gaXMKJCQKdV9ca2FwcGEocyx0KT1cbWF0aHJtIGVeey1ca2FwcGFeXGFscGhhIHR9K1xtYXRoY2FsIEdfdChca2FwcGFeXGFscGhhKQorXGJpZ2woXG1hdGhybSBlXnstcl9ca2FwcGEgdH0rXG1hdGhjYWwgR190KHJfXGthcHBhKVxiaWdyKVxwaGlfMShzKS4KJCQKCkF0ICRca2FwcGE9MCQsIHRoZSBtZWFuIGlzICQxK3QkIGFuZCAkcl8wPSgyXHBpKV5cYWxwaGEkLiBUaHVzCiQkCnVfe1xrYXBwYT0wfShzLHQpCj0xK3QrXGJpZ2woXG1hdGhybXtlfV57LSgyXHBpKV5cYWxwaGEgdH0KK1xtYXRoY2FsIEdfdCgoMlxwaSleXGFscGhhKVxiaWdyKVxwaGlfMShzKS4KJCQKCmBgYHtyIHNvdXJjZS1pZi11cGRhdGVkLCBldmFsID0gVFJVRSwgZWNobyA9IEZBTFNFLCBlcnJvciA9IEZBTFNFfQpzb3VyY2VfaWZfdXBkYXRlZCA8LSBmdW5jdGlvbihuYW1lKSB7CiAgcm1kX2ZpbGUgPC0gcGFzdGUwKG5hbWUsICIuUm1kIikKICByX2ZpbGUgPC0gcGFzdGUwKG5hbWUsICIuUiIpCiAgaGFzaF9maWxlIDwtIHBhc3RlMChuYW1lLCAiLmhhc2giKQogIGVudmlyIDwtIHBhcmVudC5mcmFtZSgpCgogIG5ld19oYXNoIDwtIGRpZ2VzdDo6ZGlnZXN0KGZpbGUgPSBybWRfZmlsZSwgYWxnbyA9ICJtZDUiKQogIG9sZF9oYXNoIDwtIGlmIChmaWxlLmV4aXN0cyhoYXNoX2ZpbGUpKSByZWFkTGluZXMoaGFzaF9maWxlLCB3YXJuID0gRkFMU0UpCgogIGlmICghZmlsZS5leGlzdHMocl9maWxlKSB8fCAhaWRlbnRpY2FsKG5ld19oYXNoLCBvbGRfaGFzaCkpIHsKICAgIGV4dHJhY3RlZCA8LSB0ZW1wZmlsZShwYXR0ZXJuID0gIi5zb2x2ZXItIiwgdG1wZGlyID0gZGlybmFtZShyX2ZpbGUpLCBmaWxlZXh0ID0gIi5SIikKICAgIG9uLmV4aXQodW5saW5rKGV4dHJhY3RlZCkpCiAgICBjaHVua19vcHRpb25zIDwtIGtuaXRyOjpvcHRzX2NodW5rJGdldCgpCiAgICBvbi5leGl0KGtuaXRyOjpvcHRzX2NodW5rJHJlc3RvcmUoY2h1bmtfb3B0aW9ucyksIGFkZCA9IFRSVUUpCiAgICBrbml0cjo6b3B0c19jaHVuayRzZXQoZW5naW5lID0gIlIiKQogICAga25pdHI6OnB1cmwocm1kX2ZpbGUsIG91dHB1dCA9IGV4dHJhY3RlZCwgcXVpZXQgPSBUUlVFLCBkb2N1bWVudGF0aW9uID0gMEwpCiAgICBzeXMuc291cmNlKGV4dHJhY3RlZCwgZW52aXIgPSBlbnZpcikKICAgIGlmICghZmlsZS5yZW5hbWUoZXh0cmFjdGVkLCByX2ZpbGUpKSBzdG9wKCJDb3VsZCBub3Qgc2F2ZSAiLCByX2ZpbGUpCiAgICB3cml0ZUxpbmVzKG5ld19oYXNoLCBoYXNoX2ZpbGUpCiAgfSBlbHNlIHsKICAgIHN5cy5zb3VyY2Uocl9maWxlLCBlbnZpciA9IGVudmlyKQogIH0KfQpgYGAKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstc2V0dXAsIGV2YWwgPSBUUlVFLCBlcnJvciA9IEZBTFNFfQpzb3VyY2VfaWZfdXBkYXRlZCgia2FwcGEwZnVuYyIpCmBgYAoKOjo6IHsuY3VzdG9tLWJveH0KIyMgUGFyYW1ldGVycwo6OjoKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstcGFyYW1ldGVycywgZXZhbCA9IFRSVUV9CmFscGhhIDwtIDEuMgpUX2ZpbmFsIDwtIDAuNQpkaWZmdXNpb24gPC0gMQpoIDwtIDJeLTUKdGF1IDwtIDFlLTYKbSA8LSAxNkwKZ2FtbWFfc3RhciA8LSAxLzMKa2FwcGFfdmVjdG9yIDwtIGMoMWUtMiwgMWUtNCwgMCkKb3V0cHV0X2ZpbGUgPC0gImRhdGFfZmlsZXMvdHJ1ZV9kaWZmX3plcm9fc2hpZnRfYmVuY2htYXJrLnJkcyIKYGBgCgo6Ojogey5jdXN0b20tYm94fQojIyBFcnJvciBjb21wdXRhdGlvbgo6OjoKCldlIGZpeCAkaD0yXnstNX0kLCAkXHRhdT0xMF57LTZ9JCwgYW5kICRtPTE2JCBmb3IKJFxrYXBwYVxpblx7MTBeey0yfSwxMF57LTR9LDBcfSQuIEFsbCB0aHJlZSBzaGlmdHMgdXNlCiRcZ2FtbWFfXGthcHBhPVxnYW1tYV8qPTEvMyQuCgpXZSBtZWFzdXJlICRcfHVfXGthcHBhLVx3aWRldGlsZGUgVV97aCxtfV5cdGF1XHxfe0xfMihIKX0kLCB3aXRoCiRIPUxfMihcR2FtbWEpJCwgdXNpbmcgbWlkcG9pbnQgcXVhZHJhdHVyZSBvbiBlYWNoIHNvbHZlciBpbnRlcnZhbC4KRm9yIHRoZSBjZW50ZXJlZCBwYXJ0LCB3ZSB1c2UgdGhlICRIJC1vcnRob2dvbmFsIEZFTSBwcm9qZWN0aW9uIG9mCiRccGhpXzEkIGFuZCBldmFsdWF0ZSBpdHMgcmVzaWR1YWwgYnkgdGVuLXBvaW50IEdhdXNz4oCTTGVnZW5kcmUgcXVhZHJhdHVyZQpvbiBlYWNoIGVsZW1lbnQuIFRoZSBzcXVhcmVkIGVycm9yIG9mIHRoZSBzY2FsYXIgYmFja3dhcmQgRXVsZXIgbWVhbiBpcwphZGRlZCB0byB0aGUgc3F1YXJlZCBjZW50ZXJlZCBlcnJvci4KCjo6OiB7LmN1c3RvbS1ib3h9CiMjIENvbXB1dGF0aW9uCjo6OgoKUnVuIHRoZSByZWNvbXB1dGUgY2h1bmsgdG8gdXBkYXRlIHRoZSBzYXZlZCBzcGFjZeKAk3RpbWUgZXJyb3JzLgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1yZWNvbXB1dGUsIGV2YWw9RkFMU0V9CmthcHBhMF9jb21waWxlX3NhbXBsZWRfc29sdmVyKCkKZGF0YSA8LSBrYXBwYTBfdGFkcG9sZV9kYXRhKGgpCmdyaWQgPC0ga2FwcGEwX3RpbWVfZ3JpZChUX2ZpbmFsLCB0YXUpCnF1YWRyYXR1cmUgPC0ga2FwcGEwX2dhdXNzKDEwTCkKCkMgPC0gZGF0YSRDCm9uZSA8LSByZXAoMSwgbnJvdyhDKSkKY19vbmUgPC0gYXMubnVtZXJpYyhDICUqJSBvbmUpCnZvbHVtZSA8LSBzdW0oY19vbmUpCmluaXRpYWxfbWVhbiA8LSBzdW0oY19vbmUgKiBkYXRhJGluaXRpYWwpIC8gdm9sdW1lCmZvcmNpbmdfbWVhbiA8LSBzdW0oZGF0YSRzcGF0aWFsX2xvYWQpIC8gdm9sdW1lCmNlbnRlcmVkX2luaXRpYWwgPC0gZGF0YSRpbml0aWFsIC0gaW5pdGlhbF9tZWFuICogb25lCmNlbnRlcmVkX2xvYWQgPC0gZGF0YSRzcGF0aWFsX2xvYWQgLSBmb3JjaW5nX21lYW4gKiBjX29uZQoKIyBVc2UgdGhlIEZFTSBwcm9qZWN0aW9uIG9mIHRoZSBleGFjdCBzaW5lIG1vZGUgYW5kIGl0cyBvcnRob2dvbmFsIHJlc2lkdWFsLgpwaGlfcHJvamVjdGlvbiA8LSBhcy5udW1lcmljKE1hdHJpeDo6c29sdmUoQywgZGF0YSRwaGlfbG9hZCkpCnBoaV9yZXNpZHVhbCA8LSBrYXBwYTBfZmluYWxfZXJyb3IoZGF0YSRtZXNoLCBwaGlfcHJvamVjdGlvbiwga2FwcGEwX3BoaSwgcXVhZHJhdHVyZSkKcmVmZXJlbmNlIDwtIGxpc3QocHJvamVjdGlvbiA9IG1hdHJpeChwaGlfcHJvamVjdGlvbiwgbmNvbCA9IDFMKSwgbWV0cmljID0gQywKICAgICAgICAgICAgICAgICAgcmVzaWR1YWxfZ3JhbSA9IG1hdHJpeChwaGlfcmVzaWR1YWxeMiwgMUwsIDFMKSwKICAgICAgICAgICAgICAgICAgZXhhY3RfZ3JhbSA9IG1hdHJpeCgxLCAxTCwgMUwpKQoKZW5kX3RpbWVzIDwtIGdyaWQkdGltZXNbLTFMXQpkdCA8LSBkaWZmKGdyaWQkdGltZXMpCm1pZHBvaW50cyA8LSBlbmRfdGltZXMgLSBkdCAvIDIKY2VudGVyZWRfZm9yY2luZyA8LSByZXAoMSwgbGVuZ3RoKGdyaWQkdGltZXMpKQoKY29udGludWl0eSA8LSBkby5jYWxsKHJiaW5kLCBsYXBwbHkoa2FwcGFfdmVjdG9yLCBmdW5jdGlvbihrYXBwYSkgewogICAgbWVhbl9yYXRlIDwtIGRpZmZ1c2lvbiAqIGthcHBhXmFscGhhCiAgICByX2thcHBhIDwtIGRpZmZ1c2lvbiAqIChrYXBwYV4yICsgKDIgKiBwaSleMileKGFscGhhIC8gMikKICAgIG9wIDwtIGthcHBhMF9zaGlmdGVkX29wZXJhdG9yKGRhdGEkRywgQywgYWxwaGEgLyAyLCBrYXBwYSwgZ2FtbWFfc3RhciwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbSwgZ3JpZCR0aW1lX3N0ZXAsIGRpZmZ1c2lvbikKCiAgICAjIFRoZSBzYW1wbGVyIHNlbGVjdHMgVV5rIGFuZCB0aGUgaW50ZXJ2YWwgd2lkdGggdXNpbmcgaXRzIHJpZ2h0IGVuZHBvaW50LgogICAgIyBFdmFsdWF0ZSB0aGUgZXhhY3QgY29lZmZpY2llbnQgYXQgdGhlIG1pZHBvaW50IG9mIHRoYXQgc2FtZSBpbnRlcnZhbC4KICAgIGV2b2x2ZWQgPC0ga2FwcGEwX2V2b2x1dGlvbigKICAgICAgICBvcCwgZ3JpZCwgY2VudGVyZWRfaW5pdGlhbCwgY2VudGVyZWRfbG9hZCwgY2VudGVyZWRfZm9yY2luZywgZ3JpZCwKICAgICAgICBmdW5jdGlvbih0KSBtYXRyaXgoa2FwcGEwX2JlbmNobWFya19zY2FsYXIocl9rYXBwYSwgdCAtIGR0IC8gMiksIG5yb3cgPSAxTCksCiAgICAgICAgcmVmZXJlbmNlLCBzcGxpdF9tZWFuID0gRkFMU0UKICAgICkKCiAgICBpZiAobWVhbl9yYXRlID09IDApIHsKICAgICAgICBkaXNjcmV0ZV9tZWFuIDwtIGluaXRpYWxfbWVhbiArIGVuZF90aW1lcyAqIGZvcmNpbmdfbWVhbgogICAgfSBlbHNlIHsKICAgICAgICBsb2dfZGVjYXkgPC0gLXNlcV9sZW4oZ3JpZCROKSAqIGxvZzFwKGdyaWQkdGltZV9zdGVwICogbWVhbl9yYXRlKQogICAgICAgIGRpc2NyZXRlX21lYW4gPC0gZXhwKGxvZ19kZWNheSkgKiBpbml0aWFsX21lYW4gLQogICAgICAgICAgICBleHBtMShsb2dfZGVjYXkpICogZm9yY2luZ19tZWFuIC8gbWVhbl9yYXRlCiAgICB9CiAgICBleGFjdF9tZWFuIDwtIGthcHBhMF9iZW5jaG1hcmtfc2NhbGFyKG1lYW5fcmF0ZSwgbWlkcG9pbnRzKQogICAgbWVhbl9lcnJvcl9zcXVhcmVkIDwtIHZvbHVtZSAqIHN1bShkdCAqIChkaXNjcmV0ZV9tZWFuIC0gZXhhY3RfbWVhbileMikKCiAgICBkYXRhLmZyYW1lKGthcHBhID0ga2FwcGEsCiAgICAgICAgICAgICAgIHNwYWNlX3RpbWVfZXJyb3IgPSBzcXJ0KGV2b2x2ZWQkZXJyb3JeMiArIG1lYW5fZXJyb3Jfc3F1YXJlZCkpCn0pKQoKcGFyYW1ldGVycyA8LSBsaXN0KGFscGhhID0gYWxwaGEsIFRfZmluYWwgPSBUX2ZpbmFsLCBkaWZmdXNpb24gPSBkaWZmdXNpb24sCiAgICBoID0gaCwgdGF1ID0gZ3JpZCR0aW1lX3N0ZXAsIG0gPSBtLCBnYW1tYV9zdGFyID0gZ2FtbWFfc3Rhciwga2FwcGFfdmVjdG9yID0ga2FwcGFfdmVjdG9yKQpkaXIuY3JlYXRlKGRpcm5hbWUob3V0cHV0X2ZpbGUpLCByZWN1cnNpdmUgPSBUUlVFLCBzaG93V2FybmluZ3MgPSBGQUxTRSkKc2F2ZVJEUyhsaXN0KHBhcmFtZXRlcnMgPSBwYXJhbWV0ZXJzLCBjb250aW51aXR5ID0gY29udGludWl0eSksIG91dHB1dF9maWxlKQpgYGAKCjo6OiB7LmN1c3RvbS1ib3h9CiMjIFJlc3VsdHMgeyNiZWhhdmlvci1hcy10aGUtc2hpZnQtdmFuaXNoZXN9Cjo6OgoKYGBge3IgdHJ1ZS1kaWZmLWJlbmNobWFyay1sb2FkLXJlc3VsdHMsIGV2YWwgPSBUUlVFfQpyZXN1bHQgPC0gcmVhZFJEUyhvdXRwdXRfZmlsZSkKY29udGludWl0eSA8LSByZXN1bHQkY29udGludWl0eQpgYGAKCmBgYHtyIHRydWUtZGlmZi1iZW5jaG1hcmstc21hbGwtc2hpZnQsIGV2YWwgPSBUUlVFfQprbml0cjo6a2FibGUoZGF0YS5mcmFtZShrYXBwYSA9IGZvcm1hdChjb250aW51aXR5JGthcHBhLCBzY2llbnRpZmljID0gVFJVRSwgdHJpbSA9IFRSVUUpLAogICAgc3BhY2VfdGltZV9lcnJvciA9IGZvcm1hdEMoY29udGludWl0eSRzcGFjZV90aW1lX2Vycm9yLCBmb3JtYXQgPSAiZSIsIGRpZ2l0cyA9IDUpKSwKICAgIGNvbC5uYW1lcyA9IGMoIiRcXGthcHBhJCIsICIkXFxsVmVydCB1X1xca2FwcGEtXFx3aWRldGlsZGUgVV97aCxtfV5cXHRhdVxcclZlcnRfe0xfMihIKX0kIikpCmBgYAoKQXQgdGhlIHBhcGVyIHNldHRpbmdzLCB0aGUgc3BhY2XigJN0aW1lIGVycm9yIGNoYW5nZXMgYnkgYWJvdXQKJDEuMThcY2RvdDEwXnstOX0kIGZyb20gJFxrYXBwYT0xMF57LTJ9JCB0byB6ZXJvLiBUaGUgbGFzdCB0d28gZXJyb3JzCmFncmVlIGF0IHRoZSBkaXNwbGF5ZWQgcHJlY2lzaW9uLgoKOjo6IHsuY3VzdG9tLWJveH0KIyMgUmVmZXJlbmNlcwo6OjoKCmBgYHtyLCBldmFsID0gVFJVRSwgZWNobyA9IEZBTFNFfQpncmF0ZWZ1bDo6Y2l0ZV9wYWNrYWdlcyhvdXRwdXQgPSAicGFyYWdyYXBoIiwgb3V0LmRpciA9ICIuIikKYGBgCg==</div>
 
 
 </div>

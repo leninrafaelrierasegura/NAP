@@ -45,12 +45,6 @@ knitr::opts_chunk$set(
   collapse = FALSE
 )
 
-# Number figure captions in order of appearance
-fig_count <- 0
-captioner <- function(caption) {
-  fig_count <<- fig_count + 1
-  paste0("Figure ", fig_count, ": ", caption)
-}
 ```
 
 ```{css, echo = FALSE, eval = TRUE}
@@ -102,311 +96,55 @@ library(ggplot2)
 ```
 
 ::: {.custom-box}
-## Problem and common matrix discretization
+## Problem and data
 :::
 
-The smooth data on the length-$(1,2)$ tadpole are
+We study convergence in the rational approximation order $m$ for
+$u_t+\nu L^{\alpha/2}u=f$ on the tadpole graph, where
+$L=\kappa^2-\Delta_\Gamma$ and $\Delta_\Gamma$ is the Kirchhoff Laplacian.
+For the smooth, mean-zero data, let $\mathcal I=\{5,\ldots,21\}\setminus\{7\}$.
+The initial condition and forcing are
 $$
-u_t+\nu L^\beta u=f(t),\qquad
-u_0=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal I}e_j,\qquad f(t)=a_f A\sin(\omega t)e_7,
-\qquad \beta=\alpha/2,\quad L=\kappa^2-\Delta_\Gamma.
+u_0(s)=\frac{10}{4}\sum_{j\in\mathcal I}e_j(s),
+\qquad f(s,t)=10\sin(\pi t)e_7(s).
 $$
-Here $K=16$ and $\mathcal I=\{5,6,8,\ldots,21\}$, excluding the forced mode $7$.
-The normalization preserves $\|u_0\|_{L_2}=|a_0|$.
-The amplitudes and frequency are `initial_amplitude`,
-`forcing_amplitude`, `AAA`, and `OMEGA`. These finite eigenfunction
-sums have arbitrarily high spectral spatial regularity. This study
-measures the error introduced by rational approximation on a fixed
-FEM mesh and time grid.
-
-Let $\psi_i$ be the P1 hats and define
-$$
-\mathbf{C}_{ij}=(\psi_j,\psi_i)_{L_2(\Gamma)},\qquad
-\mathbf{G}_{ij}=(\psi_j',\psi_i')_{L_2(\Gamma)},\qquad
-\mathbf{L}=\kappa^2\mathbf{C}+\mathbf{G},
-\qquad\mathbf{B}=\mathbf{C}^{-1}\mathbf{L}.
-$$
-Writing $(\mathbf{b}_j)_i=(e_j,\psi_i)_{L_2(\Gamma)}$, both
-evolutions start from the same $L_2$ projection and use the same load:
-$$
-\mathbf{C}\mathbf{U}_{h,m}^0=\mathbf{b}_0=\frac{a_0}{\sqrt K}\sum_{j\in\mathcal I}\mathbf{b}_j,\qquad
-\mathbf{F}^{k+1}=a_f\overline g_{k+1}\mathbf{b}_7,
-\qquad
-\overline g_{k+1}=\frac1\tau\int_{t_k}^{t_{k+1}}A\sin(\omega t)\,dt.
-$$
-The sine--hat integrals are analytic. For $\omega\ne0$,
-$\overline g_{k+1}=A[\cos(\omega t_k)-\cos(\omega t_{k+1})]/(\omega\tau)$;
-the code evaluates its stable midpoint-sinc form, including $\omega=0$.
-Thus projection, assembly, and forcing treatment are shared across all
-orders and both reference and rational solutions.
+We use $\kappa=4$, $\nu=1$, $T=1$, and fix $h_0=2\cdot10^{-2}$ and
+$\tau_0=5\cdot10^{-3}$.
+For each $\alpha=0.9,1.0,\ldots,1.7$, we vary $m$ from 2 to 16.
 
 ::: {.custom-box}
-## Error computation
+## Reference, error, and slope
 :::
 
-### Step 1: Build the exact-discrete backward Euler reference
+Both solutions use the same FEM mesh, time grid, projected initial data,
+and interval-averaged forcing. The reference applies backward Euler using
+the full discrete eigensystem. The numerical solution uses the sparse
+rational update described in the [theory notebook](kappa0func.html).
 
-The complete generalized eigensystem satisfies
-$$
-\mathbf{L}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda},
-\qquad\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I},
-\qquad\boldsymbol{\Lambda}=\operatorname{diag}(\lambda_{j,h}).
-$$
-All $N_h$ numerical eigenvectors are retained. This diagonalizes the
-FEM operator, up to eigensolver and arithmetic errors. It is not a
-truncation to the active continuum eigenfunctions: their projections can
-excite additional discrete modes.
-
-Backward Euler for the discrete fractional operator is
-$$
-\mathbf{U}_h^{k+1}=\mathbf{Z}
-\operatorname{diag}\left((1+\tau\nu\lambda_{j,h}^\beta)^{-1}\right)
-\mathbf{Z}^\top(\mathbf{C}\mathbf{U}_h^k+\tau\mathbf{F}^{k+1}).
-$$
-This reference has no rational approximation. It still includes the
-common FEM and backward Euler discretizations, which makes it the
-appropriate reference for isolating the rational error.
-`isolated_discrete_spectrum()` checks the eigen-equation residuals
-and mass orthogonality. Dense eigendecomposition is restricted to
-moderate meshes by allocation guards.
-
-### Step 2: Compute the rational evolution by shifted sparse solves
-
-Scale the discrete operator by $\gamma_\kappa$ and write
-$$
-x_j=\frac{\gamma_\kappa}{\lambda_{j,h}}\in J_h=[\delta_h,1],\qquad
-\delta_h=\frac{\gamma_\kappa}{\lambda_{\max,h}}.
-$$
-Here $\gamma_\kappa=\max(\kappa^2,\gamma_*)$. At the tested shift
-$\kappa=4$, the scale equals the smallest eigenvalue $\kappa^2$, so the upper
-endpoint is one.
-A type-$(m,m)$ rational function $r_m$ approximates $x^\beta$ on
-$[0,1]$. For the shifted-solve implementation, set
-$$
-S_m(y)=r_m(y^{-1})=d_m+\sum_{j=1}^m\frac{\rho_j}{y-\eta_j},
-\qquad
-H_m(y)=\frac{S_m(y)}{S_m(y)+a},\qquad a=\tau\nu\gamma_\kappa^\beta.
-$$
-The source poles $\eta_j<0$, residues $\rho_j>0$, and constant
-$d_m\ge0$ determine the time-step partial fractions
-$$
-H_m(y)=r_\tau+\sum_{n=1}^m\frac{a_n}{y-z_n},
-\qquad r_\tau=\frac{d_m}{d_m+a}.
-$$
-The time-step poles $z_n$ and residues $a_n$ belong to $H_m$, and
-are recomputed from the source coefficients for the chosen $\tau$.
-The solver applies the centered and scalar mean updates. For the
-mean-zero data here, their exact-arithmetic reduction is
-$$
-\mathbf{U}_{h,m}^{k+1}
-=\left[r_\tau\mathbf{C}^{-1}
-+\sum_{n=1}^m a_n(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C})^{-1}\right]
-(\mathbf{C}\mathbf{U}_{h,m}^k+\tau\mathbf{F}^{k+1}).
-$$
-It retains the constant-term mass solve and reuses Cholesky factors.
-The numerical eigenbasis supplies the independent reference and
-diagnostics; it does not replace these sparse rational solves.
-
-### Step 3: Measure the isolated space--time error
-
-The difference of two FEM functions with coefficient difference
-$\mathbf{d}_k=\mathbf{U}_h^k-\mathbf{U}_{h,m}^k$ has squared spatial
-norm $\mathbf{d}_k^\top\mathbf{C}\mathbf{d}_k$. Both reconstructions
-are constant on $(t_{k-1},t_k]$, so their time integral is exact:
-$$
-E_m=\|U_h^\tau-U_{h,m}^\tau\|_{L_2(0,T;L_2(\Gamma))},\qquad
-E_m^2=\tau\sum_{k=1}^N\mathbf{d}_k^\top\mathbf{C}\mathbf{d}_k.
-$$
-No reference mesh or reference-time quadrature is needed for this
-norm. Both trajectories use the same projected initial value, load,
-mesh, and time step. Their difference isolates the rational change
-to the discrete propagator. It is not the total continuum error
-$\|u-U_{h,m}^\tau\|$, and it has no continuum spatial or temporal
-error floor in exact arithmetic.
-
-### Step 4: Check whether the measured rational error is resolved
-
-The helper also propagates the rational scalar multipliers in the
-complete numerical eigenbasis and computes `product_error`. Mass
-orthonormality makes that modal difference norm equal to the sparse
-matrix norm in exact arithmetic. Their discrepancy and the final
-mass-norm state gap check the sparse evolution independently.
-
-At $\alpha=2$, $x^\beta=x$ is exact, and both paths reduce to ordinary
-backward Euler. Its measured control error therefore indicates
-numerical disagreement. The code defines, for each fractional case,
-$$
-\eta_{m,\alpha}=\max\left\{
-|E_m-E_{\rm product}|,\ E_{\alpha=2,\rm control},\ d_{\min}\right\},
-$$
-where $d_{\min}$ is `.Machine$double.xmin`, the smallest positive
-normalized floating-point number. A case is marked resolved when
-$E_{\rm product}>100\eta_{m,\alpha}$.
-Open markers fail that empirical criterion. The all-order regression
-keeps finite positive measured errors; the resolved-only regression
-uses only the marked resolved cases. This indicator is an implemented
-diagnostic, rather than a rigorous roundoff error certificate.
-
-::: {.custom-box}
-## Convergence behavior in m
-:::
-
-### Step 5: Obtain the root-exponential approximation scale
-
-For $0<\beta<1$, best uniform type-$(m,m)$ rational approximation to
-$x^\beta$ on $[0,1]$ satisfies
-$$
-\delta_m=\sup_{x\in[0,1]}|x^\beta-r_m(x)|
-\le C_\beta e^{-2\pi\sqrt{\beta m}}.
-$$
-Since the scaled discrete spectrum occupies only $J_h\subset[0,1]$,
-$$
-\delta_{h,m}=\sup_{x\in J_h}|x^\beta-r_m(x)|\le\delta_m.
-$$
-This scaling allows the source coefficient tables to be reused on
-different meshes. The exponent is proportional to $\sqrt m$, which
-is why the convergence plot uses square-root horizontal positions.
-
-The installed `rSPDE` tables provide numerical BRASIL coefficients.
-`kappa0_brasil_coefficients()` uses a table row when available and otherwise
-interpolates the source poles, residues, and constant in $\beta$.
-An interpolated approximant need not be an exact best approximant.
-Positivity is checked, but the ideal best-approximation rate remains
-a benchmark for those numerical coefficients; it is not an automatic
-certificate for every table interpolation. Stability estimates use
-the actual approximation error when positivity holds.
-
-### Step 6: Connect approximation error to evolution error
-
-On numerical mode $j$, put $q_j=x_j^\beta$ and $r_j=r_m(x_j)$.
-The exact and rational one-step factors are
-$$
-\mu_j=\frac{q_j}{q_j+a}
-=\frac1{1+\tau\nu\lambda_{j,h}^\beta},\qquad
-\widetilde\mu_j=\frac{r_j}{r_j+a}.
-$$
-Both belong to $(0,1)$ when $r_j>0$. Their difference is
-$$
-\mu_j-\widetilde\mu_j
-=\frac{a(q_j-r_j)}{(q_j+a)(r_j+a)}.
-$$
-Thus the power-approximation error changes the damping of each
-discrete mode. With common modal initial coefficient $y_{0,j}$ and
-load $f_j^i=\mathbf{z}_j^\top\mathbf{F}^i$, iteration gives
-$$
-y_j^k-\widetilde y_j^k
-=(\mu_j^k-\widetilde\mu_j^k)y_{0,j}
-+\tau\sum_{i=1}^k
-(\mu_j^{k+1-i}-\widetilde\mu_j^{k+1-i})f_j^i.
-$$
-The first term describes propagation of the initial value, and the
-second describes the accumulated response to the forcing.
-
-To see why accumulating time steps preserves the approximation-error
-scale, put $c_\nu=\nu\gamma_\kappa^\beta$, so $a=\tau c_\nu$. For each
-mode, the differences $\mu_j^n-\widetilde\mu_j^n$ have a common sign
-for all $n\ge1$. Summing the two geometric series therefore gives
+Let $U_h^\tau$ and $U_{h,m}^\tau$ be the piecewise constant time
+reconstructions of the reference and rational solutions. With
+$H=L_2(\Gamma)$ and consistent mass matrix $\mathbf C$, we compute
 $$
 \begin{aligned}
-\tau\sum_{n=1}^{\infty}|\mu_j^n-\widetilde\mu_j^n|
-&=\tau\left|\frac{\mu_j}{1-\mu_j}
--\frac{\widetilde\mu_j}{1-\widetilde\mu_j}\right|\\
-&=c_\nu^{-1}|q_j-r_j|
-\le c_\nu^{-1}\delta_{h,m}.
+E_m &= \|U_h^\tau-U_{h,m}^\tau\|_{L_2(H)},\\
+E_m^2 &= \tau_0\sum_{k=1}^{N}
+(\mathbf U_h^k-\mathbf U_{h,m}^k)^\top
+\mathbf C(\mathbf U_h^k-\mathbf U_{h,m}^k),
+\qquad N=T/\tau_0.
 \end{aligned}
 $$
-The forcing response is a discrete convolution with this summable
-kernel. The convolution inequality in the weighted $\ell^2$ time
-norm bounds it by $c_\nu^{-1}\delta_{h,m}$ times the norm of the
-projected, averaged forcing. Orthogonal projection and time averaging
-do not increase its $L_2$ norm.
 
-For the initial contribution, differentiating the scalar powers
-$(q/(q+\tau c_\nu))^n$ and summing their squared derivatives gives
-$$
-\left(\tau\sum_{n=1}^N
-|\mu_j^n-\widetilde\mu_j^n|^2\right)^{1/2}
-\le\frac{2\delta_{h,m}}{\sqrt{c_\nu q_j}}.
-$$
-Since $q_j^{-1}=\kappa^{-2\beta}\lambda_{j,h}^\beta$,
-the weighted modal initial norm is
-$\sum_j\lambda_{j,h}^\beta|y_{0,j}|^2
-=\|L_h^{\beta/2}P_hu_0\|_{L_2(\Gamma)}^2$.
-Stability of the projected initial value bounds this by its continuum
-$\dot H^\beta$ norm. Mass orthonormality and the triangle inequality
-then combine the initial and forcing estimates:
-$$
-E_m\lesssim\delta_{h,m}
-\left(\|u_0\|_{\dot H^\beta(\Gamma)}
-+\|f\|_{L_2(0,T;L_2(\Gamma))}\right).
-$$
-The fixed problem constants, including $\nu$ and $\kappa$, are
-absorbed in the inequality. The smooth data satisfy the required
-norm assumptions. With the best-approximation scale, this gives
-$$
-E_m\lesssim e^{c_\alpha\sqrt m},\qquad
-c_\alpha=-2\pi\sqrt{\alpha/2}.
-$$
-This is an upper-bound prediction, not an equality requiring every
-finite-range slope to equal $c_\alpha$. The data excite particular
-parts of the spectrum, and the evolution norm need not attain the
-worst uniform power error.
-
-### Step 7: Interpret the fitted rational convergence slopes
-
-The displayed settings fix $h=0.02$, $\tau=0.005$, $T=1$, and
-$\nu=1$ and vary $m=2,\ldots,8$. The parameter chunk specifies a new
-run; saved results should be interpreted with their saved settings.
-The fitted relation is
-$$
-\ln E_m=s_m\sqrt m+b_m,
-$$
-using natural logarithms. The reference slope is $c_\alpha$; more
-negative slopes mean faster decay. The vertical axis is logarithmic,
-and ticks on the horizontal axis show $m$ at positions $\sqrt m$.
-
-For each $\alpha$, the dashed curve is
-$$
-E_{\rm guide}(m)=C_\alpha e^{c_\alpha\sqrt m},\qquad
-C_\alpha=\frac1{n_m}\sum_i
-\frac{E_{m_i}}{e^{c_\alpha\sqrt{m_i}}}.
-$$
-Its exponent is prescribed, while the reported regression estimates
-its slope freely. The guide is not a certified upper bound. At high
-orders, numerical disagreement can flatten the measured curve even
-though the ideal rational error continues to decrease. Comparing the
-all-order and resolved-only fits helps identify that limitation.
-
-::: {.custom-box}
-## What the direct-power convergence plot measures
-:::
-
-The final plot checks the source rational approximation separately
-from the evolution error. For each $m$ and $\alpha$, the recompute
-chunk evaluates
-$$
-\widehat\delta_m
-=\max_{x\in\mathcal X}|r_m(x)-x^{\alpha/2}|,
-$$
-where $\mathcal X$ consists of $10001$ logarithmically spaced points
-on $[0.001,1]$. This is a sampled maximum on that interval, not the
-certified supremum on all of $[0,1]$; it excludes $[0,0.001)$ and
-can miss maxima between sample points. It is also distinct from the
-space--time solution error $E_m$.
-
-The same root-exponential exponent is a reference for this source
-approximation. Differences between the two plots are expected:
-the solution error also depends on the discrete spectrum, the
-excited modal amplitudes, and the repeated time-step response.
-Neither plot alone certifies a uniform approximation bound.
+For each $\alpha$, we use least squares to fit
+$\ln E_m=s_m\sqrt m+b_m$ over the tested orders and compare $s_m$ with
+the reference slope $c_\alpha=-2\pi\sqrt{\alpha/2}$.
 
 ::: {.custom-box}
 ## Parameters
 :::
 
 ```{r parameters, eval = TRUE}
-h <- 0.02
-tau <- 0.005
+h_0 <- 0.02
+tau_0 <- 0.005
 m_min <- 2L
 m_max <- 16L
 alpha_vector <- seq(0.9,1.7,0.1)
@@ -429,13 +167,13 @@ The rational orders are $m=$ `r m_min`, ..., `r m_max`.
 ## Computation
 :::
 
-```{r recompute, eval=TRUE}
+```{r recompute, eval=FALSE}
 output_file <- paste0("data_files/", result_name)
 
 # Assemble the FEM system once and use the same time grid for each order.
-time_grid <- kappa0_time_grid(T_final, tau)
+time_grid <- kappa0_time_grid(T_final, tau_0)
 time_seq <- time_grid$times
-graph <- gets.graph.tadpole(h)
+graph <- gets.graph.tadpole(h_0)
 graph$compute_fem()
 C <- graph$mesh$C
 G <- graph$mesh$G
@@ -450,7 +188,7 @@ element_lengths <- unlist(lapply(1:2, function(edge) {
 data <- list(C = C, G = G, L = L,
     initial = project_initial_modes_tadpole(graph, initial_modes, initial_amplitude),
     spatial_load = forcing_amplitude * assemble_e7_load_tadpole(graph),
-    kappa = kappa, h_requested = h,
+    kappa = kappa, h_requested = h_0,
     h_min = min(element_lengths), h_max = max(element_lengths))
 spectrum <- isolated_discrete_spectrum(data$C, data$L)
 
@@ -494,22 +232,11 @@ slopes <- do.call(rbind, lapply(alpha_vector, function(a) {
         resolved_only_slope = fit_slope(d[d$resolved, ]))
 }))
 
-# Sample the direct-power error on [0.001, 1] for the retained convergence plot.
-unit_alpha_vector <- alpha_vector[alpha_vector != 2]
-unit_x <- sort(1/exp(seq(0, log(1000), length.out = 10001L)))
-unit_max_errors <- expand.grid(alpha = unit_alpha_vector, m = m_vector, KEEP.OUT.ATTRS = FALSE)
-unit_max_errors$absolute_error <- numeric(nrow(unit_max_errors))
-for (i in seq_len(nrow(unit_max_errors))) {
-    beta <- unit_max_errors$alpha[i] / 2
-    coefficients <- kappa0_brasil_coefficients(unit_max_errors$m[i], beta)
-    unit_max_errors$absolute_error[i] <- max(abs(kappa0_brasil_power(unit_x, coefficients) - unit_x^beta))
-}
-unit_max_errors$alpha_label <- factor(unit_max_errors$alpha, levels = unit_alpha_vector)
-result <- list(parameters = list(h = h, tau = time_grid$time_step, m_min = m_min, m_max = m_max, alpha_vector = alpha_vector, T_final = T_final,
+result <- list(parameters = list(h = h_0, tau = time_grid$time_step, m_min = m_min, m_max = m_max, alpha_vector = alpha_vector, T_final = T_final,
     kappa = kappa, gamma_star = gamma_star, diffusion = diffusion, K = K, initial_modes = initial_modes,
     initial_amplitude = initial_amplitude, forcing_amplitude = forcing_amplitude,
     AAA = AAA, OMEGA = OMEGA), results = results, errors = errors, slopes = slopes, diagnostics = spectrum$diagnostics,
-    control = control, unit_max_errors = unit_max_errors)
+    control = control)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
@@ -522,13 +249,8 @@ saveRDS(result, output_file)
 r <- readRDS(paste0("data_files/", result_name))
 m_vector <- seq.int(m_min, m_max)
 results <- r$results
-errors <- r$errors
 figure_dir <- "figures/isolated_m_K16"
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
-```
-
-```{r errors, eval = TRUE}
-knitr::kable(errors, format.args=list(scientific=TRUE, digits=5))
 ```
 
 ```{r matrix-figure, fig.width=8, fig.height=5, out.width="750px", eval = TRUE}
@@ -546,53 +268,19 @@ p_m_isolated <- ggplot(plot_data, aes(sqrt(m), error, colour = alpha_label, grou
     geom_line() + geom_point(aes(shape = resolved), size = 2) + geom_line(data = guides, linetype = "dashed") +
     scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 16)) + scale_x_continuous(breaks = sqrt(m_vector),
     labels = m_vector) + scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
-    labs(x = "m (square-root positions)", y = "Isolated space-time error (log scale)", colour = "alpha",
-        shape = "Resolved", subtitle = sprintf("h = %g, tau = %g",
-            h, r$parameters$tau)) + theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
+    labs(x = expression(m~"(square-root scale)"), y = expression(E[m]), colour = expression(alpha),
+        shape = "Resolved", subtitle = bquote(h[0] == .(r$parameters$h) ~~ tau[0] == .(r$parameters$tau))) + theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
     colour = NA))
 ggsave(file.path(figure_dir, "plot.png"), p_m_isolated,
     width=8, height=5, dpi=144)
 show_saved_png(file.path(figure_dir, "plot.png"))
 ```
 
-Dashed lines have benchmark exponent $-2\pi\sqrt{\alpha/2}$ against
-$\sqrt m$. Each guide averages the benchmark curves anchored at all plotted
-orders. Open circles are below an empirical
-numerical-resolution indicator and are excluded from resolved-only fits.
-These are reference slopes, not certified error bounds.
+Dashed lines show the reference slopes. 
 
 ```{r slopes, eval = TRUE}
-knitr::kable(r$slopes, digits = 5)
-```
-
-::: {.custom-box}
-## Unit-interval error convergence
-:::
-
-```{r unit-interval-error-convergence, fig.width=8, fig.height=5, out.width="850px", fig.cap=captioner("Sampled maximum direct-power errors."), eval = TRUE}
-unit_alpha_vector <- alpha_vector[alpha_vector != 2]
-unit_max_errors <- r$unit_max_errors
-if (NROW(unit_max_errors) > 0L) {
-    unit_max_errors$alpha_label <- factor(unit_max_errors$alpha, levels = unit_alpha_vector)
-    unit_guides <- unit_max_errors
-    for (unit_alpha in unit_alpha_vector) {
-        unit_index <- which(unit_guides$alpha == unit_alpha)
-        model <- exp(-2 * pi * sqrt(unit_alpha/2) * sqrt(unit_guides$m[unit_index]))
-        constant <- mean(unit_max_errors$absolute_error[unit_index]/model)
-        unit_guides$absolute_error[unit_index] <- constant * model
-    }
-    p_unit_error_m <- ggplot(unit_max_errors, aes(sqrt(m), absolute_error, colour = alpha_label,
-        group = alpha_label)) + geom_line() + geom_point(size = 2) + geom_line(data = unit_guides,
-        linetype = "dashed") + scale_x_continuous(breaks = sqrt(m_vector), labels = m_vector) +
-        scale_y_continuous(trans = scales::log_trans(base = exp(1)), labels = scales::label_scientific()) +
-        labs(x = "m (square-root positions)", y = "Sampled maximum absolute error on [0.001,1] (natural-log scale)",
-            colour = "alpha", subtitle = "Target: x^(alpha/2)") +
-        theme_minimal() + theme(legend.position = "bottom", plot.background = element_rect(fill = "white",
-        colour = NA))
-    ggsave(file.path(figure_dir, "unit-interval-error-convergence.png"), p_unit_error_m,
-        width = 8, height = 5, dpi = 144)
-    show_saved_png(file.path(figure_dir, "unit-interval-error-convergence.png"))
-}
+knitr::kable(r$slopes, digits = 5,
+    col.names = c("$\\alpha$", "$c_\\alpha$", "$s_m$", "Resolved orders", "Resolved-only slope"))
 ```
 
 ```{r slack-message, eval = TRUE, echo = FALSE}

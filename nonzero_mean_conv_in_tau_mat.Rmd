@@ -45,12 +45,6 @@ knitr::opts_chunk$set(
   collapse = FALSE
 )
 
-# Number figure captions in order of appearance
-fig_count <- 0
-captioner <- function(caption) {
-  fig_count <<- fig_count + 1
-  paste0("Figure ", fig_count, ": ", caption)
-}
 ```
 
 ```{css, echo = FALSE, eval = TRUE}
@@ -66,38 +60,20 @@ captioner <- function(caption) {
 
 
 ::: {.custom-box}
-## Experiment and its relation to the mean-zero studies
+## Problem and data
 :::
 
-We study **nonzero-mean** zero-shift diffusion by adding a constant mode
-to the smooth mean-zero data. We use nine exponents
-$\alpha=0.9,\ldots,1.7$ on the connected length-(1,2) tadpole. The
-figures and tables use the saved results from the sparse solver.
-
-Let $u_{\rm zero}$ denote the solution with the original smooth mean-zero data.
-Here the initial condition and forcing are
+We solve $u_t+\nu L^{\alpha/2}u=f$ on the tadpole graph at zero shift,
+so $L=-\Delta_\Gamma$. With $\mathcal I=\{5,\ldots,21\}\setminus\{7\}$,
+the smooth nonzero-mean data are
 $$
- u_0^{\rm added}=1+\frac{10}{\sqrt{16}}\sum_{j\in\mathcal I}e_j,
- \qquad f^{\rm added}(s,t)=1+10\sin(\pi t)e_7(s),
- \qquad \mathcal I=\{5,6,8,\ldots,21\}.
+u_0(s)=1+\frac{10}{4}\sum_{j\in\mathcal I}e_j(s),
+\qquad f(s,t)=1+10\sin(\pi t)e_7(s).
 $$
-At $\kappa=0$, the Kirchhoff fractional Laplacian annihilates constants, so
-$$
- u_{\rm added}(s,t)=u_{\rm zero}(s,t)+1+t,
- \qquad \bar u(t)=1+t,\qquad M(t)=3(1+t).
-$$
-This identity holds for any of the reported alpha values and diffusion
-coefficients. It describes the same centered diffusion with an additional
-uniform component supplied by the forcing. The positive-mode initial norm
-is 10; the full initial norm is $\sqrt{103}$. The total mass increases because
-the forcing has mean 1.
-
-At matching FEM and BE parameters, the numerical solutions satisfy
-$$
- \mathbf{U}_{\rm added}^k=\mathbf{U}_{\rm zero}^k+(1+t_k)\mathbf{1}
-$$
-in exact arithmetic. The solver handles this constant component exactly
-through the separate mean recurrence.
+We use $T=1$, $\gamma_\kappa=\gamma_*=1/3$, and
+$\alpha=0.9,1.0,\ldots,1.7$.
+We use $\nu=10^{-3}$, fix $h_0=10^{-3}$ and $m_0=12$, and vary
+$\tau=T/N$ for $N\in\{200,63,20,6,2\}$.
 
 ::: {.custom-box}
 ## Solver initialization {#running-and-knitting}
@@ -137,22 +113,19 @@ source_if_updated("kappa0func")
 ```
 
 ::: {.custom-box}
-## Explicit parameters of the full run
+## Parameters
 :::
-
-The discretization parameters below match the positive-shift temporal study.
-`workers` affects execution only. All outputs have a distinct `nonzero_mean_` prefix.
 
 ```{r nonzero-mean-conv-in-tau-mat-parameters, eval = TRUE}
 T_final <- 1
 gamma_star <- 1/3
 alpha_vector <- seq(0.9,1.7,0.1)
 diffusion <- 1e-3
-h_fixed <- 1e-3
+h_0 <- 1e-3
 tau_vector <- T_final/c(200L,63L,20L,6L,2L)
-m_fixed <- 12L
-overkill_h <- 1e-5
-overkill_time_step <- 1e-6
+m_0 <- 12L
+h_star <- 1e-5
+tau_star <- 1e-6
 workers <- 3L
 initial_modes <- c(5L,6L,8:21)
 initial_amplitude <- 10
@@ -165,77 +138,50 @@ output_file <- "data_files/nonzero_mean_conv_in_tau_mat_publication.rds"
 ```
 
 ::: {.custom-box}
-## Reference solution, mean splitting, and error interpretation
+## Reference, error, and slope
 :::
 
-The smooth continuum solution uses the positive modes in
-$\mathcal I=\{5,\ldots,21\}\setminus\{7\}$ for the initial data and $e_7$
-for the sine forcing. The constant mode has coefficient $1+t$.
-The initial projection satisfies
-$\mathbf{C}\mathbf{U}_{h,m}^0=\mathbf{b}_0+\mathbf{C}\mathbf{1}$, with
-$(\mathbf{b}_0)_i=\frac{10}{4}\sum_{j\in\mathcal I}(e_j,\psi_h^i)$.
-The time-averaged forcing vector is
-$\mathbf{F}^{k+1}=10\overline g_{k+1}\mathbf{b}_7+\mathbf{C}\mathbf{1}$, with
-$(\mathbf{b}_7)_i=(e_7,\psi_h^i)$.
-The fixed gap scale is $\gamma_*=1/3$.
-At each step the complete load is split as
+Let $Le_j=\mu_j e_j$ and $a_j=\nu\mu_j^{\alpha/2}$. The exact continuum
+solution is
 $$
- \mathbf{v}=\mathbf{C}\mathbf{U}_{h,m}^k+\tau\mathbf{F}^{k+1},
- \quad \bar U_{h,m}^{k+1}=\frac{\mathbf{1}^\top\mathbf{v}}{|\Gamma|},
- \quad \mathbf{b}^{k+1}=\mathbf{v}-\bar U_{h,m}^{k+1}\mathbf{C}\mathbf{1}.
+\begin{aligned}
+u(s,t)={}1+t+\frac{10}{4}\sum_{j\in\mathcal I}\mathrm{e}^{-a_jt}e_j(s)+\frac{10}{a_7^2+\pi^2}
+\left(a_7\sin(\pi t)-\pi\cos(\pi t)+\pi\mathrm{e}^{-a_7t}\right)e_7(s).
+\end{aligned}
 $$
-The shifted sparse solves act on $\mathbf{b}^{k+1}$, and the full coefficient vector is
-$\mathbf{U}_{h,m}^{k+1}=\mathbf{V}_{h,m}^{k+1}+\bar U_{h,m}^{k+1}\mathbf{1}$.
-Here $|\Gamma|=3$ and $\bar U_{h,m}^{k+1}=1+t_{k+1}$ up to roundoff. The algorithm and its
-code mapping are documented in the [theory notebook](kappa0func.html#discrete-means-code-map).
+We sample the exact solution at the reference nodes $s_i^\star$ on the
+mesh with $h_\star=10^{-5}$ and at times $t_\ell^\star=\ell\tau_\star$,
+where $\tau_\star=10^{-6}$ and $N_\star=T/\tau_\star$.
+Let $\mathbf u^\star(t)=[u(s_i^\star,t)]_i$ and
+$\boldsymbol{\Psi}_{ij}=\psi_h^j(s_i^\star)$. For the right-constant
+numerical reconstruction, choose $k(\ell)$ so that
+$t_\ell^\star\in(t_{k(\ell)-1},t_{k(\ell)}]$. We compute
+$$
+\mathbf d_\ell=\mathbf u^\star(t_\ell^\star)-
+\boldsymbol{\Psi}\mathbf U_{h,m}^{k(\ell)},\qquad
+E^2=\tau_\star\sum_{\ell=1}^{N_\star}
+\mathbf d_\ell^\top\mathbf C^\star\mathbf d_\ell,
+$$
+where $\mathbf C^\star$ is the consistent reference mass matrix. This
+error includes the difference between the reconstructed and exact means
+at the reference times.
 
-This study measures the sampled continuous-reference space-time error
-with a consistent fine-grid mass matrix and right-constant BE reconstruction.
-For t in (t_(k-1),t_k], the added discrete mean is 1+t_k while the continuous
-mean is 1+t. Thus the added component does **not** cancel from this error.
-At matching parameters and with the exact continuous norm, orthogonality of
-centered and constant functions gives
-$$
- E_{\rm added}^2=E_{\rm zero}^2+
- |\Gamma|\sum_k\int_{t_{k-1}}^{t_k}(t_k-t)^2\,dt
- =E_{\rm zero}^2+\frac{|\Gamma|T\tau^2}{3}.
-$$
-Since the graph length is 3, the additional continuous squared error is
-T*tau^2. The reported error uses a **sampled** reference-time sum instead;
-its constant contribution is
-$$
- (\mathbf{1}^\top\mathbf{C}^\star\mathbf{1})
- \tau_\star\sum_{\ell=1}^{N_\star}(t_{k(\ell)}-t_\ell^\star)^2.
-$$
-The code uses that same sampled norm as the original studies. It does not
-replace its quadrature by the continuous T*tau^2 expression. All solver
-steps are advanced; the reference eigenfunctions evaluate the exact
-solution rather than forming a truncated numerical evolution scheme.
-
-The expected temporal slope is 1. Both the centered backward Euler error
-and the uniform mean reconstruction error contribute.
-
-::: {.custom-box}
-## Choice of settings for reporting
-:::
-
-The smooth spatial and temporal studies at both shifts use a reference
-spatial resolution of `1e-5` and a reference time step of `1e-6`. The two
-temporal studies use the same solver time grids and rational order `m=12`.
+For each $\alpha$, we fit $\log_{10}E=s_\tau\log_{10}\tau+b_\tau$ by
+least squares and compare the observed slope with $1$.
 
 ::: {.custom-box}
 ## Computation
 :::
 
-```{r nonzero-mean-conv-in-tau-mat-recompute, eval=TRUE}
+```{r nonzero-mean-conv-in-tau-mat-recompute, eval=FALSE}
 invisible(loadNamespace("rSPDE"))
 kappa0_compile_sampled_solver()
 started <- proc.time()[["elapsed"]]
-reference_mesh <- kappa0_tadpole_mesh(overkill_h)
-reference_grid <- kappa0_time_grid(T_final, overkill_time_step)
+reference_mesh <- kappa0_tadpole_mesh(h_star)
+reference_grid <- kappa0_time_grid(T_final, tau_star)
 
 # Assemble the spatial system and reference projection once.
-data <- kappa0_smooth_data(h_fixed, initial_modes, initial_amplitude, forcing_amplitude,
+data <- kappa0_smooth_data(h_0, initial_modes, initial_amplitude, forcing_amplitude,
                           initial_mean, forcing_mean)
 reference <- kappa0_smooth_reference(reference_mesh, data, alpha_vector[1L], diffusion, AAA, OMEGA)
 Psi <- kappa0_fem_basis(data$mesh, kappa0_mesh_locations(reference_mesh))
@@ -250,7 +196,7 @@ sweep <- lapply(tau_vector, function(tau) {
         exact <- kappa0_smooth_reference(reference_mesh, data, alpha, diffusion, AAA, OMEGA,
                                          basis = reference$basis)
         op <- kappa0_shifted_operator(data$G, data$C, alpha / 2, kappa = 0,
-            gamma_star, m_fixed, grid$time_step, diffusion)
+            gamma_star, m_0, grid$time_step, diffusion)
         value <- kappa0_evolution(op, grid, data$initial, data$spatial_load, forcing,
             reference_grid, exact$coefficients, projection, forcing_mean = forcing_mean,
             exact_mass_initial = 3 * initial_mean, exact_mass_rate = 3 * forcing_mean)
@@ -271,40 +217,39 @@ rates <- do.call(rbind, lapply(alpha_vector, function(alpha) {
 settings <- list(study="tau",T_final=T_final,kappa=0,gamma_star=gamma_star,
     alpha=alpha_vector,diffusion=diffusion,workers=workers,initial_modes=initial_modes,
     initial_amplitude=initial_amplitude,forcing_amplitude=forcing_amplitude,
-    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_fixed,tau=tau_vector,m=m_fixed,
-    reference_h=overkill_h,reference_tau=overkill_time_step)
+    initial_mean=initial_mean,forcing_mean=forcing_mean,A=AAA,omega=OMEGA,h=h_0,tau=tau_vector,m=m_0,
+    reference_h=h_star,reference_tau=tau_star)
 result <- kappa0_study_result(list(results = results, rates = rates), settings, "nonzero_mean_conv_in_tau_mat.Rmd", started)
 dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
 saveRDS(result, output_file)
 ```
 
 ::: {.custom-box}
-## Load saved results
+## Results
 :::
 
 ```{r nonzero-mean-conv-in-tau-mat-load-results, eval = TRUE}
 result <- readRDS(output_file)
 settings <- result$parameters
-cat("Computation generated:",
-    result$generated_at,"\nSaved worker count:",result$parameters$workers,"\n")
+max_exact_mass_error <- max(result$results$max_exact_mass_error)
 ```
 
-::: {.custom-box}
-## Results and fitted rates
-:::
+### Numerical mass balance
 
-The benchmark slopes describe the theoretical rate scale. The observed
-fits use the computed data below; they are not replaced by the benchmark.
-For these data, the direct mass-balance diagnostic is
-$\max_{0\leq k\leq N}|\mathbf{1}^\top \mathbf{C} \mathbf{U}^k-3(1+t_k)|$.
-The column `max_exact_mass_error` records this maximum over every solver
-node, including the initial projection. It compares with the analytic
-mass law evaluated directly, without an accumulated reference recurrence.
-The column `max_mass_error` retains the original recurrence diagnostic
-for comparison. Both measure mass balance under forcing.
+The forcing has spatial mean one, so the zero-shift backward Euler
+mean adds $\tau$ at each step and satisfies $\bar U_{h,m}^k=1+t_k$ in
+exact arithmetic. To check the numerical mass against $M(t_k)=3(1+t_k)$,
+the solver records
+$$
+\max_{0\leq k\leq N}
+\left|\mathbf 1^\top\mathbf C\mathbf U_{h,m}^k-3(1+t_k)\right|.
+$$
+This includes the initial projection and every solver time node. The
+largest discrepancy across all saved runs is `r formatC(max_exact_mass_error, format = "e", digits = 3)`.
 
 ```{r nonzero-mean-conv-in-tau-mat-rates, eval = TRUE}
-knitr::kable(result$rates,digits=6)
+knitr::kable(result$rates[c("alpha", "reference", "observed")], digits = 5,
+    col.names = c("$\\alpha$", "Reference slope", "$s_\\tau$"))
 ```
 
 ```{r nonzero-mean-conv-in-tau-mat-plot-results, eval = TRUE}
@@ -312,8 +257,8 @@ d <- result$results
 d$alpha_label <- factor(d$alpha,levels=settings$alpha)
 p <- ggplot2::ggplot(d,ggplot2::aes(axis,error,colour=alpha_label,group=alpha_label))+
     ggplot2::geom_line()+ggplot2::geom_point()+ggplot2::scale_x_log10()+
-    ggplot2::scale_y_log10()+ggplot2::labs(x="tau",
-        y="Sampled space-time L2 error",colour="alpha",title="Zero-shift convergence: nonzero mean")
+    ggplot2::scale_y_log10()+ggplot2::labs(x=expression(tau), y=expression(E),
+        colour=expression(alpha),title="Zero-shift convergence: nonzero mean")
 # Anchor the reference slope to the plotted errors.
 guides <- do.call(rbind,lapply(settings$alpha,function(a) {
     x <- d[d$alpha==a,]
@@ -324,7 +269,7 @@ guides <- do.call(rbind,lapply(settings$alpha,function(a) {
 }))
 guides$alpha_label <- factor(guides$alpha,levels=settings$alpha)
 p <- p+ggplot2::geom_line(data=guides,ggplot2::aes(y=guide),linetype="dashed",alpha=0.6)+
-    ggplot2::theme_minimal(base_size=12)+ggplot2::labs(subtitle=sprintf("kappa=0; gamma*=%g",settings$gamma_star))
+    ggplot2::theme_minimal(base_size=12)+ggplot2::labs(subtitle=bquote(kappa == 0 ~~ gamma["*"] == .(settings$gamma_star)))
 pdf_dir <- "data_files/nonzero_mean_conv_in_tau_mat_publication"
 figure_dir <- "figures/nonzero_mean_conv_in_tau_mat_publication"
 dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
@@ -334,21 +279,6 @@ figure_file <- file.path(figure_dir, "convergence.png")
 ggplot2::ggsave(figure_file, p, width = 8, height = 5)
 show_saved_png(figure_file)
 ```
-
-::: {.custom-box}
-## Numerical values and reproducibility
-:::
-
-```{r nonzero-mean-conv-in-tau-mat-error-table, eval = TRUE}
-settings_table <- data.frame(parameter = names(settings),
-    value = vapply(settings, function(value) paste(value, collapse = ", "), character(1)))
-knitr::kable(settings_table)
-knitr::kable(result$results,digits=12)
-knitr::kable(data.frame(package=names(result$package_versions),
-                        version=unname(result$package_versions)))
-```
-
-The production dataset records its settings, source hashes, package versions and computation date.
 
 ```{r slack-message, eval = TRUE, echo = FALSE}
 library(slackr)
