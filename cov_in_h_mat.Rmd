@@ -63,9 +63,9 @@ We use the saved error data to generate the convergence plots.
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
-  rmd_file <- paste0(name, ".Rmd")
-  r_file <- paste0(name, ".R")
-  hash_file <- paste0(name, ".hash")
+  rmd_file <- here::here(paste0(name, ".Rmd"))
+  r_file <- here::here(paste0(name, ".R"))
+  hash_file <- here::here(paste0(name, ".hash"))
   envir <- parent.frame()
 
   new_hash <- digest::digest(file = rmd_file, algo = "md5")
@@ -172,7 +172,7 @@ result_name <- "errors_projected_h_mat_K16.RData"
 :::
 
 ```{r recompute, eval=FALSE}
-output_file <- paste0("data_files/", result_name)
+output_file <- here::here("data_files", result_name)
 
 # Compile once before starting parallel cases.
 invisible(loadNamespace("rSPDE"))
@@ -233,14 +233,14 @@ save(errors_projected, file = output_file)
 :::
 
 ```{r load-results, eval = TRUE}
-load(paste0("data_files/", result_name))
+load(here::here("data_files", result_name))
 ```
 
 For smooth finite-mode data, the spatial reference slope is two. Temporal
 and rational error floors can mask this rate.
 
 ```{r plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
-figure_file <- "figures/p_h_nicer_tadpole_mat_with_mathpazo_K16.png"
+figure_file <- here::here("figures", "p_h_nicer_tadpole_mat_with_mathpazo_K16.png")
 # Average reference curves anchored at every error point, keeping the prescribed slope.
 errors <- errors_projected
 axis <- h_vector
@@ -279,7 +279,7 @@ knitr::kable(spatial_rates, digits = 5, col.names = c("$\\alpha$", "Reference sl
 
 ```{r slack-message, eval = TRUE, echo = FALSE}
 library(slackr)
-source("keys.R")
+source(here::here("keys.R"))
 slackr_setup(token = token) # token comes from keys.R
 rate_rows <- with(spatial_rates, sprintf("%5.1f  %9.5f", alpha, observed))
 slack_message <- paste(
@@ -296,5 +296,5 @@ slackr::slackr_msg(txt = slack_message, channel = "#research")
 :::
 
 ```{r, eval = TRUE, echo = FALSE}
-grateful::cite_packages(output = "paragraph", out.dir = ".")
+grateful::cite_packages(output = "paragraph", out.dir = here::here())
 ```

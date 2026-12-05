@@ -129,7 +129,7 @@ __________
   against $\sqrt m$.
 
 ```{r positive-shift-rational-rates, eval = TRUE, echo = FALSE}
-rates <- readRDS("data_files/isolated_m_results_K16.rds")$slopes
+rates <- readRDS(here::here("data_files", "isolated_m_results_K16.rds"))$slopes
 rate_table(rates[c("alpha", "benchmark", "all_orders_slope")],
     c("Reference slope", "Observed slope"))
 ```
@@ -141,7 +141,7 @@ rate_table(rates[c("alpha", "benchmark", "all_orders_slope")],
   the first-order rate.
 
 ```{r positive-shift-temporal-rates, eval = TRUE, echo = FALSE}
-rates <- smooth_rates("data_files/errors_projected_tau_mat_K16.RData", reference = 1)
+rates <- smooth_rates(here::here("data_files", "errors_projected_tau_mat_K16.RData"), reference = 1)
 rate_table(rates, c("Reference slope", "Observed slope"))
 ```
 
@@ -151,7 +151,7 @@ rate_table(rates, c("Reference slope", "Observed slope"))
   solution and compares the fitted slopes with the second-order rate.
 
 ```{r positive-shift-spatial-rates, eval = TRUE, echo = FALSE}
-rates <- smooth_rates("data_files/errors_projected_h_mat_K16.RData", reference = 2)
+rates <- smooth_rates(here::here("data_files", "errors_projected_h_mat_K16.RData"), reference = 2)
 rate_table(rates, c("Reference slope", "Observed slope"))
 ```
 
@@ -162,7 +162,7 @@ rate_table(rates, c("Reference slope", "Observed slope"))
   $JE_{h_J}$, and compares the fitted slopes with $\alpha$.
 
 ```{r rough-spatial-rates, eval = TRUE, echo = FALSE}
-rates <- readRDS("data_files/rough_h_as_in_mat_results.rds")$rates
+rates <- readRDS(here::here("data_files", "rough_h_as_in_mat_results.rds"))$rates
 rate_table(rates[c("alpha", "reference", "corrected")],
     c("Reference slope", "Corrected slope"))
 ```
@@ -184,19 +184,19 @@ value of $\alpha$ in both panels. Dashed curves show the prescribed reference ra
 ```{r combined-convergence-figure, eval=FALSE}
 library(ggplot2)
 library(gridExtra)
-isolated_file <- file.path("data_files", "isolated_m_results_K16.rds")
+isolated_file <- here::here("data_files", "isolated_m_results_K16.rds")
 if (!file.exists(isolated_file))
     stop("Saved rational-order results for K=16 are missing: ", isolated_file)
 isolated <- readRDS(isolated_file)
 stopifnot(identical(isolated$parameters$K, 16L),
     identical(isolated$parameters$initial_modes, c(5L, 6L, 8:21)))
-rough <- readRDS(file.path("data_files", "rough_h_as_in_mat_results.rds"))
+rough <- readRDS(here::here("data_files", "rough_h_as_in_mat_results.rds"))
 alpha_vector <- rough$parameters$alpha
 axis <- rough$parameters$h
 m_fixed <- rough$parameters$m
 time_step <- rough$parameters$time_steps[1L]
 alpha_colors <- setNames(scales::hue_pal()(length(alpha_vector)), as.character(alpha_vector))
-figure_dir <- "data_files/rough_h_as_in_mat"
+figure_dir <- here::here("data_files", "rough_h_as_in_mat")
 dir.create(figure_dir, recursive=TRUE, showWarnings=FALSE)
 isolated_data <- isolated$results[isolated$results$alpha %in% alpha_vector, ]
 isolated_data$alpha_label <- factor(isolated_data$alpha, levels=alpha_vector)
@@ -286,8 +286,8 @@ status <- system2("pdflatex", c("-interaction=nonstopmode", "-halt-on-error",
     paste0("-output-directory=", shQuote(figure_dir)), shQuote(tex_file)),
     stdout=latex_log, stderr=latex_log)
 if(status!=0L) stop("LaTeX figure compilation failed; see ", latex_log)
-dir.create("figures", showWarnings = FALSE)
-preview_stem <- file.path("figures", basename(figure_stem))
+dir.create(here::here("figures"), showWarnings = FALSE)
+preview_stem <- here::here("figures", basename(figure_stem))
 status <- system2("pdftoppm", c("-png", "-singlefile", "-r", "300",
     shQuote(paste0(figure_stem, ".pdf")), shQuote(preview_stem)),
     stdout=FALSE, stderr=FALSE)
@@ -296,7 +296,7 @@ unlink(paste0(figure_stem, c(".aux", ".log", "-build.log")))
 ```
 
 ```{r combined-convergence-display, echo=FALSE, fig.align="center", out.width="100%", fig.cap=captioner("Isolated rational-order convergence (left) and logarithmically corrected spatial convergence for rough data (right)."), fig.alt="Rational-order and rough spatial convergence", eval = TRUE}
-combined_figure <- file.path("figures",
+combined_figure <- here::here("figures",
     "rational-and-spatial-convergence_K16.png")
 if (!file.exists(combined_figure))
     stop("Saved combined convergence figure is missing: ", combined_figure)
@@ -324,7 +324,7 @@ __________
   reports the maximum discrepancy from the exact mass $3(1+t_k)$.
 
 ```{r zero-shift-rational-rates, eval = TRUE, echo = FALSE}
-rates <- readRDS("data_files/nonzero_mean_conv_in_m_isolated_publication.rds")$rates
+rates <- readRDS(here::here("data_files", "nonzero_mean_conv_in_m_isolated_publication.rds"))$rates
 rate_table(rates[c("alpha", "reference", "observed")],
     c("Reference slope", "Observed slope"))
 ```
@@ -336,7 +336,7 @@ rate_table(rates[c("alpha", "reference", "observed")],
   and reports the maximum mass discrepancy at the solver time nodes.
 
 ```{r zero-shift-temporal-rates, eval = TRUE, echo = FALSE}
-rates <- readRDS("data_files/nonzero_mean_conv_in_tau_mat_publication.rds")$rates
+rates <- readRDS(here::here("data_files", "nonzero_mean_conv_in_tau_mat_publication.rds"))$rates
 rate_table(rates, c("Reference slope", "Observed slope"))
 ```
 
@@ -347,7 +347,7 @@ rate_table(rates, c("Reference slope", "Observed slope"))
   rate, and reports the maximum mass discrepancy at the solver time nodes.
 
 ```{r zero-shift-spatial-rates, eval = TRUE, echo = FALSE}
-rates <- readRDS("data_files/nonzero_mean_cov_in_h_mat_publication.rds")$rates
+rates <- readRDS(here::here("data_files", "nonzero_mean_cov_in_h_mat_publication.rds"))$rates
 rate_table(rates, c("Reference slope", "Observed slope"))
 ```
 
@@ -366,7 +366,7 @@ __________
   space–time error for each shift.
 
 ```{r vanishing-shift-errors, eval = TRUE, echo = FALSE}
-continuity <- readRDS("data_files/vanishing_shift.rds")$continuity
+continuity <- readRDS(here::here("data_files", "vanishing_shift.rds"))$continuity
 shifts <- format(continuity$kappa, scientific = TRUE, trim = TRUE)
 errors <- formatC(continuity$space_time_error, format = "e", digits = 5)
 knitr::kable(rbind(c("Space–time error", errors)), col.names = c("$\\kappa$", shifts))
@@ -379,5 +379,5 @@ __________
 :::
 
 ```{r, eval = TRUE, echo = FALSE}
-grateful::cite_packages(output = "paragraph", out.dir = ".")
+grateful::cite_packages(output = "paragraph", out.dir = here::here())
 ```

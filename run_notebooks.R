@@ -1,4 +1,4 @@
-# Run from the NAP directory. Each notebook posts its saved rates to Slack.
+# Run from the NAP project. Each notebook posts its saved rates to Slack.
 notebooks <- c(
     "conv_in_m_isolated.Rmd",
     "conv_in_tau_mat.Rmd",
@@ -10,5 +10,5 @@ notebooks <- c(
 )
 
 for (notebook in notebooks) {
-    rmarkdown::render(input = notebook)
+    rmarkdown::render(input = here::here(notebook))
 }

@@ -83,9 +83,9 @@ We use the shared solver from [Functionality](kappa0func.html).
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
-  rmd_file <- paste0(name, ".Rmd")
-  r_file <- paste0(name, ".R")
-  hash_file <- paste0(name, ".hash")
+  rmd_file <- here::here(paste0(name, ".Rmd"))
+  r_file <- here::here(paste0(name, ".R"))
+  hash_file <- here::here(paste0(name, ".hash"))
   envir <- parent.frame()
 
   new_hash <- digest::digest(file = rmd_file, algo = "md5")
@@ -132,7 +132,7 @@ initial_mean <- 1
 forcing_mean <- 1
 AAA <- 1
 OMEGA <- pi
-output_file <- "data_files/nonzero_mean_conv_in_m_isolated_publication.rds"
+output_file <- here::here("data_files", "nonzero_mean_conv_in_m_isolated_publication.rds")
 ```
 
 ::: {.custom-box}
@@ -276,14 +276,14 @@ p <- ggplot2::ggplot(d, ggplot2::aes(sqrt(m), error, colour = alpha_label, group
     ggplot2::labs(title = "Rational-order convergence at zero shift", x = "$m\\quad(\\sqrt{\\phantom{x}}\\mbox{ scale})$",
         y = "$E_m\\quad(\\ln\\mbox{ scale})$", subtitle = sprintf("$h_0=%s,\\quad\\tau_0=%s$", convergence_latex_number(settings$h), convergence_latex_number(settings$tau))) +
     convergence_panel_style(settings$alpha)
-figure_file <- "figures/nonzero_mean_conv_in_m_isolated_publication/convergence.png"
-save_convergence_panel(p, figure_file, "data_files/nonzero_mean_conv_in_m_isolated_publication/convergence.pdf")
+figure_file <- here::here("figures", "nonzero_mean_conv_in_m_isolated_publication", "convergence.png")
+save_convergence_panel(p, figure_file, here::here("data_files", "nonzero_mean_conv_in_m_isolated_publication", "convergence.pdf"))
 show_saved_png(figure_file)
 ```
 
 ```{r slack-message, eval = TRUE, echo = FALSE}
 library(slackr)
-source("keys.R")
+source(here::here("keys.R"))
 slackr_setup(token = token) # token comes from keys.R
 rate_rows <- with(result$rates, sprintf("%5.1f  %10.5f  %9.5f", alpha, reference, observed))
 slack_message <- paste(
@@ -300,5 +300,5 @@ slackr::slackr_msg(txt = slack_message, channel = "#research")
 :::
 
 ```{r, eval = TRUE, echo = FALSE}
-grateful::cite_packages(output = "paragraph", out.dir = ".")
+grateful::cite_packages(output = "paragraph", out.dir = here::here())
 ```

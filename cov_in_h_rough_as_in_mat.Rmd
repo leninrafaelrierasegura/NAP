@@ -63,9 +63,9 @@ We use the saved error data to generate the convergence plots.
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
-  rmd_file <- paste0(name, ".Rmd")
-  r_file <- paste0(name, ".R")
-  hash_file <- paste0(name, ".hash")
+  rmd_file <- here::here(paste0(name, ".Rmd"))
+  r_file <- here::here(paste0(name, ".R"))
+  hash_file <- here::here(paste0(name, ".hash"))
   envir <- parent.frame()
 
   new_hash <- digest::digest(file = rmd_file, algo = "md5")
@@ -175,7 +175,7 @@ result_name <- "rough_h_as_in_mat_results.rds"
 :::
 
 ```{r recompute, eval=FALSE}
-output_file <- paste0("data_files/", result_name)
+output_file <- here::here("data_files", result_name)
 
 time_grid <- make_time_grid(T_final, tau_0)
 reference_grid <- make_time_grid(T_final, tau_star)
@@ -252,13 +252,13 @@ saveRDS(result, output_file)
 :::
 
 ```{r load-results, eval = TRUE}
-r <- readRDS(paste0("data_files/", result_name))
+r <- readRDS(here::here("data_files", result_name))
 corrected <- r$corrected_errors
 axis <- r$parameters$h
 alpha_plot <- r$parameters$alpha
 rates <- r$rates
-figure_dir <- "figures/rough_h_as_in_mat"
-pdf_dir <- "data_files/rough_h_as_in_mat"
+figure_dir <- here::here("figures", "rough_h_as_in_mat")
+pdf_dir <- here::here("data_files", "rough_h_as_in_mat")
 ```
 
 ```{r corrected-figure, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}
@@ -293,7 +293,7 @@ knitr::kable(rates[c("alpha", "reference", "corrected")], digits = 5,
 
 ```{r slack-message, eval = TRUE, echo = FALSE}
 library(slackr)
-source("keys.R")
+source(here::here("keys.R"))
 slackr_setup(token = token) # token comes from keys.R
 rate_rows <- with(rates, sprintf("%5.1f  %10.5f  %9.5f", alpha, raw, corrected))
 slack_message <- paste(
@@ -310,5 +310,5 @@ slackr::slackr_msg(txt = slack_message, channel = "#research")
 :::
 
 ```{r, eval = TRUE, echo = FALSE}
-grateful::cite_packages(output = "paragraph", out.dir = ".")
+grateful::cite_packages(output = "paragraph", out.dir = here::here())
 ```

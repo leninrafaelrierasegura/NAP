@@ -1956,7 +1956,8 @@ study_result <- function(result, cfg, notebook_file, started) {
         max_mass_error="maximum absolute mass residual against accumulated discrete recurrence",
         max_exact_mass_error="max over every time node including t0 of abs(1^T C U_k - 3*(initial_mean+forcing_mean*t_k))")
     result$parameters <- cfg
-    result$source_hashes <- tools::md5sum(c("kappa0func.Rmd",notebook_file))
+    source_files <- c("kappa0func.Rmd", notebook_file)
+    result$source_hashes <- setNames(tools::md5sum(here::here(source_files)), source_files)
     result$package_versions <- vapply(c("Matrix", "rSPDE", "Rcpp", "RcppEigen"),
         function(package) as.character(utils::packageVersion(package)), character(1))
     result$elapsed_seconds <- proc.time()[["elapsed"]]-started
@@ -2302,6 +2303,6 @@ show_saved_png <- function(path) {
 :::
 
 ```{r, eval = TRUE, echo = FALSE, purl = FALSE}
-grateful::cite_packages(output = "paragraph", out.dir = ".")
+grateful::cite_packages(output = "paragraph", out.dir = here::here())
 ```
 

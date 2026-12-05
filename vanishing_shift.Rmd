@@ -85,9 +85,9 @@ $$
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
-  rmd_file <- paste0(name, ".Rmd")
-  r_file <- paste0(name, ".R")
-  hash_file <- paste0(name, ".hash")
+  rmd_file <- here::here(paste0(name, ".Rmd"))
+  r_file <- here::here(paste0(name, ".R"))
+  hash_file <- here::here(paste0(name, ".hash"))
   envir <- parent.frame()
 
   new_hash <- digest::digest(file = rmd_file, algo = "md5")
@@ -128,7 +128,7 @@ tau_star <- 1e-6
 m <- 16L
 gamma_star <- 1/3
 kappa_vector <- c(1e-2, 1e-4, 0)
-output_file <- "data_files/vanishing_shift.rds"
+output_file <- here::here("data_files", "vanishing_shift.rds")
 ```
 
 ::: {.custom-box}
@@ -229,5 +229,5 @@ agree at the displayed precision.
 :::
 
 ```{r, eval = TRUE, echo = FALSE}
-grateful::cite_packages(output = "paragraph", out.dir = ".")
+grateful::cite_packages(output = "paragraph", out.dir = here::here())
 ```
