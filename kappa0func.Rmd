@@ -2777,3 +2777,4 @@ show_saved_png <- function(path) {
 ```{r, eval = TRUE, echo = FALSE, purl = FALSE}
 grateful::cite_packages(output = "paragraph", out.dir = ".")
 ```
+
