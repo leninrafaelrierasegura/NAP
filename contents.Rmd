@@ -62,9 +62,23 @@ captioner <- function(caption) {
   border-radius: 5px; /* Rounded corners */
   margin-bottom: 20px; /* Spacing below the box */
 }
-.rate-table {
-  display: block;
+.contents-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+}
+.contents-table-wrap > .table {
+  width: auto;
+  margin: 0 auto 1.25rem;
+}
+.contents-table-wrap caption {
+  caption-side: top;
+  color: #304558;
+  font-weight: 600;
+  text-align: center;
+}
+.contents-table-wrap th,
+.contents-table-wrap td {
+  white-space: nowrap;
 }
 ```
 
@@ -100,13 +114,18 @@ __________
 :::
 
 ```{r rate-table-functions, eval = TRUE, echo = FALSE}
-rate_table <- function(rates, labels) {
+contents_table <- function(values, headings, caption) {
+    table <- knitr::kable(values, format = "html", row.names = FALSE,
+        align = c("l", rep("r", ncol(values) - 1L)), col.names = headings,
+        caption = caption, table.attr = 'class="table table-condensed"')
+    knitr::asis_output(paste0('<div class="contents-table-wrap">\n', table, '\n</div>\n'))
+}
+
+rate_table <- function(rates, labels, caption) {
     values <- rates[setdiff(names(rates), "alpha")]
     values[] <- lapply(values, function(x) format(round(x, 5), trim = TRUE))
-    knitr::kable(cbind(Rate = labels, as.data.frame(t(values))),
-        format = "html", row.names = FALSE, align = c("l", rep("r", nrow(rates))),
-        col.names = c("α", format(rates$alpha)),
-        table.attr = 'class="table table-condensed rate-table"')
+    contents_table(cbind(Rate = labels, as.data.frame(t(values))),
+        c("\\(\\alpha\\)", format(rates$alpha)), caption)
 }
 
 smooth_rates <- function(file, reference) {
@@ -131,7 +150,7 @@ __________
 ```{r positive-shift-rational-rates, eval = TRUE, echo = FALSE}
 rates <- readRDS(here::here("data_files", "conv_in_m.rds"))$slopes
 rate_table(rates[c("alpha", "benchmark", "all_orders_slope")],
-    c("Reference slope", "Observed slope"))
+    c("Reference slope", "Observed slope"), "Rational-order convergence at \\(\\kappa=4\\)")
 ```
 
 - [Convergence in 𝜏](conv_in_tau.html) varies the time step for smooth
@@ -142,7 +161,8 @@ rate_table(rates[c("alpha", "benchmark", "all_orders_slope")],
 
 ```{r positive-shift-temporal-rates, eval = TRUE, echo = FALSE}
 rates <- smooth_rates(here::here("data_files", "conv_in_tau.RData"), reference = 1)
-rate_table(rates, c("Reference slope", "Observed slope"))
+rate_table(rates, c("Reference slope", "Observed slope"),
+    "Temporal convergence for smooth data at \\(\\kappa=4\\)")
 ```
 
 - [Convergence in 𝘩](cov_in_h.html) refines the spatial mesh for smooth
@@ -152,7 +172,8 @@ rate_table(rates, c("Reference slope", "Observed slope"))
 
 ```{r positive-shift-spatial-rates, eval = TRUE, echo = FALSE}
 rates <- smooth_rates(here::here("data_files", "cov_in_h.RData"), reference = 2)
-rate_table(rates, c("Reference slope", "Observed slope"))
+rate_table(rates, c("Reference slope", "Observed slope"),
+    "Spatial convergence for smooth data at \\(\\kappa=4\\)")
 ```
 
 - [Convergence in 𝘩 (rough data)](cov_in_h_rough.html) refines dyadic
@@ -164,7 +185,7 @@ rate_table(rates, c("Reference slope", "Observed slope"))
 ```{r rough-spatial-rates, eval = TRUE, echo = FALSE}
 rates <- readRDS(here::here("data_files", "cov_in_h_rough.rds"))$rates
 rate_table(rates[c("alpha", "reference", "corrected")],
-    c("Reference slope", "Corrected slope"))
+    c("Reference slope", "Corrected slope"), "Corrected spatial convergence for rough data at \\(\\kappa=4\\)")
 ```
 
 __________
@@ -175,11 +196,8 @@ __________
 
 __________
 
-The left panel shows the isolated rational-order study with $K=16$ and
-$u_0=(10/\sqrt{16})(e_5+e_6+e_8+\cdots+e_{21})$. The forcing remains
-$10\sin(\pi t)e_7$. The right panel shows
-the logarithmically corrected rough spatial errors. Each color denotes the same
-value of $\alpha$ in both panels. Dashed curves show the prescribed reference rates.
+The left panel comes from the [rational-order convergence notebook](conv_in_m.html).
+The right panel comes from the [rough spatial convergence notebook](cov_in_h_rough.html).
 
 ```{r combined-convergence-figure, eval=FALSE}
 library(ggplot2)
@@ -327,7 +345,7 @@ __________
 ```{r zero-shift-rational-rates, eval = TRUE, echo = FALSE}
 rates <- readRDS(here::here("data_files", "kappa0_conv_in_m.rds"))$rates
 rate_table(rates[c("alpha", "reference", "observed")],
-    c("Reference slope", "Observed slope"))
+    c("Reference slope", "Observed slope"), "Rational-order convergence at \\(\\kappa=0\\)")
 ```
 
 - [Convergence in 𝜏](kappa0_conv_in_tau.html) varies the time step
@@ -338,7 +356,8 @@ rate_table(rates[c("alpha", "reference", "observed")],
 
 ```{r zero-shift-temporal-rates, eval = TRUE, echo = FALSE}
 rates <- readRDS(here::here("data_files", "kappa0_conv_in_tau.rds"))$rates
-rate_table(rates, c("Reference slope", "Observed slope"))
+rate_table(rates, c("Reference slope", "Observed slope"),
+    "Temporal convergence for nonzero-mean data at \\(\\kappa=0\\)")
 ```
 
 - [Convergence in 𝘩](kappa0_cov_in_h.html) refines the spatial mesh
@@ -349,7 +368,8 @@ rate_table(rates, c("Reference slope", "Observed slope"))
 
 ```{r zero-shift-spatial-rates, eval = TRUE, echo = FALSE}
 rates <- readRDS(here::here("data_files", "kappa0_cov_in_h.rds"))$rates
-rate_table(rates, c("Reference slope", "Observed slope"))
+rate_table(rates, c("Reference slope", "Observed slope"),
+    "Spatial convergence for nonzero-mean data at \\(\\kappa=0\\)")
 ```
 
 __________
@@ -370,7 +390,8 @@ __________
 continuity <- readRDS(here::here("data_files", "vanishing_shift.rds"))$continuity
 shifts <- format(continuity$kappa, scientific = TRUE, trim = TRUE)
 errors <- formatC(continuity$space_time_error, format = "e", digits = 5)
-knitr::kable(rbind(c("Space–time error", errors)), col.names = c("$\\kappa$", shifts))
+contents_table(rbind(c("Space–time error", errors)), c("\\(\\kappa\\)", shifts),
+    "Space–time errors as the shift vanishes")
 ```
 
 __________

@@ -735,7 +735,7 @@ class="math display">\[
 \max_{0\leq k\leq N}
 \left|\mathbf 1^\top\mathbf C\mathbf U_{h,m}^k-3(1+t_k)\right|.
 \]</span> This includes the initial projection and every solver time
-node. The largest discrepancy across all saved runs is 1.492e-13.</p>
+node. The largest discrepancy across all saved runs is 3.437e-13.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result<span class="sc">$</span>rates[<span class="fu">c</span>(<span class="st">&quot;alpha&quot;</span>, <span class="st">&quot;reference&quot;</span>, <span class="st">&quot;observed&quot;</span>)], <span class="at">digits =</span> <span class="dv">5</span>,</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;$</span><span class="sc">\\</span><span class="st">alpha$&quot;</span>, <span class="st">&quot;$c_</span><span class="sc">\\</span><span class="st">alpha$&quot;</span>, <span class="st">&quot;$s_m$&quot;</span>))</span></code></pre></div>
 <table>
