@@ -32,7 +32,7 @@ navbar:
       href: vanishing_shift.html
   right:
     - icon: fa-file-pdf
-      href: https://arxiv.org/abs/0000.00000
+      href: https://arxiv.org/abs/2608.01932
     - icon: fa-github
       href: https://github.com/leninrafaelrierasegura/RAFDMG
 output:

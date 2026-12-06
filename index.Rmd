@@ -48,7 +48,7 @@ captioner <- function(caption) {
 
 This website is a companion to the paper
 
-- *Rational approximation of fractional diffusion on metric graphs*, available on [arXiv](https://arxiv.org/abs/0000.00000).
+- *Rational approximation of fractional diffusion on metric graphs*, available on [arXiv](https://arxiv.org/abs/2608.01932).
 
 by David Bolin, Lenin R. Riera-Segura, and Alexandre B. Simas.
 
