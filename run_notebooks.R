@@ -1,4 +1,4 @@
-# Run from the NAP project. Each notebook posts its saved rates to Slack.
+# Run from the project. Each notebook posts its saved rates to Slack.
 notebooks <- c(
     "conv_in_m.Rmd",
     "conv_in_tau.Rmd",
