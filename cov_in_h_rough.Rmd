@@ -59,7 +59,6 @@ knitr::opts_chunk$set(
 ```
 
 
-We use the saved error data to generate the convergence plots.
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {

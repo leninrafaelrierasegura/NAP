@@ -59,7 +59,6 @@ knitr::opts_chunk$set(
 ```
 
 
-We use the saved error data to generate the convergence plots.
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
@@ -239,7 +238,7 @@ load(here::here("data_files", result_name))
 tau_vector <- attr(errors_projected, "parameters")$axis
 ```
 
-The reference temporal rate is one; the spatial mesh and rational order
+The reference temporal rate is one. The spatial mesh and rational order
 remain fixed throughout each refinement curve.
 
 ```{r plot-results, fig.width = 6.3, fig.height = 4.2, out.width = "800px", eval = TRUE}

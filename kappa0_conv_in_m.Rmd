@@ -79,7 +79,7 @@ and vary the rational order from $m=2$ to $16$.
 ## Solver initialization {#running-and-knitting}
 :::
 
-We use the shared solver from [Functionality](funcionality.html).
+We use the solver from [Functionality](funcionality.html).
 
 ```{r source-if-updated, eval = TRUE, echo = FALSE, error = FALSE}
 source_if_updated <- function(name) {
