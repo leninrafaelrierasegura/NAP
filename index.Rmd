@@ -52,7 +52,7 @@ This website is a companion to the paper
 
 by David Bolin, Lenin R. Riera-Segura, and Alexandre B. Simas.
 
-We provide the code and data for reproducing the results in the [GitHub repository](https://github.com/leninrafaelrierasegura/NAP).
+We provide the code and data for reproducing the results in the [GitHub repository](https://github.com/leninrafaelrierasegura/RAFDMG).
 
 The [Contents](contents.html) page summarizes the numerical experiments and supporting material.
 

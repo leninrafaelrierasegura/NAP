@@ -274,7 +274,7 @@ right_panel <- ggplot(spatial_data,
 # Build the layout on the TikZ device so LaTeX measures every label.
 figure_stem <- file.path(figure_dir, "rational-and-spatial-convergence_K16")
 tex_file <- paste0(figure_stem, ".tex")
-tikz_options <- options(tikzMetricsDictionary=file.path(tempdir(), "nap-tikz-metrics"))
+tikz_options <- options(tikzMetricsDictionary=file.path(tempdir(), "rafdmg-tikz-metrics"))
 tikzDevice::tikz(tex_file, standAlone=TRUE, width=10, height=4,
     documentDeclaration="\\documentclass[tikz,border=0pt]{standalone}",
     packages=c("\\usepackage{tikz}", "\\usetikzlibrary{calc}",

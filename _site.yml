@@ -1,6 +1,6 @@
 name: "RAFDMG"
 output_dir: "docs"
-exclude: ["README.md", "NAP.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "funcionality.R", "funcionality.hash", "kappa0func.R", "kappa0func.hash", "Rplots.pdf", "section-boxes.lua"]
+exclude: ["README.md", "RAFDMG.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "funcionality.R", "funcionality.hash", "kappa0func.R", "kappa0func.hash", "Rplots.pdf", "section-boxes.lua"]
 navbar:
   title: "RAFDMG"
   left:
@@ -34,7 +34,7 @@ navbar:
     - icon: fa-file-pdf
       href: https://arxiv.org/abs/0000.00000
     - icon: fa-github
-      href: https://github.com/leninrafaelrierasegura/NAP
+      href: https://github.com/leninrafaelrierasegura/RAFDMG
 output:
   html_document:
     mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"

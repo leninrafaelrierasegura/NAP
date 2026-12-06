@@ -2241,10 +2241,10 @@ The PNG path, invisibly, after writing the requested files.
 
 ```{r fn-save-convergence-panel, eval = TRUE}
 save_convergence_panel <- function(plot, png_file, pdf_file = NULL) {
-    build_dir <- tempfile("nap-panel-")
+    build_dir <- tempfile("rafdmg-panel-")
     dir.create(build_dir)
     on.exit(unlink(build_dir, recursive = TRUE))
-    previous <- options(tikzMetricsDictionary = file.path(tempdir(), "nap-tikz-metrics"))
+    previous <- options(tikzMetricsDictionary = file.path(tempdir(), "rafdmg-tikz-metrics"))
     on.exit(options(previous), add = TRUE)
 
     tex_file <- file.path(build_dir, "panel.tex")
