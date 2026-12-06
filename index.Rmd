@@ -1,5 +1,5 @@
 ---
-title: "Rational approximation of fractional diffusion on metric graphss"
+title: "Rational approximation of fractional diffusion on metric graphs"
 bibliography:
   - references.bib
   - grateful-refs.bib

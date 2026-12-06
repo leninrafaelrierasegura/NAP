@@ -226,7 +226,7 @@ saveRDS(result, output_file)
 ```
 
 ::: {.custom-box}
-## Matrix results
+## Results
 :::
 
 ```{r load-results, eval = TRUE}

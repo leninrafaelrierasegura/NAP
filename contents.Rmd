@@ -23,7 +23,7 @@ bibliography:
   - grateful-refs.bib
 ---
 
-```{r about-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+```{r contents-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
 # Add copy buttons to code blocks in the rendered HTML
 if (knitr::is_html_output()) {
   source(here::here("clipboard.R"), local = TRUE)
@@ -82,7 +82,8 @@ captioner <- function(caption) {
 }
 ```
 
-We summarize the numerical experiments and supporting material on this site.
+The experiment notebooks display saved results when knitted. Run a notebook's
+recompute chunk to regenerate its results with the parameters in that notebook.
 
 ::: {.custom-box}
 # Contents
@@ -144,8 +145,8 @@ __________
 - [Convergence in 𝑚](conv_in_m.html) isolates the rational approximation
   error for smooth mean-zero data at $\kappa=4$. It varies $m$ from 2 to 16
   and uses a full-eigensystem backward Euler reference on the same mesh and
-  time grid. The plot and rates table show the fitted slopes of $\ln E_m$
-  against $\sqrt m$.
+  time grid. The plot shows the errors and reference trends. The table reports
+  the fitted slopes of $\ln E_m$ against $\sqrt m$.
 
 ```{r positive-shift-rational-rates, eval = TRUE, echo = FALSE}
 rates <- readRDS(here::here("data_files", "conv_in_m.rds"))$slopes

@@ -220,9 +220,8 @@ knitr::kable(data.frame(kappa = format(continuity$kappa, scientific = TRUE, trim
     col.names = c("$\\kappa$", "$\\lVert u_\\kappa-\\widetilde U_{h,m}^\\tau\\rVert_{L_2(H)}$"))
 ```
 
-With these reference settings, the space–time error increases by about
-$1.17\cdot10^{-9}$ from $\kappa=10^{-2}$ to zero. The last two errors
-agree at the displayed precision.
+Across the shifts in the table, the difference between the largest and
+smallest space–time errors is `r formatC(diff(range(continuity$space_time_error)), format = "e", digits = 2)`.
 
 ::: {.custom-box}
 ## References

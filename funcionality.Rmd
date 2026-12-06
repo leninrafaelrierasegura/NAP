@@ -24,7 +24,7 @@ bibliography:
   - grateful-refs.bib
 ---
 
-```{r kappa0func-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
+```{r funcionality-report-setup, eval = TRUE, error = FALSE, purl = FALSE}
 # Add copy buttons to code blocks in the rendered HTML
 if (knitr::is_html_output()) {
   source(here::here("clipboard.R"), local = TRUE)
@@ -61,18 +61,13 @@ knitr::opts_chunk$set(
 ```
 
 
-We follow the derivation in the paper. We start from the FEM equations,
-separate the constant mode, and derive the shifted sparse
-systems used to advance the mean-zero component. The same derivation covers
-\(\kappa=0\) and positive shifts. The code below identifies which parts are
-used by the zero-shift solver, the mean-zero convergence studies, and the
-vanishing-shift experiment.
+We start from the FEM equations, separate the constant mode, and derive the
+shifted sparse systems that advance the mean-zero component. The derivation
+covers \(\kappa=0\) and positive shifts. All eight experiments use the same
+compiled sparse time loop. Fractional runs use BRASIL coefficients from
+`rSPDE`.
 
-The smooth convergence studies use a compiled sparse time loop and BRASIL
-coefficients from `rSPDE`. The mesh, reference, and solver functions below
-are organized by their role in the computations.
-
-```{r kappa0-setup, purl=FALSE, dev="pdf", eval = TRUE}
+```{r solver-setup, purl=FALSE, dev="pdf", eval = TRUE}
 knitr::opts_chunk$set(error = FALSE, dev = "pdf")
 if (!requireNamespace("Matrix", quietly = TRUE)) stop("The Matrix package is required.")
 ```
@@ -638,8 +633,9 @@ Substituting into the centered sparse update gives the direct update
  \bigl(\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\bigr).}
 \]
 For \(\kappa=4\), the shifted matrices are
-\(\mathbf{G}/16+(1-z_n)\mathbf{C}\). The smooth notebooks run the split solver. The boxed equation is its
-exact-arithmetic reduction for these mean-zero data.
+\(\mathbf{G}/16+(1-z_n)\mathbf{C}\). The smooth and rough notebooks use the
+split solver. The boxed equation is its exact-arithmetic reduction for
+these mean-zero data.
 
 For \(0<\kappa^2<\gamma_*\), the centered scheme uses
 \(\mathbf{L}/\gamma_*\) and \(a=\tau\nu\gamma_*^\beta\), so normalizing
@@ -946,12 +942,13 @@ mean is \(q/(1+\tau\nu\kappa^\alpha)\). After the centered solve, the
 routine removes any residual mean from roundoff and adds the updated
 mean to the coefficient vector.
 
-The evolution loop advances every solver step. At each requested
-reference time it accumulates the squared error and retains the current
-solution vector. A reference on the solver mesh can be compared directly.
-A fine-grid reference uses the projection and mass matrices prepared by
-`prepare_reference_error()`. The nonzero-mean studies also request
-the discrete mass-balance diagnostics.
+The evolution loop advances every solver step and accumulates the squared
+error at the requested reference times. It returns the final state. For a
+reference in modal coordinates, it groups samples that share the same
+solver state and uses the projection and Gram matrices prepared by
+`prepare_reference_error()`. A nodal reference on the solver mesh is
+compared directly. The three zero-shift convergence studies also record
+the mass discrepancies at the solver time nodes.
 
 ::: {.custom-box}
 ## Time stepping and reference errors
@@ -1453,7 +1450,7 @@ l2_norm <- function(C, u) {
 ```
 
 ::: {.custom-box}
-## Exact discrete FEM spectrum at zero shift
+## Exact discrete FEM spectrum {#exact-discrete-fem-spectrum-at-zero-shift}
 :::
 
 This verification routine solves the complete generalized FEM eigenproblem
@@ -1467,7 +1464,9 @@ a roundoff perturbation of zero to a fractional power, and avoids
 accidentally centering an arbitrary numerically perturbed eigenvector.
 All remaining eigenvalues must be positive. Residual and mass
 orthogonality checks detect an invalid decomposition. The dimension
-guard runs before dense allocation.
+guard runs before dense allocation. For a positive shift, the routine adds
+\(\kappa^2\) to each eigenvalue. Both rational-order studies use this
+eigensystem for the discrete backward Euler reference.
 
 ### Function `discrete_spectrum()`
 
@@ -1532,9 +1531,11 @@ frequencies also contribute `psi`. Thus modes 5 and 7 are `phi_3` and
 `psi_4`. Element sine/cosine-hat integrals are evaluated analytically with
 small-argument series. Each nonconstant load is centered to its analytically
 known zero integral at roundoff. The added constant load is `mean*C*one`.
-For the mean-zero experiment the reference has exactly 17 active
-columns. Only an explicitly requested nonzero-mean test appends the
-function one with coefficient `initial_mean + forcing_mean*t`.
+The default smooth data use 17 nonconstant modes. When the initial or
+forcing mean is nonzero, the continuum reference adds the constant
+function with a coefficient satisfying
+\(\bar u'(t)+\nu\kappa^\alpha\bar u(t)=\bar f\). At zero shift, this
+coefficient is `initial_mean + forcing_mean*t`.
 
 ### Function `mode_table()`
 
@@ -1925,13 +1926,12 @@ zero_shift_order_diagnostics <- function(data, spectrum, grid, reference, op, va
 }
 ```
 
-### Computation and provenance {#manual-computation-and-saved-result-provenance}
+### Saved results {#manual-computation-and-saved-result-provenance}
 
-The notebooks set the refinement parameters and call the shared solver and
-reference functions. The plots use the saved results.
-Both workflows record the parameter values, source hashes, package versions,
-and generation time. The mass-balance measurements and integer-power control
-are part of the numerical results.
+The notebooks set their refinement parameters and save the experiment results
+when the recompute chunk runs. The three zero-shift convergence notebooks
+use `study_result()` to record the settings, source hashes, package versions,
+generation time, and the definitions of the mass diagnostics.
 
 ### Function `study_result()`
 
@@ -1969,12 +1969,12 @@ study_result <- function(result, cfg, notebook_file, started) {
 ```
 
 ::: {.custom-box}
-## Positive-shift mean-zero studies
+## MetricGraph mesh and interpolation
 :::
 
-The positive-shift studies use the shared matrix solver on the full tadpole
-mesh with mean-zero data. All studies use MetricGraph for FEM assembly and reference interpolation.
-The smooth studies share their analytic load assembly and reference functions.
+All studies use MetricGraph to assemble the FEM matrices on the full tadpole
+graph. When an experiment uses a separate reference mesh, its notebook calls
+`graph$fem_basis()` to evaluate the solver basis at the reference nodes.
 
 ### Function `gets.graph.tadpole()`
 
@@ -2029,6 +2029,10 @@ metricgraph_mesh <- function(graph) {
     list(C = graph$mesh$C, G = graph$mesh$G, elements = elements)
 }
 ```
+
+::: {.custom-box}
+## Positive-shift rational-order diagnostics {#positive-shift-mean-zero-studies}
+:::
 
 ### Function `isolated_rational_rates()`
 
@@ -2281,7 +2285,7 @@ Displays a saved PNG in the knitted report or draws it in an interactive R sessi
 
 **Arguments**
 
-- `path` — The path to the saved PNG, relative to the notebook or current working directory.
+- `path` — The saved PNG path. The notebooks resolve figure paths with `here::here()`.
 
 **Returns**
 
