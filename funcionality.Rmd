@@ -83,15 +83,16 @@ On a connected compact metric graph \(\Gamma\), write
  u_t+\nu L_\kappa^\beta u=f,\qquad u(0)=u_0,
 \]
 where \(\kappa\geq 0\), \(\nu>0\), and \(\beta=\alpha/2\in(0,1]\).
-Functions are continuous at the vertices and satisfy the Kirchhoff flux
-conditions. At a degree-one vertex the flux condition is Neumann. The
-constant function belongs to the domain and satisfies
+The domain of \(A\) consists of edgewise \(H^2\) functions that are
+continuous at the vertices and satisfy the Kirchhoff flux conditions.
+At a degree-one vertex the condition is Neumann. The constant function
+belongs to this domain and satisfies
 \[
  A1=0,\qquad L_\kappa1=\kappa^2\,1,\qquad
  L_\kappa^\beta1=\kappa^\alpha\,1.
 \]
-At zero shift the diffusion leaves constants unchanged. A spatially constant
-forcing can still change the mean.
+At zero shift the diffusion leaves constants unchanged. The spatial mean
+of the forcing determines how the mean of the solution changes.
 
 ### Step 2. Separate the mean in function space
 
@@ -128,9 +129,11 @@ definite. The stiffness matrix \(\mathbf{G}\) is symmetric positive semidefinite
  \mathbf{U}^\top\mathbf{C}\mathbf{U}=\|u_h\|_H^2,\qquad
  \mathbf{U}^\top\mathbf{G}\mathbf{U}=\sum_e\|u_h'\|_{L_2(e)}^2.
 \]
-With \(\mathbf{1}=(1,\ldots,1)^\top\), partition of unity implies
-\(\sum_i\psi_i=1\), \(\mathbf{G}\mathbf{1}=0\), and \(\ker \mathbf{G}=\operatorname{span}\{\mathbf{1}\}\)
-on the connected graph. The vector
+The basis satisfies \(\sum_i\psi_i=1\), so \(\mathbf{G}\mathbf{1}=0\) for
+\(\mathbf{1}=(1,\ldots,1)^\top\). The stiffness energy vanishes exactly
+for functions that are constant on each edge. Continuity and connectedness
+therefore imply \(\ker \mathbf{G}=\operatorname{span}\{\mathbf{1}\}\).
+The vector
 \[
  \mathbf{c}=\mathbf{C}\mathbf{1},\qquad c_i=(1,\psi_i)_H,\qquad
  \mathbf{1}^\top\mathbf{c}=M_\Gamma
@@ -142,16 +145,20 @@ The forcing enters as an integrated load. With \(t_k=k\tau\) and
 \[
  \mathbf{F}_i^{k+1}=(f^{k+1},\psi_i)_H,\qquad (\mathbf{b}_0)_i=(u_0,\psi_i)_H .
 \]
-In the matrix derivation, write \(\mathbf{U}^k=\mathbf{U}_{h,m}^k\) and
-\(\mathbf{V}^k=\mathbf{V}_{h,m}^k\) for the full and centered coefficients.
+We use \(\mathbf U^k\) and \(\mathbf V^k\) for the full and centered
+coefficients of the scheme under discussion. Steps 6–8 use the exact
+fractional FEM operator. The rational update uses the same initial
+projection and the same scalar mean recurrence.
 The initial vector solves \(\mathbf{C}\mathbf{U}^0=\mathbf{b}_0\). Since \(\mathbf{1}^\top\mathbf{b}_0=(u_0,1)_H\),
 the initialization preserves the initial mass.
 
 ### Step 4. Derive the coefficient matrix of the discrete operator
 
-Let \(\mathbf{B}\) represent \(L_h\) in the nodal basis. If \(\mathbf{B}\mathbf{U}\) are the coefficients
-of \(L_h u_h\), testing against an arbitrary finite element function with
-coefficient vector \(\mathbf{W}\) yields
+Let \(L_h\) be the finite element operator defined by the stiffness form
+with shift \(\kappa^2\), and let \(\mathbf{B}\) be its matrix in the nodal
+basis. If \(\mathbf{B}\mathbf{U}\) are the coefficients of \(L_h u_h\),
+testing against a finite element function with coefficient vector
+\(\mathbf{W}\) yields
 \[
  \mathbf{W}^\top\mathbf{C}\mathbf{B}\mathbf{U}=\mathbf{W}^\top\mathbf{L}\mathbf{U}.
 \]
@@ -244,11 +251,11 @@ The two quantities needed by the step can be computed from the full load:
  \bar U^{k+1}&=q^{k+1}/(1+\tau\nu\kappa^\alpha).
  \end{aligned}
 \]
-The load subtraction uses \(q^{k+1}\), **the undamped mean**. Subtracting
-\(\bar U^{k+1}\mathbf{c}\) when \(\kappa>0\) would leave a load sum
-\(M_\Gamma(q^{k+1}-\bar U^{k+1})\) and feed a constant into the centered
-solve. At zero shift the two scalars coincide. This accounts for the
-`next_mean` name used by the zero-shift code.
+The load subtraction uses \(q^{k+1}\), the undamped mean. Subtracting
+\(\bar U^{k+1}\mathbf{c}\) would leave a load sum of
+\(M_\Gamma(q^{k+1}-\bar U^{k+1})\). This sum is zero at zero shift and
+can be nonzero at a positive shift. The shared solver stores \(q^{k+1}\)
+as `rhs_mean` and the updated mean \(\bar U^{k+1}\) as `next_mean`.
 
 ::: {.custom-box}
 ## Derivation of the sparse rational update
@@ -408,7 +415,7 @@ The root \(z_n\) satisfies \(S_m(z_n)=-a\) and \(D_m'(z_n)\ne0\).
 The residue at that root is
 \[
  \begin{aligned}
- a_n&=\lim_{y\to z_n}(y-z_n)H_m(y)
+ \widetilde\rho_n&=\lim_{y\to z_n}(y-z_n)H_m(y)
       =\frac{-a}{D_m'(z_n)}
       =\frac{a}{\sum_j\rho_j/(z_n-\eta_j)^2}>0 .
  \end{aligned}
@@ -422,7 +429,7 @@ Subtracting the simple fractions and this scalar leaves a rational
 function with no poles and zero limit at infinity. It is identically zero,
 so the partial-fraction expansion is
 \[
- H_m(y)=r_\tau+\sum_{n=1}^m\frac{a_n}{y-z_n}.
+ H_m(y)=r_\tau+\sum_{n=1}^m\frac{\widetilde\rho_n}{y-z_n}.
 \]
 
 ### Step 18. Relate the two matrix representations
@@ -457,11 +464,13 @@ paper's sparse update.
 \[
  \boxed{\displaystyle
  \mathbf{V}^{k+1}=r_\tau \mathbf{C}^{-1}\mathbf{b}^{k+1}
-     +\sum_{n=1}^m a_n\bigl(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\bigr)^{-1}\mathbf{b}^{k+1}.}
+     +\sum_{n=1}^m \widetilde\rho_n\bigl(\mathbf{L}/\gamma_\kappa-z_n\mathbf{C}\bigr)^{-1}\mathbf{b}^{k+1}.}
 \]
-In an implementation, solve \(\mathbf{C}\mathbf{w}_0=\mathbf{b}^{k+1}\) and
-\((\mathbf{L}/\gamma_\kappa-z_n\mathbf{C})\mathbf{w}_n=\mathbf{b}^{k+1}\), then form
-\(r_\tau \mathbf{w}_0+\sum_n a_n\mathbf{w}_n\). Computing these vectors requires
+The solver uses the mass solve \(\mathbf{C}\mathbf{w}_0=\mathbf{b}^{k+1}\) when
+\(r_\tau\ne0\). It also solves
+\((\mathbf{L}/\gamma_\kappa-z_n\mathbf{C})\mathbf{w}_n=\mathbf{b}^{k+1}\) and forms
+\(r_\tau \mathbf{w}_0+\sum_n \widetilde\rho_n\mathbf{w}_n\), with a zero mass term when
+\(r_\tau=0\). Computing these vectors requires
 only the sparse mass and stiffness matrices. No dense \(\mathbf{B}^\beta\),
 \(\mathbf{C}^{-1}\), or eigensystem is needed for the time step.
 
@@ -525,9 +534,10 @@ In particular, the rational effective rate on that mode is
 \(\nu\gamma_\kappa^\beta/S_m(\lambda/\gamma_\kappa)\). Its backward Euler
 factor is \(1/(1+\tau\,\text{rate})\).
 The constant coefficient has the separate amplification
-\(1/(1+\tau\nu\kappa^\alpha)\). At zero shift this equals one. Substituting
-\(y=0\) into the extended rational transfer would generally result in
-\(H_m(0)<1\), which would spuriously damp the constant mode.
+\(1/(1+\tau\nu\kappa^\alpha)\), which equals one at zero shift. The
+fractional transfer has \(S_m(0)>0\) because its poles are negative and
+its residues are positive. Applying it to the zero eigenvalue would use
+\(H_m(0)<1\) and spuriously damp the constant mode.
 
 ### Step 24. Recover ordinary backward Euler for \(\alpha=2\)
 
@@ -536,9 +546,9 @@ operator is \(\mathbf{B}_0\). Equivalently, solve the full system
 \[
  (\mathbf{C}+\tau\nu \mathbf{L})\mathbf{U}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau \mathbf{F}^{k+1}.
 \]
-If the implementation uses the split, it solves
-\((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{V}^{k+1}=\mathbf{b}^{k+1}\) and adds the scalar mean.
-This is equivalent because
+The implementation uses the split here as well. It solves
+\((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{V}^{k+1}=\mathbf{b}^{k+1}\)
+and restores the scalar mean. This is equivalent to the full step because
 \((\mathbf{C}+\tau\nu \mathbf{L})\mathbf{1}=(1+\tau\nu\kappa^2)\mathbf{c}\).
 At zero shift the matrix reduces to \(\mathbf{C}+\tau\nu \mathbf{G}\). The integer branch
 uses the corresponding finite-element matrix directly.
@@ -579,7 +589,7 @@ yields the centered update
 \[
  \mathbf{V}^{k+1}
  =r_\tau\mathbf{C}^{-1}\mathbf{b}^{k+1}
- +\sum_{n=1}^m a_n
+ +\sum_{n=1}^m \widetilde\rho_n
    \bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}\mathbf{b}^{k+1}.
 \]
 Each shifted matrix is
@@ -628,7 +638,7 @@ The centered sparse update then reduces to
  \boxed{\displaystyle
  \mathbf{U}^{k+1}=
  \left[r_\tau\mathbf{C}^{-1}
-       +\sum_{n=1}^m a_n
+       +\sum_{n=1}^m \widetilde\rho_n
         \bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}\right]
  \bigl(\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\bigr).}
 \]
@@ -669,10 +679,11 @@ it linearly interpolates each coefficient column \(g\):
  g(\beta)\approx(1-\theta)g(\beta_l)+\theta g(\beta_r),\qquad
  \theta=\frac{\beta-\beta_l}{\beta_r-\beta_l}.
 \]
-It checks that the resulting coefficients are finite, the poles are
-distinct and negative, the residues are positive, and the numerical
-constant is nonnegative. Sorting the poles applies the same permutation
-to their residues. The sign checks validate the numerical source data.
+The function checks that the coefficients are finite, that the poles are
+distinct and negative, and that the residues are positive. It accepts a
+nonnegative numerical constant. If that constant is zero, then
+\(r_\tau=0\) and the solver skips the mass solve. Sorting the poles applies
+the same permutation to their residues.
 An interpolated row does not certify best-uniform approximation for the
 intermediate exponent.
 
@@ -690,13 +701,13 @@ using \(y=\ell+(u-\ell)t\) and supplies the one-sided endpoint signs to
 the scalar root finder. This avoids polynomial expansion and evaluation
 at a singular endpoint.
 
-The returned list contains `p` for \(z_n\), `r` for \(a_n\), and `k` for
-\(r_\tau\). These are different quantities from the three source-table
-columns. A numerical reconstruction check compares
-\(S_m(y)/(S_m(y)+a)\) with \(r_\tau+\sum_n a_n/(y-z_n)\) at 257 logarithmic
-points from \(1\) to \(10^{12}\), with tolerance \(2\times10^{-12}\).
-It tests the two representations of the *time-step transfer*. It does not
-measure how closely the source function approximates \(y^{-\beta}\).
+The returned list contains `p` for \(z_n\), `r` for \(\widetilde\rho_n\), and `k` for
+\(r_\tau\). These are the time-step coefficients. During operator setup,
+the function compares \(S_m(y)/(S_m(y)+a)\) with
+\(r_\tau+\sum_n \widetilde\rho_n/(y-z_n)\) at 257 logarithmically spaced points from
+\(1\) to \(10^{12}\). It stops if the largest absolute difference exceeds
+\(2\times10^{-12}\). This measures numerical agreement between the two
+representations of the chosen time-step transfer.
 
 ### Function `supported_rational_orders()`
 
@@ -942,13 +953,15 @@ mean is \(q/(1+\tau\nu\kappa^\alpha)\). After the centered solve, the
 routine removes any residual mean from roundoff and adds the updated
 mean to the coefficient vector.
 
-The evolution loop advances every solver step and accumulates the squared
-error at the requested reference times. It returns the final state. For a
-reference in modal coordinates, it groups samples that share the same
-solver state and uses the projection and Gram matrices prepared by
-`prepare_reference_error()`. A nodal reference on the solver mesh is
-compared directly. The three zero-shift convergence studies also record
-the mass discrepancies at the solver time nodes.
+At each reference time \(t_\ell^\star\), the error uses the solver state at
+step \(k\) such that \(t_\ell^\star\in(t_{k-1},t_k]\). For a fine-grid
+reference specified in modes, `prepare_reference_error()` computes the
+matrices needed to evaluate this error in solver coordinates. The loop
+groups reference times that share the same solver state. A nodal
+reference on the solver mesh can be compared directly using
+\(\mathbf C\). The loop returns the final state and the accumulated
+space–time error. The three zero-shift convergence studies also record
+mass discrepancies at the solver time nodes.
 
 ::: {.custom-box}
 ## Time stepping and reference errors
@@ -961,6 +974,22 @@ shifts, including the rough spatial study on the full tadpole mesh.
 
 Prepares the projection and mass matrices for comparing solver states with a reference evaluated on a finer mesh.
 
+Let \(\boldsymbol{\Psi}\) be the solver basis evaluated on the reference
+mesh, \(\mathbf E_\star\) be the sampled reference modes, and
+\(\mathbf C^\star\) be the reference mass matrix. The function forms
+\[
+ \mathbf M=\boldsymbol{\Psi}^{\top}\mathbf C^\star\boldsymbol{\Psi},\qquad
+ \mathbf M\mathbf P=\boldsymbol{\Psi}^{\top}\mathbf C^\star\mathbf E_\star,
+ \qquad \mathbf E_\perp=\mathbf E_\star-\boldsymbol{\Psi}\mathbf P.
+\]
+For reference coefficients \(\mathbf a\), \(\mathbf P\mathbf a\) is the
+mass-orthogonal projection into the solver basis. The columns of
+\(\mathbf E_\perp\) are orthogonal to that basis under the reference mass
+matrix. The inner products between the columns of \(\mathbf E_\perp\)
+form `residual_gram`. The inner products between the columns of
+\(\mathbf E_\star\) form `exact_gram`. The first matrix measures the
+portion outside the solver space. The second measures the variation of
+the reference across samples that share a solver state.
 
 
 **Arguments**
@@ -971,7 +1000,9 @@ Prepares the projection and mass matrices for comparing solver states with a ref
 
 **Returns**
 
-The projected reference basis, solver-space error metric, residual Gram matrix, and exact reference Gram matrix used to accumulate sampled errors.
+A list with `projection` for \(\mathbf P\), `metric` for \(\mathbf M\),
+`residual_gram` for \(\mathbf E_\perp^\top\mathbf C^\star\mathbf E_\perp\),
+and `exact_gram` for \(\mathbf E_\star^\top\mathbf C^\star\mathbf E_\star\).
 
 ```{r fn-prepare-reference-error, eval = TRUE}
 prepare_reference_error <- function(Psi, reference_C, reference_basis) {
@@ -1065,7 +1096,9 @@ decayed_sine_convolution <- function(t, rate, A = 1, omega = pi) {
 
 ### Function `compile_sampled_solver()`
 
-Compiles the shared C++ time step and error accumulator once per R session.
+Loads the shared C++ time step and error accumulator into the solver
+environment. It calls Rcpp only when the compiled routine is absent
+from that environment.
 
 
 
@@ -1249,9 +1282,9 @@ Advances every backward Euler step and accumulates the space–time error at the
 - `initial` — The nodal FEM coefficients at time zero.
 - `load` — The spatial FEM load vector multiplied by the time-dependent forcing.
 - `forcing` — The interval averages of the scalar forcing, indexed by solver time node with an initial placeholder.
-- `reference_grid` — The grid of requested error samples. Its initial and final times match `grid`.
-- `coefficients` — A function of the reference times that returns a matrix with one column per time. The rows are reference modes when a projection is supplied, or solver nodal values otherwise.
-- `projection` — The error projection from `prepare_reference_error()`, or `NULL` if the reference is already given on the solver mesh.
+- `reference_grid` — The reference grid with the same endpoints as `grid`. The squared error is sampled at its right endpoints and weighted by the interval lengths.
+- `coefficients` — A function that returns one column per requested reference time. Each column contains modal coefficients when `projection` is supplied and solver nodal values when it is `NULL`.
+- `projection` — The projection and error matrices for a modal reference. Use `NULL` for a reference supplied as nodal values on the solver mesh.
 - `forcing_mean` — The constant-in-time spatial mean of the forcing, added separately as a constant load.
 - `split_mean` — Whether to advance and restore the scalar mean separately. Use `FALSE` for a trajectory already restricted to the centered component.
 - `exact_mass_initial`, `exact_mass_rate` — The intercept and slope of an optional affine exact mass law, typically used for the zero-shift studies.
@@ -1453,20 +1486,24 @@ l2_norm <- function(C, u) {
 ## Exact discrete FEM spectrum {#exact-discrete-fem-spectrum-at-zero-shift}
 :::
 
-This verification routine solves the complete generalized FEM eigenproblem
-$\mathbf{G}\mathbf{Z}=\mathbf{C}\mathbf{Z}\boldsymbol{\Lambda}$, $\mathbf{Z}^\top\mathbf{C}\mathbf{Z}=\mathbf{I}$ on a moderate mesh.
-Writing $\mathbf{C}=\mathbf{R}^\top\mathbf{R}$, the symmetric matrix is $\mathbf{R}^{-\top}\mathbf{G}\mathbf{R}^{-1}$.
-Here we first put the known normalized constant vector in the first
-column of an orthogonal basis in these whitened coordinates, and
-diagonalize its orthogonal complement. We explicitly set
-$\lambda_{1,h}=0$ and $\mathbf{z}_1=\mathbf{1}/\sqrt{M_\Gamma}$. This avoids raising
-a roundoff perturbation of zero to a fractional power, and avoids
-accidentally centering an arbitrary numerically perturbed eigenvector.
-All remaining eigenvalues must be positive. Residual and mass
-orthogonality checks detect an invalid decomposition. The dimension
-guard runs before dense allocation. For a positive shift, the routine adds
-\(\kappa^2\) to each eigenvalue. Both rational-order studies use this
-eigensystem for the discrete backward Euler reference.
+Both rational-order studies call `discrete_spectrum()` to build their
+backward Euler reference with the exact fractional FEM operator. The
+function first solves the unshifted generalized eigenproblem
+\[
+ \mathbf G\mathbf Z=\mathbf C\mathbf Z\boldsymbol\Lambda_0,
+ \qquad \mathbf Z^\top\mathbf C\mathbf Z=\mathbf I.
+\]
+It factors \(\mathbf C=\mathbf R^\top\mathbf R\) and diagonalizes
+\(\mathbf R^{-\top}\mathbf G\mathbf R^{-1}\) on the orthogonal complement
+of \(\mathbf R\mathbf 1/\sqrt{M_\Gamma}\). In the original coordinates,
+it places \(\mathbf z_1=\mathbf 1/\sqrt{M_\Gamma}\) first and sets its
+unshifted eigenvalue to zero exactly. This avoids raising a numerical
+perturbation of zero to a fractional power. The dimension limit is checked
+before dense allocation. The function checks the eigenpair residuals,
+mass orthogonality, and positivity of the remaining unshifted eigenvalues.
+The eigenvectors stay the same under a shift. The returned eigenvalues for
+\(\mathbf L=\mathbf G+\kappa^2\mathbf C\) are the unshifted eigenvalues
+plus \(\kappa^2\).
 
 ### Function `discrete_spectrum()`
 
@@ -2154,7 +2191,9 @@ time coefficient of each exact mode.
 
 ### Function `constant_forcing_response()`
 
-Evaluates the scalar response to unit initial data and constant unit forcing, with an optional backward Euler step count.
+Evaluates the solution of \(v'+\texttt{rate}\,v=1\), \(v(0)=1\). By default
+it evaluates the exact solution. With `N`, it evaluates the backward Euler
+solution after `N` uniform steps over each interval of length `t`.
 
 
 
