@@ -11,11 +11,6 @@ renv/
 Rplots.pdf
 /funcionality.R
 /funcionality.hash
-/kappa0func.R
-/kappa0func.hash
-/data_files/conv_in_m/
-/data_files/tikzpic/
 /data_files/cov_in_h_rough/corrected.*
 /data_files/contents/rational-and-spatial-convergence_K16.tex
 /data_files/kappa0_*/
-/data_files/vanishing_shift/

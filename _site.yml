@@ -1,6 +1,6 @@
 name: "RAFDMG"
 output_dir: "docs"
-exclude: ["README.md", "RAFDMG.Rproj", "renv.lock", "data_files", "notes", "purl_log.txt", "funcionality.R", "funcionality.hash", "kappa0func.R", "kappa0func.hash", "Rplots.pdf", "section-boxes.lua"]
+exclude: ["README.md", "RAFDMG.Rproj", "renv.lock", "data_files", "purl_log.txt", "funcionality.R", "funcionality.hash", "Rplots.pdf", "section-boxes.lua"]
 navbar:
   title: "RAFDMG"
   left:
