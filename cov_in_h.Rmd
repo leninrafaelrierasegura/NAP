@@ -171,7 +171,7 @@ result_name <- "cov_in_h.RData"
 ## Computation
 :::
 
-```{r recompute, eval=FALSE}
+```{r recompute, eval=TRUE}
 output_file <- here::here("data_files", result_name)
 
 # Compile once before starting parallel cases.

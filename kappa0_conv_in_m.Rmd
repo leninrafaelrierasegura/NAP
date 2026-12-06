@@ -162,7 +162,7 @@ compare the observed slope with $c_\alpha=-2\pi\sqrt{\alpha/2}$.
 ## Computation
 :::
 
-```{r nonzero-mean-conv-in-m-isolated-recompute, eval=FALSE}
+```{r nonzero-mean-conv-in-m-isolated-recompute, eval=TRUE}
 invisible(loadNamespace("rSPDE"))
 compile_sampled_solver()
 started <- proc.time()[["elapsed"]]

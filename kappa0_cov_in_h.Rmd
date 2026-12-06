@@ -173,7 +173,7 @@ least squares and compare the observed slope with $2$.
 ## Computation
 :::
 
-```{r nonzero-mean-cov-in-h-mat-recompute, eval=FALSE}
+```{r nonzero-mean-cov-in-h-mat-recompute, eval=TRUE}
 invisible(loadNamespace("rSPDE"))
 compile_sampled_solver()
 started <- proc.time()[["elapsed"]]

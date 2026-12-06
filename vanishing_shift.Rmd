@@ -164,7 +164,7 @@ time nodes.
 
 The recompute chunk updates the saved space–time errors.
 
-```{r vanishing-shift-recompute, eval=FALSE}
+```{r vanishing-shift-recompute, eval=TRUE}
 compile_sampled_solver()
 graph <- gets.graph.tadpole(h)
 graph$compute_fem()

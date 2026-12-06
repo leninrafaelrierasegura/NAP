@@ -167,7 +167,7 @@ The rational orders are $m=$ `r m_min`, ..., `r m_max`.
 ## Computation
 :::
 
-```{r recompute, eval=FALSE}
+```{r recompute, eval=TRUE}
 output_file <- here::here("data_files", result_name)
 
 # Assemble the FEM system once and use the same time grid for each order.

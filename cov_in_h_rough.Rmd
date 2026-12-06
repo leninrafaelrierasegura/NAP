@@ -174,7 +174,7 @@ result_name <- "cov_in_h_rough.rds"
 ## Computation
 :::
 
-```{r recompute, eval=FALSE}
+```{r recompute, eval=TRUE}
 output_file <- here::here("data_files", result_name)
 
 time_grid <- make_time_grid(T_final, tau_0)
