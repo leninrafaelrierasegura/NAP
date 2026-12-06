@@ -693,7 +693,7 @@ Computation</h2>
 <span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a>}, workers)</span>
 <span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, cases)</span>
 <span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a></span>
-<span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a><span class="co"># The integer-power case gives a numerical noise scale for the isolated errors.</span></span>
+<span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a><span class="co"># Use the integer-power case to estimate numerical noise in the isolated errors.</span></span>
 <span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a>reference <span class="ot">&lt;-</span> <span class="fu">discrete_be_coefficients</span>(data, spectrum, grid, <span class="dv">2</span>, diffusion, AAA, OMEGA)</span>
 <span id="cb5-41"><a href="#cb5-41" tabindex="-1"></a>control <span class="ot">&lt;-</span> <span class="fu">run_order</span>(<span class="dv">2</span>, <span class="fu">min</span>(m_vector), reference)</span>
 <span id="cb5-42"><a href="#cb5-42" tabindex="-1"></a>results<span class="sc">$</span>noise_indicator <span class="ot">&lt;-</span> <span class="fu">pmax</span>(results<span class="sc">$</span>absolute_error_disagreement, control<span class="sc">$</span>error, .Machine<span class="sc">$</span>double.xmin)</span>

@@ -201,7 +201,7 @@ cases <- map_cases(alpha_vector, function(alpha) {
 }, workers)
 results <- do.call(rbind, cases)
 
-# The integer-power case gives a numerical noise scale for the isolated errors.
+# Use the integer-power case to estimate numerical noise in the isolated errors.
 reference <- discrete_be_coefficients(data, spectrum, grid, 2, diffusion, AAA, OMEGA)
 control <- run_order(2, min(m_vector), reference)
 results$noise_indicator <- pmax(results$absolute_error_disagreement, control$error, .Machine$double.xmin)

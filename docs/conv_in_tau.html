@@ -731,7 +731,7 @@ Computation</h2>
 Results</h2>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">load</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">&quot;data_files&quot;</span>, result_name))</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>tau_vector <span class="ot">&lt;-</span> <span class="fu">attr</span>(errors_projected, <span class="st">&quot;parameters&quot;</span>)<span class="sc">$</span>axis</span></code></pre></div>
-<p>The reference temporal rate is one; the spatial mesh and rational
+<p>The reference temporal rate is one. The spatial mesh and rational
 order remain fixed throughout each refinement curve.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>figure_file <span class="ot">&lt;-</span> here<span class="sc">::</span><span class="fu">here</span>(<span class="st">&quot;figures&quot;</span>, <span class="st">&quot;conv_in_tau.png&quot;</span>)</span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co"># Average reference curves anchored at every error point, keeping the prescribed slope.</span></span>

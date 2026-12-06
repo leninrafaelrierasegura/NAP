@@ -101,7 +101,7 @@ mean-zero orthogonal projections in \(H=L_2(\Gamma)\):
  \bar u=\frac{(u,1)_H}{M_\Gamma},\qquad P_0u=\bar u\,1,\qquad Q=I-P_0.
 \]
 The projections commute with \(L_\kappa^\beta\) because constants form an
-eigenspace of the self-adjoint operator. For \(u=\bar u\,1+w\) this gives
+eigenspace of the self-adjoint operator. With \(u=\bar u\,1+w\), the equations are
 \[
  \bar u'(t)+\nu\kappa^\alpha\bar u(t)=\bar f(t),\qquad
  w_t+\nu L_\kappa^\beta w=Qf,\qquad (w,1)_H=0.
@@ -128,7 +128,7 @@ definite. The stiffness matrix \(\mathbf{G}\) is symmetric positive semidefinite
  \mathbf{U}^\top\mathbf{C}\mathbf{U}=\|u_h\|_H^2,\qquad
  \mathbf{U}^\top\mathbf{G}\mathbf{U}=\sum_e\|u_h'\|_{L_2(e)}^2.
 \]
-With \(\mathbf{1}=(1,\ldots,1)^\top\), partition of unity gives
+With \(\mathbf{1}=(1,\ldots,1)^\top\), partition of unity implies
 \(\sum_i\psi_i=1\), \(\mathbf{G}\mathbf{1}=0\), and \(\ker \mathbf{G}=\operatorname{span}\{\mathbf{1}\}\)
 on the connected graph. The vector
 \[
@@ -151,7 +151,7 @@ the initialization preserves the initial mass.
 
 Let \(\mathbf{B}\) represent \(L_h\) in the nodal basis. If \(\mathbf{B}\mathbf{U}\) are the coefficients
 of \(L_h u_h\), testing against an arbitrary finite element function with
-coefficient vector \(\mathbf{W}\) gives
+coefficient vector \(\mathbf{W}\) yields
 \[
  \mathbf{W}^\top\mathbf{C}\mathbf{B}\mathbf{U}=\mathbf{W}^\top\mathbf{L}\mathbf{U}.
 \]
@@ -192,8 +192,8 @@ Indeed, \(\mathbf{1}^\top\mathbf{F}=\int_\Gamma f\) by partition of unity. Apply
 \[
  \mathbf{C}^{-1}\mathbf{F}_Q=\mathbf{Q}_h\mathbf{C}^{-1}\mathbf{F}\in W_0.
 \]
-This identity also gives \(\mathbf{Q}_h\mathbf{U}^0=\mathbf{C}^{-1}(\mathbf{b}_0-\bar u_0\mathbf{c})\), the finite element
-projection of the centered initial condition. The arithmetic average of
+The finite element projection of the centered initial condition is therefore
+\(\mathbf{Q}_h\mathbf{U}^0=\mathbf{C}^{-1}(\mathbf{b}_0-\bar u_0\mathbf{c})\). The arithmetic average of
 nodal coefficients cannot in general replace \(\mathbf{c}^\top\mathbf{U}/M_\Gamma\).
 
 ### Step 6. Assemble the exact fractional backward Euler step
@@ -214,7 +214,7 @@ with the factor \(\tau\).
 
 Since \(\mathbf{B}^\beta\mathbf{1}=\kappa^\alpha\mathbf{1}\) and \(\mathbf{B}^\beta\) is
 \(\mathbf{C}\)-self-adjoint, \(\mathbf{1}^\top\mathbf{C}\mathbf{B}^\beta=\kappa^\alpha \mathbf{c}^\top\). Multiplying
-the equation by \(\mathbf{1}^\top\) gives
+the equation by \(\mathbf{1}^\top\) yields
 \[
  (1+\tau\nu\kappa^\alpha)\mathbf{c}^\top\mathbf{U}^{k+1}
  =\mathbf{c}^\top\mathbf{U}^k+\tau\mathbf{1}^\top\mathbf{F}^{k+1}.
@@ -225,7 +225,7 @@ Dividing by \(M_\Gamma\) yields the scalar recurrence for the mean.
  \bar U^{k+1}=\frac{\bar U^k+\tau\bar f^{k+1}}{1+\tau\nu\kappa^\alpha}.}
 \]
 Let \(\mathbf{B}_0\) be the restriction of \(\mathbf{B}\) to \(W_0\), and write
-\(\mathbf{V}^k=\mathbf{Q}_h\mathbf{U}^k\). Applying \(\mathbf{Q}_h\) in coefficient coordinates gives
+\(\mathbf{V}^k=\mathbf{Q}_h\mathbf{U}^k\). Applying \(\mathbf{Q}_h\) in coefficient coordinates yields
 \[
  (\mathbf{I}+\tau\nu \mathbf{B}_0^\beta)\mathbf{V}^{k+1}
    =\mathbf{V}^k+\tau \mathbf{C}^{-1}\mathbf{F}_Q^{k+1}=\mathbf{C}^{-1}\mathbf{b}^{k+1},\qquad
@@ -263,7 +263,7 @@ For a mean-zero function \(w\) in the energy space,
     \int_\Gamma\int_\Gamma |w(x)-w(y)|^2\,dx\,dy .
 \]
 If \(D\) is an upper bound for the graph diameter, Cauchy–Schwarz on a
-shortest path gives \(|w(x)-w(y)|^2\leq D\|w'\|_H^2\). Hence
+shortest path yields \(|w(x)-w(y)|^2\leq D\|w'\|_H^2\). Hence
 \[
  \|w\|_H^2\leq \frac{M_\Gamma D}{2}\|w'\|_H^2,\qquad
  \mu_2\geq \frac{2}{M_\Gamma D}.
@@ -271,7 +271,7 @@ shortest path gives \(|w(x)-w(y)|^2\leq D\|w'\|_H^2\). Hence
 On the tadpole considered here, \(M_\Gamma=3\) and \(D=2\), so one may
 take \(\gamma_*=1/3\). More generally choose a fixed
 \(0<\gamma_*\leq\mu_2\). The conforming finite element Rayleigh quotient
-on \(W_0\) is at least \(\mu_2\); adding the shift raises it by \(\kappa^2\).
+on \(W_0\) is at least \(\mu_2\). The shift raises the quotient by \(\kappa^2\).
 Thus every eigenvalue of \(\mathbf{B}_0\) is at least \(\mu_2+\kappa^2\).
 The continuous bound is what makes the same \(\gamma_*\) admissible on
 every mesh.
@@ -338,12 +338,12 @@ Set \(a=\tau\nu c_\kappa\). The centered equation becomes
 \[
  (\mathbf{I}+aR_{h,m}^{-1})\mathbf{V}^{k+1}=\mathbf{C}^{-1}\mathbf{b}^{k+1}.
 \]
-Multiplying by \(R_{h,m}\) gives
+After multiplying by \(R_{h,m}\), we obtain
 \[
  (R_{h,m}+a\mathbf{I})\mathbf{V}^{k+1}=R_{h,m}\mathbf{C}^{-1}\mathbf{b}^{k+1}.
 \]
 Substituting the quotient and clearing its denominator with \(p_\ell(\mathbf{Y}_0)\)
-gives the product form
+yields the product form
 \[
  \bigl(p_r(\mathbf{Y}_0)+a p_\ell(\mathbf{Y}_0)\bigr)\mathbf{V}^{k+1}
      =p_r(\mathbf{Y}_0)\mathbf{C}^{-1}\mathbf{b}^{k+1}.
@@ -452,7 +452,7 @@ For each pole \(z_n\) factor
  \mathbf{D}_h-z_n \mathbf{I}=\bigl(\mathbf{L}/\gamma_\kappa-z_n \mathbf{C}\bigr)\mathbf{C}^{-1}.
 \]
 Thus \((\mathbf{D}_h-z_n \mathbf{I})^{-1}=\mathbf{C}(\mathbf{L}/\gamma_\kappa-z_n \mathbf{C})^{-1}\).
-Substituting this identity into \(\mathbf{C}^{-1}H_m(\mathbf{D}_h)\mathbf{b}^{k+1}\) gives the
+Substituting this identity into \(\mathbf{C}^{-1}H_m(\mathbf{D}_h)\mathbf{b}^{k+1}\) yields the
 paper's sparse update.
 \[
  \boxed{\displaystyle
@@ -483,7 +483,7 @@ shift, and rational parameters.
 ### Step 21. Prove that every shifted solve preserves the centered space
 
 The centered load satisfies \(\mathbf{1}^\top\mathbf{b}^{k+1}=0\). For the mass solve
-this immediately gives \(\mathbf{c}^\top\mathbf{w}_0=0\). For a shifted solve, use
+this implies \(\mathbf{c}^\top\mathbf{w}_0=0\). For a shifted solve, use
 \(\mathbf{L}\mathbf{1}=\kappa^2 \mathbf{c}\) and symmetry:
 \[
  \mathbf{1}^\top\mathbf{A}_n \mathbf{w}_n=
@@ -522,12 +522,12 @@ amplification \(H_m(\lambda/\gamma_\kappa)\). Since
  0<H_m(\lambda/\gamma_\kappa)<1.
 \]
 In particular, the rational effective rate on that mode is
-\(\nu\gamma_\kappa^\beta/S_m(\lambda/\gamma_\kappa)\), giving the usual
-backward Euler form \(1/(1+\tau\,\text{rate})\).
+\(\nu\gamma_\kappa^\beta/S_m(\lambda/\gamma_\kappa)\). Its backward Euler
+factor is \(1/(1+\tau\,\text{rate})\).
 The constant coefficient has the separate amplification
 \(1/(1+\tau\nu\kappa^\alpha)\). At zero shift this equals one. Substituting
-\(y=0\) into the extended rational transfer would generally give
-\(H_m(0)<1\) and impose spurious damping on a constant.
+\(y=0\) into the extended rational transfer would generally result in
+\(H_m(0)<1\), which would spuriously damp the constant mode.
 
 ### Step 24. Recover ordinary backward Euler for \(\alpha=2\)
 
@@ -575,7 +575,7 @@ Substituting its partial fractions and using
  (\mathbf{Y}_+-z_n\mathbf{I})^{-1}\mathbf{C}^{-1}
  =\bigl(\mathbf{L}/\kappa^2-z_n\mathbf{C}\bigr)^{-1}
 \]
-gives the centered update
+yields the centered update
 \[
  \mathbf{V}^{k+1}
  =r_\tau\mathbf{C}^{-1}\mathbf{b}^{k+1}
@@ -619,11 +619,11 @@ updates agree in exact arithmetic even if the factors differ.
 #### C. Specialize to the mean-zero data in the \(\kappa=4\) notebooks
 
 The initial data and forcing in these experiments have zero spatial mean,
-so \(\bar U^0=0\) and \(\bar f^{k+1}=0\). The scalar recurrence then gives
+so \(\bar U^0=0\) and \(\bar f^{k+1}=0\). By the scalar recurrence,
 \(q^{k+1}=\bar U^{k+1}=0\) at every step. Consequently
 \(\mathbf{V}^k=\mathbf{U}^k\) and
 \(\mathbf{b}^{k+1}=\mathbf{C}\mathbf{U}^k+\tau\mathbf{F}^{k+1}\).
-Substituting into the centered sparse update gives the direct update
+The centered sparse update then reduces to
 \[
  \boxed{\displaystyle
  \mathbf{U}^{k+1}=
@@ -641,8 +641,8 @@ For \(0<\kappa^2<\gamma_*\), the centered scheme uses
 \(\mathbf{L}/\gamma_*\) and \(a=\tau\nu\gamma_*^\beta\), so normalizing
 by \(\kappa^2\) can change the centered rational update at finite \(m\).
 At \(\kappa=0\), the centered scheme still uses the positive scale
-\(\gamma_*\). For \(\alpha=2\), Step 24 gives the exact backward Euler
-matrix update for arbitrary data.
+\(\gamma_*\). Step 24 derives the exact backward Euler matrix update for
+arbitrary data when \(\alpha=2\).
 
 ::: {.custom-box}
 ## Source coefficients and time-step partial fractions
@@ -1358,7 +1358,7 @@ Integrates a spatial function against the FEM hat functions to form a load vecto
 **Arguments**
 
 - `mesh` — The FEM matrices and element endpoints from `metricgraph_mesh()`.
-- `fun` — A function of edge index and physical edge coordinate giving the spatial data to integrate.
+- `fun` — A function that evaluates the spatial data at an edge index and physical edge coordinate.
 - `quadrature` — The quadrature rule reused on each element.
 
 **Returns**
@@ -1384,7 +1384,7 @@ assemble_load <- function(mesh, fun, quadrature = gauss_legendre()) {
 
 ### Function `first_loop_sine()`
 
-Evaluates the first sine mode on the loop and gives zero on the stem.
+Evaluates the first sine mode on the loop and returns zero on the stem.
 
 
 
@@ -2149,8 +2149,8 @@ positive_shift_order_diagnostics <- function(data, spectrum, reference, grid, op
 :::
 
 The experiment takes the sum of the constant function and the first loop sine
-as both initial data and forcing. The scalar response below gives the time
-coefficient of each exact mode.
+as both initial data and forcing. The scalar response below evaluates the
+time coefficient of each exact mode.
 
 ### Function `constant_forcing_response()`
 
